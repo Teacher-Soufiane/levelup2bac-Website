@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { getCurrentProfile } from "@/lib/auth";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
 import { signUp } from "../actions";
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/signup">
 export default async function SignupPage({ params }: PageProps<"/[locale]/signup">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  if (await getCurrentProfile()) redirect(`/${locale}/dashboard`);
   const dict = getDictionary(locale);
   const t = dict.auth;
 

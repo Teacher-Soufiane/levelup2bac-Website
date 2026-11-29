@@ -3,7 +3,6 @@ import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/conf
 import { updateSession } from "@/lib/supabase/proxy";
 
 const PROTECTED = ["dashboard", "admin"];
-const GUEST_ONLY = ["login", "signup"];
 
 function preferredLocale(request: NextRequest): Locale {
   const fromCookie = request.cookies.get(LOCALE_COOKIE)?.value;
@@ -44,9 +43,8 @@ export async function proxy(request: NextRequest) {
   if (!userId && PROTECTED.includes(second)) {
     return redirectKeepingCookies(`/${locale}/login`);
   }
-  if (userId && GUEST_ONLY.includes(second)) {
-    return redirectKeepingCookies(`/${locale}/dashboard`);
-  }
+  // Signed-in visitors on /login or /signup are sent on by those pages themselves,
+  // after the profile check, so a session without a profile can't loop here.
 
   // Remember the chosen language for the next visit to "/".
   if (request.cookies.get(LOCALE_COOKIE)?.value !== locale) {

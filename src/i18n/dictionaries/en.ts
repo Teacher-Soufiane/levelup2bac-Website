@@ -65,6 +65,8 @@ const en: Dictionary = {
     checkEmail:
       "Account created! Open the confirmation email we just sent, then sign in.",
     backToLogin: "Back to sign in",
+    resend: "Resend the confirmation email",
+    resent: "Confirmation email sent again. Check your inbox (and spam).",
     pending: "One moment…",
     errors: {
       invalidCredentials: "Incorrect email or password.",
