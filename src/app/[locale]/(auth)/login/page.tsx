@@ -27,7 +27,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
         locale={locale}
         submitLabel={t.submitLogin}
         pendingLabel={t.pending}
-        initialError={error === "link" ? t.errors.generic : undefined}
+        initialError={error === "link" ? t.errors.generic : error === "profile" ? t.errors.profile : error === "session" ? t.errors.session : undefined}
         resend={{ action: resendConfirmation, label: t.resend }}
         fields={[
           { name: "email", label: t.email, type: "email", autoComplete: "email" },

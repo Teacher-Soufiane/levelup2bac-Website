@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import { updateSession } from "@/lib/supabase/proxy";
 
+const JUST_SIGNED_IN = "just_signed_in";
 const PROTECTED = ["dashboard", "admin", "courses", "lessons", "reset-password"];
 
 function preferredLocale(request: NextRequest): Locale {
@@ -40,11 +41,14 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
+  // Set by the sign-in action for one minute, to spot a session the browser didn't keep.
+  const justSignedIn = request.cookies.has(JUST_SIGNED_IN);
   if (!userId && PROTECTED.includes(second)) {
-    return redirectKeepingCookies(`/${locale}/login`);
+    const res = redirectKeepingCookies(`/${locale}/login${justSignedIn ? "?error=session" : ""}`);
+    if (justSignedIn) res.cookies.delete(JUST_SIGNED_IN);
+    return res;
   }
-  // Signed-in visitors on /login or /signup are sent on by those pages themselves,
-  // after the profile check, so a session without a profile can't loop here.
+  if (userId && justSignedIn) response.cookies.delete(JUST_SIGNED_IN);
 
   // Remember the chosen language for the next visit to "/".
   if (request.cookies.get(LOCALE_COOKIE)?.value !== locale) {

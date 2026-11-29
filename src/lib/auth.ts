@@ -23,11 +23,14 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const user = userData.user;
   if (!user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const read = () => supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  let { data: profile } = await read();
+  if (!profile) {
+    // Account without a profile row (e.g. created before the database setup):
+    // create it, then read again. Ignored if the repair function isn't installed.
+    await supabase.rpc("ensure_my_profile");
+    ({ data: profile } = await read());
+  }
   if (!profile) return null;
   // is_active arrives with the step 2 migration; treat accounts as active until then.
   return { ...(profile as Profile), is_active: (profile as Partial<Profile>).is_active ?? true };
@@ -35,7 +38,9 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
 
 export async function requireProfile(locale: Locale) {
   const profile = await getCurrentProfile();
-  if (!profile) redirect(`/${locale}/login`);
+  // Reaching a page with a session but no readable profile: say so on the
+  // sign-in page instead of sending the person back there silently.
+  if (!profile) redirect(`/${locale}/login?error=profile`);
   return profile;
 }
 

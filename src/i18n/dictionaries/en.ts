@@ -78,6 +78,8 @@ const en: Dictionary = {
       rateLimited: "Too many attempts. Try again in a few minutes.",
       notConfigured: "Sign-in is not configured on this site yet (Supabase missing).",
       generic: "Something went wrong. Please try again.",
+      profile: "Signed in, but your profile couldn’t be found in the database. The site needs an update (check with the administrator).",
+      session: "Signed in, but your browser didn’t keep the session. Use https://www.levelup2bac.com and allow cookies, then try again.",
     },
   },
   dashboard: {

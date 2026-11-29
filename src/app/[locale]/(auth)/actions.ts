@@ -1,10 +1,11 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export type FormState = {
@@ -77,6 +78,11 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return { error: t[key], email, canResend: key === "emailNotConfirmed" };
   }
 
+  // Check the account is usable before leaving the page, so a problem shows
+  // here as a message instead of a silent bounce back to this form.
+  if (!(await getCurrentProfile())) return { error: t.profile, email };
+
+  (await cookies()).set("just_signed_in", "1", { path: "/", maxAge: 60, httpOnly: true, sameSite: "lax" });
   redirect(`/${locale}/dashboard`);
 }
 
