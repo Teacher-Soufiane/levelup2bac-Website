@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import { updateSession } from "@/lib/supabase/proxy";
 
-const PROTECTED = ["dashboard", "admin"];
+const PROTECTED = ["dashboard", "admin", "courses", "lessons", "reset-password"];
 
 function preferredLocale(request: NextRequest): Locale {
   const fromCookie = request.cookies.get(LOCALE_COOKIE)?.value;
@@ -20,8 +20,8 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const [, first, second] = pathname.split("/");
 
-  // Route handlers under /auth are not localized.
-  if (first === "auth") return (await updateSession(request)).response;
+  // Route handlers under /auth and /materials are not localized.
+  if (first === "auth" || first === "materials") return (await updateSession(request)).response;
 
   // Add the locale prefix to every page URL: /login -> /fr/login
   if (!isLocale(first)) {

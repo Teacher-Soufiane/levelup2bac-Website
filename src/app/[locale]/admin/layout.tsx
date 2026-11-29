@@ -1,0 +1,28 @@
+import { notFound } from "next/navigation";
+import { isLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
+import { requireAdmin } from "@/lib/auth";
+import { AdminNav } from "@/components/admin/admin-nav";
+
+export default async function AdminLayout({ children, params }: LayoutProps<"/[locale]/admin">) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  await requireAdmin(locale);
+  const t = getDictionary(locale).admin;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-xs font-semibold uppercase tracking-widest text-crimson-600">{t.title}</p>
+        <AdminNav
+          locale={locale}
+          items={[
+            { href: `/${locale}/admin/courses`, label: t.nav.courses },
+            { href: `/${locale}/admin/students`, label: t.nav.students },
+          ]}
+        />
+      </div>
+      {children}
+    </div>
+  );
+}

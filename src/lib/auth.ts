@@ -11,6 +11,7 @@ export type Profile = {
   full_name: string;
   role: "student" | "admin";
   locale: Locale;
+  is_active: boolean;
   created_at: string;
 };
 
@@ -24,10 +25,12 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, locale, created_at")
+    .select("*")
     .eq("id", user.id)
-    .single();
-  return (profile as Profile | null) ?? null;
+    .maybeSingle();
+  if (!profile) return null;
+  // is_active arrives with the step 2 migration; treat accounts as active until then.
+  return { ...(profile as Profile), is_active: (profile as Partial<Profile>).is_active ?? true };
 });
 
 export async function requireProfile(locale: Locale) {
