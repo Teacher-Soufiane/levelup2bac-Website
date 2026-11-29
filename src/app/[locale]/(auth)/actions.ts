@@ -7,7 +7,14 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
-export type FormState = { error?: string; message?: string; email?: string; fullName?: string };
+export type FormState = {
+  error?: string;
+  message?: string;
+  email?: string;
+  fullName?: string;
+  /** Offer to resend the confirmation email (sign-in with an unconfirmed address). */
+  canResend?: boolean;
+};
 
 type ErrorKey = keyof ReturnType<typeof getDictionary>["auth"]["errors"];
 
@@ -65,9 +72,31 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: t[errorKeyFor(error.code)], email };
+  if (error) {
+    const key = errorKeyFor(error.code);
+    return { error: t[key], email, canResend: key === "emailNotConfirmed" };
+  }
 
   redirect(`/${locale}/dashboard`);
+}
+
+export async function resendConfirmation(_prev: FormState, formData: FormData): Promise<FormState> {
+  const locale = readLocale(formData);
+  const dict = getDictionary(locale).auth;
+  const email = field(formData, "email");
+
+  if (!isSupabaseConfigured) return { error: dict.errors.notConfigured, email };
+  if (!EMAIL_RE.test(email)) return { error: dict.errors.invalidEmail, email };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${await siteOrigin()}/auth/callback?next=/${locale}/dashboard` },
+  });
+  if (error && errorKeyFor(error.code) === "rateLimited") return { error: dict.errors.rateLimited, email };
+  // Same answer whether or not the address exists or is already confirmed.
+  return { message: dict.resent, email };
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {

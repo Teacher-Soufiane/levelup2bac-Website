@@ -20,9 +20,11 @@ type Props = {
   initialError?: string;
   /** Hide the form once the action reports success (e.g. "check your email"). */
   hideOnMessage?: boolean;
+  /** Shown when sign-in fails because the email is not confirmed yet. */
+  resend?: { action: (prev: FormState, formData: FormData) => Promise<FormState>; label: string };
 };
 
-export function AuthForm({ action, locale, fields, submitLabel, pendingLabel, initialError, hideOnMessage }: Props) {
+export function AuthForm({ action, locale, fields, submitLabel, pendingLabel, initialError, hideOnMessage, resend }: Props) {
   const [state, formAction, pending] = useActionState(action, { error: initialError });
   const done = Boolean(hideOnMessage && state.message);
 
@@ -38,6 +40,7 @@ export function AuthForm({ action, locale, fields, submitLabel, pendingLabel, in
           {state.message}
         </p>
       )}
+      {resend && state.canResend && state.email && <ResendForm key={state.email} resend={resend} locale={locale} email={state.email} />}
       {!done && (
         <form action={formAction} className="space-y-4" noValidate>
           <input type="hidden" name="locale" value={locale} />
@@ -75,5 +78,26 @@ export function AuthForm({ action, locale, fields, submitLabel, pendingLabel, in
         </form>
       )}
     </div>
+  );
+}
+
+function ResendForm({ resend, locale, email }: { resend: NonNullable<Props["resend"]>; locale: string; email: string }) {
+  const [state, formAction, pending] = useActionState(resend.action, {});
+  if (state.message) {
+    return (
+      <p role="status" className="resend-done mb-5 rounded-xl border border-navy-800/15 bg-navy-50 px-4 py-3 text-sm text-navy-900">
+        {state.message}
+      </p>
+    );
+  }
+  return (
+    <form action={formAction} className="-mt-2 mb-5">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="email" value={email} />
+      <button disabled={pending} className="text-sm font-semibold text-crimson-600 underline underline-offset-4 disabled:opacity-60">
+        {resend.label}
+      </button>
+      {state.error && <p className="mt-1 text-sm text-crimson-700">{state.error}</p>}
+    </form>
   );
 }

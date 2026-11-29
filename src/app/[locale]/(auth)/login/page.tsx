@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { getCurrentProfile } from "@/lib/auth";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
-import { signIn } from "../actions";
+import { resendConfirmation, signIn } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/login">): Promise<Metadata> {
   const { locale } = await params;
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/login">)
 export default async function LoginPage({ params, searchParams }: PageProps<"/[locale]/login">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  if (await getCurrentProfile()) redirect(`/${locale}/dashboard`);
   const t = getDictionary(locale).auth;
   const { error } = await searchParams;
 
@@ -26,6 +28,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
         submitLabel={t.submitLogin}
         pendingLabel={t.pending}
         initialError={error === "link" ? t.errors.generic : undefined}
+        resend={{ action: resendConfirmation, label: t.resend }}
         fields={[
           { name: "email", label: t.email, type: "email", autoComplete: "email" },
           { name: "password", label: t.password, type: "password", autoComplete: "current-password" },

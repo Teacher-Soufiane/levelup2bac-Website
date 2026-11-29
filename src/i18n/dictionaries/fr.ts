@@ -63,6 +63,8 @@ const fr = {
     checkEmail:
       "Compte créé ! Ouvre l’e-mail de confirmation que nous venons d’envoyer, puis connecte-toi.",
     backToLogin: "Retour à la connexion",
+    resend: "Renvoyer l’e-mail de confirmation",
+    resent: "E-mail de confirmation renvoyé. Vérifie ta boîte de réception (et les spams).",
     pending: "Un instant…",
     errors: {
       invalidCredentials: "E-mail ou mot de passe incorrect.",
