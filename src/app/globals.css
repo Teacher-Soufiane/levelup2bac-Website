@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* Level UP 2BAC brand tokens, sampled from the logo and teacher portrait. */
+@theme {
+  --color-navy-950: #0a1a47;
+  --color-navy-900: #0e2360;
+  --color-navy-800: #112c73;
+  --color-navy-700: #1d3d8f;
+  --color-navy-100: #e3e8f5;
+  --color-navy-50: #f1f4fb;
+
+  --color-crimson-700: #8e0b16;
+  --color-crimson-600: #aa0d1a;
+  --color-crimson-500: #c81d2b;
+  --color-crimson-50: #fdf0f1;
+
+  --color-gold-400: #f1c956;
+  --color-gold-300: #f6d983;
+  --color-gold-100: #fcf1d2;
+
+  --color-paper: #fbf8f1;
+  --color-paper-deep: #f3eee2;
+  --color-ink: #141a2e;
+  --color-muted: #5b6177;
+  --color-line: #e4dfd2;
+
+  --font-sans: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), var(--font-readex), ui-serif, Georgia, serif;
+
+  --shadow-card: 0 1px 0 rgb(20 26 46 / 0.04), 0 12px 32px -16px rgb(14 35 96 / 0.25);
+  --radius-card: 1.25rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+/* Arabic reads better slightly larger and without the Latin display serif. */
+html[lang="ar"] body {
+  font-size: 1.0625rem;
+}
+html[lang="ar"] .font-display {
+  font-family: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold-400);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* Rising steps motif: the "level up" idea, drawn in CSS. */
+.steps-motif {
+  background-image:
+    linear-gradient(var(--color-navy-800), var(--color-navy-800)),
+    linear-gradient(var(--color-navy-700), var(--color-navy-700)),
+    linear-gradient(var(--color-crimson-600), var(--color-crimson-600)),
+    linear-gradient(var(--color-gold-400), var(--color-gold-400));
+  background-size:
+    25% 25%,
+    25% 50%,
+    25% 75%,
+    25% 100%;
+  background-position:
+    0% 100%,
+    33.333% 100%,
+    66.666% 100%,
+    100% 100%;
+  background-repeat: no-repeat;
+}
+html[dir="rtl"] .steps-motif {
+  transform: scaleX(-1);
+}
+
+.paper-grain {
+  background-image: radial-gradient(rgb(17 44 115 / 0.06) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .rise-in-delay {
+    animation: rise-in 0.6s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
