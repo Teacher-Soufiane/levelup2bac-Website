@@ -16,6 +16,8 @@ export const SIGNED_URL_TTL_SECONDS = 4 * 60 * 60;
 
 export const bunnyLibraryId = process.env.BUNNY_STREAM_LIBRARY_ID ?? "";
 const bunnyTokenKey = process.env.BUNNY_STREAM_TOKEN_KEY ?? "";
+/** Player host. Only overridden for automated tests, which use a local stand-in player. */
+const embedBase = (process.env.BUNNY_EMBED_BASE || "https://iframe.mediadelivery.net/embed").replace(/\/$/, "");
 
 export const isBunnyConfigured = /^\d+$/.test(bunnyLibraryId);
 export const isBunnyTokenAuthOn = Boolean(bunnyTokenKey);
@@ -33,7 +35,7 @@ export function bunnyEmbedToken(tokenKey: string, videoId: string, expires: numb
 
 export function signedPlayerUrl(videoId: string, now = Date.now()) {
   if (!isBunnyConfigured) return null;
-  const url = new URL(`https://iframe.mediadelivery.net/embed/${bunnyLibraryId}/${videoId}`);
+  const url = new URL(`${embedBase}/${bunnyLibraryId}/${videoId}`);
   url.searchParams.set("autoplay", "false");
   url.searchParams.set("preload", "true");
   url.searchParams.set("responsive", "true");

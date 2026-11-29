@@ -321,3 +321,126 @@ export async function setAccountActive(formData: FormData) {
   });
   refresh();
 }
+
+// ---------------------------------------------------------------------------
+// Questions (in the video or in the end-of-lesson quiz)
+// ---------------------------------------------------------------------------
+
+const QUESTION_TYPES = ["single", "multiple", "true_false", "short"] as const;
+
+/** "1:30", "01:02:03" or "90" -> seconds; null when invalid. */
+function parseMoment(value: string): number | null {
+  const v = value.trim();
+  if (/^\d{1,5}$/.test(v)) return Number(v);
+  const m = v.match(/^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)$/);
+  if (!m) return null;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+export async function saveQuestion(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, locale } = await adminContext(formData);
+  const t = getDictionary(locale).adminQuestions;
+  const id = str(formData, "id");
+  const lessonId = str(formData, "lesson_id");
+  const placement = str(formData, "placement") === "video" ? "video" : "quiz";
+  const type = str(formData, "type") as (typeof QUESTION_TYPES)[number];
+  if (!QUESTION_TYPES.includes(type)) return { error: t.errPrompt };
+  const prompt = str(formData, "prompt", 2000);
+  if (!prompt) return { error: t.errPrompt };
+
+  let atSeconds: number | null = null;
+  if (placement === "video") {
+    atSeconds = parseMoment(str(formData, "time", 12));
+    if (atSeconds === null) return { error: t.errTime };
+  }
+
+  let options: { id: string; text: string }[] = [];
+  let correct: string[] = [];
+  if (type === "single" || type === "multiple") {
+    const ids = formData.getAll("option_id").map(String);
+    const texts = formData.getAll("option_text").map((v) => String(v).trim().slice(0, 500));
+    const ticked = new Set(formData.getAll("correct").map(String));
+    options = ids
+      .map((oid, i) => ({ id: oid.replace(/[^a-z0-9]/gi, "").slice(0, 12), text: texts[i] ?? "" }))
+      .filter((o) => o.id && o.text)
+      .slice(0, 10);
+    correct = options.filter((o) => ticked.has(o.id)).map((o) => o.id);
+    if (options.length < 2 || correct.length === 0 || (type === "single" && correct.length !== 1)) return { error: t.errOptions };
+  } else if (type === "true_false") {
+    correct = [str(formData, "tf") === "false" ? "false" : "true"];
+  } else {
+    correct = str(formData, "accepted", 5000)
+      .split("\n")
+      .map((s) => s.trim().slice(0, 500))
+      .filter(Boolean)
+      .slice(0, 30);
+    if (correct.length === 0) return { error: t.errAccepted };
+  }
+
+  const points = Math.min(100, Math.max(1, Math.round(Number(str(formData, "points")) || 1)));
+  const row = {
+    placement,
+    at_seconds: atSeconds,
+    type,
+    prompt,
+    options,
+    explanation: str(formData, "explanation", 2000),
+    points,
+  };
+
+  let questionId = id;
+  if (id) {
+    const { error } = await supabase.from("questions").update(row).eq("id", id);
+    if (error) return { error: getDictionary(locale).adminCourses.error };
+  } else {
+    const { data: last } = await supabase
+      .from("questions")
+      .select("position")
+      .eq("lesson_id", lessonId)
+      .order("position", { ascending: false })
+      .limit(1);
+    const position = ((last?.[0]?.position as number | undefined) ?? -1) + 1;
+    const { data, error } = await supabase
+      .from("questions")
+      .insert({ ...row, lesson_id: lessonId, position })
+      .select("id")
+      .single();
+    if (error || !data) return { error: getDictionary(locale).adminCourses.error };
+    questionId = data.id;
+  }
+  const { error: keyError } = await supabase.from("question_keys").upsert({ question_id: questionId, correct });
+  if (keyError) return { error: getDictionary(locale).adminCourses.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function deleteQuestion(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("questions").delete().eq("id", str(formData, "id"));
+  refresh();
+}
+
+/** Reorders quiz questions (video questions are ordered by their moment). */
+export async function moveQuestion(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  const id = str(formData, "id");
+  const direction = str(formData, "direction") === "up" ? -1 : 1;
+  const { data: q } = await supabase.from("questions").select("lesson_id").eq("id", id).maybeSingle();
+  if (!q) return;
+  const { data } = await supabase
+    .from("questions")
+    .select("id, position")
+    .eq("lesson_id", q.lesson_id)
+    .eq("placement", "quiz")
+    .order("position")
+    .order("created_at");
+  const list = (data ?? []) as { id: string; position: number }[];
+  const index = list.findIndex((s) => s.id === id);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= list.length) return;
+  [list[index], list[target]] = [list[target], list[index]];
+  await Promise.all(
+    list.map((item, position) => (item.position === position ? null : supabase.from("questions").update({ position }).eq("id", item.id))),
+  );
+  refresh();
+}

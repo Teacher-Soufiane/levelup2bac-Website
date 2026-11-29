@@ -5,7 +5,7 @@ Available in French, Arabic (right-to-left) and English.
 
 Built with [Next.js](https://nextjs.org) 16 and [Supabase](https://supabase.com) (accounts, database, security rules).
 
-## What works today (steps 1 and 2 of 4)
+## What works today (steps 1 to 3 of 4)
 
 - Student sign-up, sign-in, sign-out, and "forgot password" by email.
 - Two roles: **student** (every new account) and **admin**.
@@ -22,7 +22,16 @@ Step 2 adds:
 - **Protected video**: each student gets a Bunny player link signed for 4 hours, with their email shown faintly over the video. This discourages sharing but **cannot prevent screen recording**.
 - **Student accounts**: the admin can deactivate or reactivate an account; a deactivated student sees no course content.
 
-Coming next: interactive video quizzes and progress tracking (step 3), admin reports and launch (step 4).
+Step 3 adds:
+
+- **Video questions**: the admin adds questions at chosen moments of a lesson video (single choice, multiple choice, true/false, short answer). The video pauses at each one, can't be skipped past until it is answered, and then shows whether the answer was right, the expected answer and the teacher's explanation.
+- **End-of-lesson quiz**: graded on the server; students see their score and an explanation per question (not the right answers), and can retry. Best score and attempts are kept.
+- **Progress**: lessons started and completed, video watch time (sent every 10 seconds, capped by real elapsed time so it can't be inflated), video answers and quiz scores. A lesson completes when 80% of its video is watched, every video question is answered and the quiz (if any) is submitted; text-only lessons have a "mark as complete" button.
+- **My progress** page and a progress panel on the dashboard; ticks on the course page.
+- **Student reports** for the admin: click a name in the Students list.
+- Correct answers are stored in a separate table students can never read.
+
+Coming next: admin reports and launch (step 4).
 
 ## One-time setup
 

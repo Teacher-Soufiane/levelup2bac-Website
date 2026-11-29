@@ -3,7 +3,7 @@ import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/conf
 import { updateSession } from "@/lib/supabase/proxy";
 
 const JUST_SIGNED_IN = "just_signed_in";
-const PROTECTED = ["dashboard", "admin", "courses", "lessons", "reset-password"];
+const PROTECTED = ["dashboard", "admin", "courses", "lessons", "progress", "reset-password"];
 
 function preferredLocale(request: NextRequest): Locale {
   const fromCookie = request.cookies.get(LOCALE_COOKIE)?.value;
