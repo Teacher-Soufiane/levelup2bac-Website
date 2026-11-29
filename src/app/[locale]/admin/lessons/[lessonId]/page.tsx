@@ -9,6 +9,8 @@ import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { MaterialUploader } from "@/components/admin/material-uploader";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
+import { getQuestionsWithKeys } from "@/lib/quiz";
+import { QuestionsPanel } from "@/components/admin/questions-panel";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
@@ -23,7 +25,9 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
   const page = await getLessonPage(lessonId);
   if (!page) notFound();
   const { lesson, unit, subject, materials } = page;
-  const t = getDictionary(locale).adminCourses;
+  const dict = getDictionary(locale);
+  const t = dict.adminCourses;
+  const questions = await getQuestionsWithKeys(lesson.id);
   const label = "mb-1.5 block text-sm font-medium text-navy-900";
 
   return (
@@ -141,6 +145,10 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
             </ConfirmButton>
           </form>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <QuestionsPanel locale={locale} lessonId={lesson.id} hasVideo={Boolean(lesson.video_id)} questions={questions} dict={dict} />
       </div>
     </>
   );

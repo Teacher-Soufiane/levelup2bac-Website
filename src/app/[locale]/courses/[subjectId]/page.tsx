@@ -5,6 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { getSubjectTree, subjectStyles } from "@/lib/courses";
+import { getMyLessonStatuses } from "@/lib/quiz";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/courses/[subjectId]">): Promise<Metadata> {
   const { subjectId } = await params;
@@ -15,10 +16,11 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/courses/
 export default async function SubjectPage({ params }: PageProps<"/[locale]/courses/[subjectId]">) {
   const { locale, subjectId } = await params;
   if (!isLocale(locale)) notFound();
-  await requireProfile(locale);
-  const subject = await getSubjectTree(subjectId);
+  const profile = await requireProfile(locale);
+  const [subject, statuses] = await Promise.all([getSubjectTree(subjectId), getMyLessonStatuses(profile.id)]);
   if (!subject) notFound();
-  const t = getDictionary(locale).courses;
+  const dict = getDictionary(locale);
+  const t = dict.courses;
   const lessonCount = subject.units.reduce((n, u) => n + u.lessons.length, 0);
   const style = subjectStyles[subject.color];
 
@@ -59,9 +61,26 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
                   {unit.lessons.map((lesson, li) => (
                     <li key={lesson.id} className="border-b border-line last:border-0">
                       <Link href={`/${locale}/lessons/${lesson.id}`} className="group flex items-center gap-4 px-5 py-4 transition hover:bg-paper">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-50 text-sm font-semibold text-navy-800 group-hover:bg-navy-800 group-hover:text-white">
-                          {li + 1}
-                        </span>
+                        {statuses.get(lesson.id) === "completed" ? (
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
+                            title={dict.progress.completed}
+                            data-done="true"
+                          >
+                            <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden>
+                              <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
+                            </svg>
+                            <span className="sr-only">{dict.progress.completed}</span>
+                          </span>
+                        ) : (
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold group-hover:bg-navy-800 group-hover:text-white ${
+                              statuses.get(lesson.id) === "in_progress" ? "bg-gold-100 text-navy-900 ring-2 ring-gold-400" : "bg-navy-50 text-navy-800"
+                            }`}
+                          >
+                            {li + 1}
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium text-navy-900">{lesson.title}</span>
                           {lesson.summary && <span className="block truncate text-sm text-muted">{lesson.summary}</span>}

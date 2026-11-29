@@ -5,6 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { listSubjects, subjectStyles } from "@/lib/courses";
+import { formatDuration, getProgressReport } from "@/lib/quiz";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const { locale } = await params;
@@ -15,11 +16,15 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const profile = await requireProfile(locale);
-  const t = getDictionary(locale).dashboard;
+  const dict = getDictionary(locale);
+  const t = dict.dashboard;
   const firstName = profile.full_name.split(" ")[0] || profile.email;
   const subjects = profile.is_active || profile.role === "admin" ? await listSubjects() : [];
   // Admins see drafts in the admin area; the dashboard shows what students see.
   const visible = subjects.filter((s) => s.is_published);
+  const report = visible.length ? await getProgressReport(profile.id) : null;
+  const totals = report?.totals;
+  const overall = totals?.lessons ? Math.round((totals.completed / totals.lessons) * 100) : 0;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -78,7 +83,40 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
         <div className="space-y-6">
           <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
             <h2 className="text-lg font-semibold text-navy-900">{t.progressTitle}</h2>
-            <p className="mt-4 rounded-xl border border-dashed border-line bg-paper px-5 py-6 text-center text-sm text-muted">{t.progressEmpty}</p>
+            {!report || !totals || totals.started === 0 ? (
+              <p className="mt-4 rounded-xl border border-dashed border-line bg-paper px-5 py-6 text-center text-sm text-muted">{t.progressEmpty}</p>
+            ) : (
+              <div className="dashboard-progress mt-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm text-muted">{dict.progress.overall}</span>
+                  <span className="font-display text-3xl font-semibold text-navy-900">{overall}%</span>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full rounded-full bg-crimson-600" style={{ width: `${overall}%` }} />
+                </div>
+                <p className="mt-2 text-sm text-muted">
+                  {totals.completed}/{totals.lessons} {dict.progress.lessonsDone} · {formatDuration(totals.watchedSeconds, locale)} {dict.progress.watched}
+                </p>
+                <ul className="mt-4 space-y-2.5">
+                  {report.subjects.map((s) => (
+                    <li key={s.id}>
+                      <div className="flex justify-between text-sm">
+                        <span className="truncate font-medium text-navy-900">{s.title}</span>
+                        <span className="text-muted" dir="ltr">
+                          {s.completed}/{s.lessons.length}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+                        <div className={`h-full rounded-full ${subjectStyles[s.color].bar}`} style={{ width: `${(s.completed / s.lessons.length) * 100}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <Link href={`/${locale}/progress`} className="mt-4 inline-block text-sm font-semibold text-navy-800 hover:underline">
+              {dict.progress.viewAll} <span aria-hidden className="inline-block rtl:rotate-180">→</span>
+            </Link>
           </section>
           <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
             <h2 className="text-lg font-semibold text-navy-900">{t.profileTitle}</h2>

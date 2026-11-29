@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
@@ -60,7 +61,9 @@ export default async function StudentsPage({ params }: PageProps<"/[locale]/admi
                 {accounts.map((a) => (
                   <tr key={a.id} data-email={a.email} className={a.is_active ? "" : "bg-paper/60"}>
                     <td className="px-5 py-3 font-medium text-navy-900">
-                      {a.full_name || t.noName}
+                      <Link href={`/${locale}/admin/students/${a.id}`} className="report-link hover:underline" title={dict.report.view}>
+                        {a.full_name || t.noName}
+                      </Link>
                       {a.id === me?.id && <span className="ms-1 text-xs font-normal text-muted">({t.you})</span>}
                     </td>
                     <td className="px-5 py-3 text-muted" dir="ltr">

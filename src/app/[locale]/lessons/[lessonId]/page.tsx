@@ -6,7 +6,10 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { formatBytes, getLessonPage } from "@/lib/courses";
 import { signedPlayerUrl } from "@/lib/video/bunny";
-import { VideoPlayer } from "@/components/video-player";
+import { getLessonQuestions, getMyLessonState, startLesson } from "@/lib/quiz";
+import { InteractiveVideo } from "@/components/lesson/interactive-video";
+import { QuizSection } from "@/components/lesson/quiz-section";
+import { MarkComplete } from "@/components/lesson/mark-complete";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
@@ -26,8 +29,20 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   const page = await getLessonPage(lessonId);
   if (!page) notFound();
   const { lesson, unit, subject, materials, prev, next } = page;
-  const t = getDictionary(locale).courses;
+  const dict = getDictionary(locale);
+  const t = dict.courses;
   const playerUrl = lesson.video_id ? signedPlayerUrl(lesson.video_id) : null;
+
+  await startLesson(lesson.id);
+  const questions = await getLessonQuestions(lesson.id);
+  const state = await getMyLessonState(lesson.id, profile.id, questions);
+  const isCompleted = Boolean(state.progress?.completed_at);
+  const checkpoints = questions
+    .filter((q) => q.placement === "video" && q.at_seconds !== null)
+    .map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options, points: q.points, at: q.at_seconds! }));
+  const quizQuestions = questions
+    .filter((q) => q.placement === "quiz")
+    .map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options, points: q.points }));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
@@ -43,14 +58,36 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
         <span>{unit.title}</span>
       </nav>
 
-      <h1 className="mt-3 font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+        {isCompleted ? (
+          <span className="lesson-status inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-700/20">
+            <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+              <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
+            </svg>
+            {dict.progress.completed}
+          </span>
+        ) : (
+          <span className="lesson-status rounded-full bg-gold-100 px-3 py-1 text-xs font-semibold text-navy-900">{dict.progress.inProgress}</span>
+        )}
+      </div>
       {lesson.summary && <p className="mt-2 text-lg text-muted">{lesson.summary}</p>}
 
       {lesson.video_id && (
         <section className="mt-6">
           {playerUrl ? (
             <>
-              <VideoPlayer src={playerUrl} title={lesson.title} watermark={profile.email} />
+              <InteractiveVideo
+                lessonId={lesson.id}
+                src={playerUrl}
+                title={lesson.title}
+                watermark={profile.email}
+                checkpoints={checkpoints}
+                answeredIds={state.answeredVideoIds}
+                resumeAt={state.progress?.completed_at ? 0 : (state.progress?.video_position_seconds ?? 0)}
+                completed={isCompleted}
+                labels={dict.quiz}
+              />
               <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                 <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
                   <path d="M10 2a4 4 0 0 0-4 4v2H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-1V6a4 4 0 0 0-4-4Zm2 6H8V6a2 2 0 1 1 4 0v2Z" />
@@ -100,6 +137,25 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
           </aside>
         )}
       </div>
+
+      {quizQuestions.length > 0 && (
+        <div className="mt-8">
+          <QuizSection
+            lessonId={lesson.id}
+            questions={quizQuestions}
+            attempts={state.quiz.attempts}
+            best={state.quiz.best}
+            completed={isCompleted}
+            labels={dict.quiz}
+          />
+        </div>
+      )}
+
+      {!lesson.video_id && quizQuestions.length === 0 && !isCompleted && (
+        <div className="mt-8 flex justify-center">
+          <MarkComplete lessonId={lesson.id} label={dict.progress.markComplete} />
+        </div>
+      )}
 
       <nav className="mt-10 grid gap-3 sm:grid-cols-2">
         {prev ? (
