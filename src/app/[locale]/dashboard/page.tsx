@@ -1,26 +1,14 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
+import { listSubjects, subjectStyles } from "@/lib/courses";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const { locale } = await params;
   return isLocale(locale) ? { title: getDictionary(locale).nav.dashboard } : {};
-}
-
-function EmptyPanel({ title, body, accent }: { title: string; body: string; accent: string }) {
-  return (
-    <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
-      <div className="flex items-center gap-3">
-        <span className={`h-8 w-1.5 rounded-full ${accent}`} aria-hidden />
-        <h2 className="text-lg font-semibold text-navy-900">{title}</h2>
-      </div>
-      <div className="mt-5 rounded-xl border border-dashed border-line bg-paper px-5 py-8 text-center text-muted">
-        {body}
-      </div>
-    </section>
-  );
 }
 
 export default async function DashboardPage({ params }: PageProps<"/[locale]/dashboard">) {
@@ -29,6 +17,9 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
   const profile = await requireProfile(locale);
   const t = getDictionary(locale).dashboard;
   const firstName = profile.full_name.split(" ")[0] || profile.email;
+  const subjects = profile.is_active || profile.role === "admin" ? await listSubjects() : [];
+  // Admins see drafts in the admin area; the dashboard shows what students see.
+  const visible = subjects.filter((s) => s.is_published);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -39,23 +30,62 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
           </h1>
           <p className="mt-1 text-muted">{t.lead}</p>
         </div>
-        <span className="rounded-full bg-gold-100 px-3 py-1 text-sm font-medium text-navy-900">
-          {t.role[profile.role]}
-        </span>
+        <span className="rounded-full bg-gold-100 px-3 py-1 text-sm font-medium text-navy-900">{t.role[profile.role]}</span>
       </div>
 
+      {!profile.is_active && profile.role !== "admin" && (
+        <p role="alert" className="mt-6 rounded-xl border border-crimson-600/25 bg-crimson-50 px-4 py-3 text-crimson-700">
+          {t.inactive}
+        </p>
+      )}
+
       <div className="mt-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <EmptyPanel title={t.coursesTitle} body={t.coursesEmpty} accent="bg-navy-800" />
+        <section>
+          <h2 className="mb-4 text-lg font-semibold text-navy-900">{t.coursesTitle}</h2>
+          {visible.length === 0 ? (
+            <div className="rounded-[var(--radius-card)] border border-dashed border-line bg-white px-5 py-10 text-center text-muted">
+              {t.coursesEmpty}
+            </div>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {visible.map((s) => (
+                <li key={s.id}>
+                  <Link
+                    href={`/${locale}/courses/${s.id}`}
+                    className={`group relative flex h-full min-h-40 flex-col justify-between overflow-hidden rounded-[var(--radius-card)] p-5 shadow-card transition hover:-translate-y-0.5 ${subjectStyles[s.color].card}`}
+                  >
+                    <div>
+                      <h3 className="font-display text-2xl font-semibold">{s.title}</h3>
+                      {s.description && <p className="mt-1 line-clamp-2 text-sm opacity-85">{s.description}</p>}
+                    </div>
+                    <div className="mt-6 flex items-center gap-2 text-xs font-medium">
+                      <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
+                        {s.unitCount} {t.units}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
+                        {s.lessonCount} {t.lessons}
+                      </span>
+                      <span className="ms-auto text-sm font-semibold">
+                        {t.open} <span aria-hidden className="inline-block transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
         <div className="space-y-6">
-          <EmptyPanel title={t.progressTitle} body={t.progressEmpty} accent="bg-crimson-600" />
+          <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
+            <h2 className="text-lg font-semibold text-navy-900">{t.progressTitle}</h2>
+            <p className="mt-4 rounded-xl border border-dashed border-line bg-paper px-5 py-6 text-center text-sm text-muted">{t.progressEmpty}</p>
+          </section>
           <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
             <h2 className="text-lg font-semibold text-navy-900">{t.profileTitle}</h2>
-            <dl className="mt-3 space-y-1 text-sm">
-              <dd className="font-medium">{profile.full_name}</dd>
-              <dd className="text-muted" dir="ltr">
-                {profile.email}
-              </dd>
-            </dl>
+            <p className="mt-3 text-sm font-medium">{profile.full_name}</p>
+            <p className="text-sm text-muted" dir="ltr">
+              {profile.email}
+            </p>
           </section>
         </div>
       </div>

@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { isLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
+import { formatBytes, getLessonPage } from "@/lib/courses";
+import { isBunnyConfigured, isBunnyTokenAuthOn } from "@/lib/video/bunny";
+import { ActionForm } from "@/components/admin/action-form";
+import { ConfirmButton } from "@/components/admin/confirm-button";
+import { MaterialUploader } from "@/components/admin/material-uploader";
+import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
+import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
+  const { lessonId } = await params;
+  const page = await getLessonPage(lessonId);
+  return { title: page?.lesson.title };
+}
+
+export default async function AdminLessonPage({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">) {
+  const { locale, lessonId } = await params;
+  if (!isLocale(locale)) notFound();
+  const page = await getLessonPage(lessonId);
+  if (!page) notFound();
+  const { lesson, unit, subject, materials } = page;
+  const t = getDictionary(locale).adminCourses;
+  const label = "mb-1.5 block text-sm font-medium text-navy-900";
+
+  return (
+    <>
+      <nav className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+        <Link href={`/${locale}/admin/courses`} className="hover:text-navy-800">
+          {t.backToCourses}
+        </Link>
+        <span aria-hidden>/</span>
+        <Link href={`/${locale}/admin/courses/${subject.id}`} className="hover:text-navy-800">
+          {subject.title}
+        </Link>
+        <span aria-hidden>/</span>
+        <span>{unit.title}</span>
+      </nav>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+        <PublishToggle
+          table="lessons"
+          id={lesson.id}
+          locale={locale}
+          published={lesson.is_published}
+          labels={{ published: t.published, draft: t.draft, publish: t.publish, unpublish: t.unpublish }}
+        />
+        <Link href={`/${locale}/lessons/${lesson.id}`} className={`${ghostBtn} ms-auto`}>
+          {t.preview}
+        </Link>
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <section className="rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold text-navy-900">{t.lessonSettings}</h2>
+          <ActionForm action={updateLesson} savedLabel={t.saved} className="space-y-4">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={lesson.id} />
+            <label className="block">
+              <span className={label}>{t.lessonTitle}</span>
+              <input name="title" required maxLength={160} defaultValue={lesson.title} className={inputClass} />
+            </label>
+            <label className="block">
+              <span className={label}>{t.summary}</span>
+              <input name="summary" maxLength={500} defaultValue={lesson.summary} className={inputClass} />
+            </label>
+            <label className="block">
+              <span className={label}>{t.video}</span>
+              <input
+                name="video"
+                defaultValue={lesson.video_id ?? ""}
+                placeholder="https://iframe.mediadelivery.net/play/…"
+                dir="ltr"
+                className={`${inputClass} font-mono text-sm`}
+                aria-describedby="video-help"
+              />
+              <span id="video-help" className="mt-1 block text-xs text-muted">
+                {t.videoHelp}
+              </span>
+              {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
+              {isBunnyConfigured && !isBunnyTokenAuthOn && (
+                <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
+              )}
+            </label>
+            <label className="block">
+              <span className={label}>{t.body}</span>
+              <textarea name="body" rows={12} maxLength={50000} defaultValue={lesson.body} className={`${inputClass} leading-relaxed`} />
+            </label>
+            <button className={primaryBtn}>{t.save}</button>
+          </ActionForm>
+        </section>
+
+        <div className="space-y-6">
+          <section className="rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
+            <h2 className="mb-4 text-lg font-semibold text-navy-900">{t.materials}</h2>
+            {materials.length === 0 ? (
+              <p className="mb-4 text-sm text-muted">{t.noMaterials}</p>
+            ) : (
+              <ul className="mb-4 divide-y divide-line rounded-xl border border-line">
+                {materials.map((m, i) => (
+                  <li key={m.id} className="flex items-center gap-2 px-3 py-2.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-navy-900">{m.file_name}</span>
+                      <span className="text-xs text-muted">{formatBytes(m.size_bytes)}</span>
+                    </span>
+                    <MoveButtons
+                      table="lesson_materials"
+                      id={m.id}
+                      locale={locale}
+                      isFirst={i === 0}
+                      isLast={i === materials.length - 1}
+                      labels={{ up: t.moveUp, down: t.moveDown }}
+                    />
+                    <form action={deleteMaterial}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="id" value={m.id} />
+                      <ConfirmButton message={t.confirmDelete} className={dangerBtn}>
+                        <span className="sr-only">{t.delete} </span>✕
+                      </ConfirmButton>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <MaterialUploader
+              lessonId={lesson.id}
+              locale={locale}
+              labels={{ upload: t.upload, uploading: t.uploading, failed: t.uploadFailed, tooBig: t.fileTooBig }}
+            />
+          </section>
+
+          <form action={deleteLesson} className="rounded-[var(--radius-card)] border border-line bg-white p-4">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={lesson.id} />
+            <ConfirmButton message={t.confirmDelete} className={dangerBtn}>
+              {t.delete}
+            </ConfirmButton>
+          </form>
+        </div>
+      </div>
+    </>
+  );
+}
