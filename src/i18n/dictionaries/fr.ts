@@ -77,6 +77,8 @@ const fr = {
       notConfigured:
         "La connexion n’est pas encore configurée sur ce site (Supabase manquant).",
       generic: "Une erreur est survenue. Réessaie.",
+      profile: "Connexion réussie, mais ton profil est introuvable dans la base de données. Le site doit être mis à jour (voir avec l’administrateur).",
+      session: "Connexion réussie, mais ton navigateur n’a pas gardé la session. Utilise https://www.levelup2bac.com et autorise les cookies, puis réessaie.",
     },
   },
   dashboard: {
