@@ -5,7 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSubjectTree, SUBJECT_COLORS, subjectStyles } from "@/lib/courses";
 import { ActivityMeta } from "@/components/activity-meta";
-import { ActivityIcon } from "@/components/activity-icon";
+import { OutlineIcon } from "@/components/activity-icon";
 import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
@@ -27,13 +27,21 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
   const dict = getDictionary(locale);
   const t = dict.adminCourses;
   const ta = dict.activities;
-  const toggleLabels = { published: t.published, draft: t.draft, publish: t.publish, unpublish: t.unpublish };
+  const toggleLabels = {
+    published: t.published,
+    draft: t.draft,
+    publish: t.publish,
+    unpublish: t.unpublish,
+  };
   const moveLabels = { up: t.moveUp, down: t.moveDown };
 
   return (
     <>
       <Link href={`/${locale}/admin/courses`} className="text-sm text-muted hover:text-navy-800">
-        <span aria-hidden className="inline-block rtl:rotate-180">←</span> {t.backToCourses}
+        <span aria-hidden className="inline-block rtl:rotate-180">
+          ←
+        </span>{" "}
+        {t.backToCourses}
       </Link>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -63,7 +71,10 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
             name="color"
             defaultValue={subject.color}
             label={t.color}
-            options={SUBJECT_COLORS.map((c) => ({ value: c, label: t.colors[c] }))}
+            options={SUBJECT_COLORS.map((c) => ({
+              value: c,
+              label: t.colors[c],
+            }))}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button className={primaryBtn}>{t.save}</button>
@@ -112,7 +123,14 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                 </button>
               </form>
               <PublishToggle table="units" id={unit.id} locale={locale} published={unit.is_published} labels={toggleLabels} />
-              <MoveButtons table="units" id={unit.id} locale={locale} isFirst={ui === 0} isLast={ui === subject.units.length - 1} labels={moveLabels} />
+              <MoveButtons
+                table="units"
+                id={unit.id}
+                locale={locale}
+                isFirst={ui === 0}
+                isLast={ui === subject.units.length - 1}
+                labels={moveLabels}
+              />
               <form action={deleteUnit}>
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="id" value={unit.id} />
@@ -126,18 +144,26 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
               {unit.lessons.length === 0 && <li className="px-5 py-4 text-sm text-muted">{t.noLessons}</li>}
               {unit.lessons.map((lesson, li) => (
                 <li key={lesson.id} data-activity={lesson.kind} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-                  <span className="text-navy-700">
-                    <ActivityIcon kind={lesson.kind} />
-                  </span>
+                  <OutlineIcon kind={lesson.kind} topic={lesson.shownTopic} />
                   <Link href={`/${locale}/admin/lessons/${lesson.id}`} className="group min-w-0 flex-1">
                     <span className="block truncate font-medium text-navy-900 group-hover:underline">
                       {lesson.title}
                       <ActivityMeta lesson={lesson} ta={ta} />
                     </span>
-                    <span className="block truncate text-xs text-muted">{ta.kinds[lesson.kind].name}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {lesson.shownTopic ? `${ta.topics[lesson.shownTopic]} · ` : ""}
+                      {ta.kinds[lesson.kind].name}
+                    </span>
                   </Link>
                   <PublishToggle table="lessons" id={lesson.id} locale={locale} published={lesson.is_published} labels={toggleLabels} />
-                  <MoveButtons table="lessons" id={lesson.id} locale={locale} isFirst={li === 0} isLast={li === unit.lessons.length - 1} labels={moveLabels} />
+                  <MoveButtons
+                    table="lessons"
+                    id={lesson.id}
+                    locale={locale}
+                    isFirst={li === 0}
+                    isLast={li === unit.lessons.length - 1}
+                    labels={moveLabels}
+                  />
                 </li>
               ))}
             </ul>
@@ -146,7 +172,12 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
               <AddActivity
                 locale={locale}
                 unitId={unit.id}
-                labels={{ ...ta, uploading: t.uploading, failed: t.uploadFailed, tooBig: t.fileTooBig }}
+                labels={{
+                  ...ta,
+                  uploading: t.uploading,
+                  failed: t.uploadFailed,
+                  tooBig: t.fileTooBig,
+                }}
               />
             </div>
           </li>
@@ -158,11 +189,17 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
         <ActionForm action={createUnit} resetOnSave className="mt-3 flex flex-wrap gap-2">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="subject_id" value={subject.id} />
-          <input name="title" required maxLength={160} placeholder={t.unitTitle} aria-label={t.unitTitle} className={`${inputClass} min-w-0 flex-1`} />
+          <input
+            name="title"
+            required
+            maxLength={160}
+            placeholder={t.unitTitle}
+            aria-label={t.unitTitle}
+            className={`${inputClass} min-w-0 flex-1`}
+          />
           <button className={primaryBtn}>+ {t.add}</button>
         </ActionForm>
       </section>
     </>
   );
 }
-

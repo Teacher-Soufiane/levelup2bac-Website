@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "./supabase/server";
-import type { ActivityKind } from "./activities";
+import { effectiveTopics, type ActivityKind, type Topic } from "./activities";
 
 export type SubjectColor = "navy" | "crimson" | "gold" | "teal" | "violet";
 export const SUBJECT_COLORS: SubjectColor[] = ["navy", "crimson", "gold", "teal", "violet"];
@@ -34,6 +34,8 @@ export type Lesson = {
   position: number;
   is_published: boolean;
   kind: ActivityKind;
+  /** Chosen topic; null = guessed from the title. */
+  topic: Topic | null;
   media_url: string;
   video_duration_seconds: number | null;
 };
@@ -47,7 +49,9 @@ export type Material = {
   position: number;
 };
 
-export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "video_duration_seconds"> & {
+export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "video_duration_seconds"> & {
+  /** Topic the outline shows (chosen, guessed or inherited). */
+  shownTopic: Exclude<Topic, "general"> | null;
   fileCount: number;
   quizCount: number;
 };
@@ -89,23 +93,26 @@ export async function getSubjectTree(subjectId: string) {
   const { data } = await supabase
     .from("subjects")
     .select(
-      "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, video_duration_seconds, lesson_materials(id), questions(placement)))",
+      "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, lesson_materials(id), questions(placement)))",
     )
     .eq("id", subjectId)
     .maybeSingle();
   if (!data) return null;
-  type RawLesson = Omit<OutlineLesson, "fileCount" | "quizCount"> & { lesson_materials: { id: string }[] | null; questions: { placement: string }[] | null };
+  type RawLesson = Omit<OutlineLesson, "fileCount" | "quizCount" | "shownTopic"> & { lesson_materials: { id: string }[] | null; questions: { placement: string }[] | null };
   const units: UnitWithLessons[] = ((data.units ?? []) as unknown as (Unit & { lessons: RawLesson[] })[])
-    .map((u) => ({
-      ...u,
-      lessons: [...(u.lessons ?? [])]
-        .sort((a, b) => a.position - b.position)
-        .map(({ lesson_materials, questions, ...l }) => ({
+    .map((u) => {
+      const sorted = [...(u.lessons ?? [])].sort((a, b) => a.position - b.position);
+      const topics = effectiveTopics(sorted);
+      return {
+        ...u,
+        lessons: sorted.map(({ lesson_materials, questions, ...l }) => ({
           ...l,
+          shownTopic: topics.get(l.id) ?? null,
           fileCount: lesson_materials?.length ?? 0,
           quizCount: (questions ?? []).filter((q) => q.placement === "quiz").length,
         })),
-    }))
+      };
+    })
     .sort((a, b) => a.position - b.position);
   return { ...(data as unknown as Subject), units };
 }
@@ -115,7 +122,7 @@ export async function getLessonPage(lessonId: string) {
   const supabase = await createClient();
   const { data: lesson } = await supabase
     .from("lessons")
-    .select("id, unit_id, title, summary, body, video_id, position, is_published, kind, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))")
+    .select("id, unit_id, title, summary, body, video_id, position, is_published, kind, topic, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))")
     .eq("id", lessonId)
     .maybeSingle();
   if (!lesson) return null;
@@ -139,6 +146,7 @@ export async function getLessonPage(lessonId: string) {
     unit: { id: unit.id, title: unit.title, is_free: unit.is_free },
     subject: unit.subjects,
     materials: (materials ?? []) as Material[],
+    shownTopic: index >= 0 ? ordered[index].shownTopic : null,
     prev: index > 0 ? ordered[index - 1] : null,
     next: index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : null,
   };

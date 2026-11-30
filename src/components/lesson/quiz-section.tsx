@@ -22,21 +22,10 @@ type Props = {
  * per question, whether they were right plus the teacher's explanation. The
  * right answers aren't revealed, so a retry still means something.
  */
-export function QuizSection({
-  lessonId,
-  questions,
-  attempts: initialAttempts,
-  best: initialBest,
-  completed,
-  labels,
-  exam,
-}: Props) {
+export function QuizSection({ lessonId, questions, attempts: initialAttempts, best: initialBest, completed, labels, exam }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
-  const [result, setResult] = useState<Exclude<
-    QuizResult,
-    { error: true }
-  > | null>(null);
+  const [result, setResult] = useState<Exclude<QuizResult, { error: true }> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [attempts, setAttempts] = useState(initialAttempts);
@@ -47,9 +36,7 @@ export function QuizSection({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const missing = questions.some(
-      (q) => !(answers[q.id] ?? []).some((v) => v.trim() !== ""),
-    );
+    const missing = questions.some((q) => !(answers[q.id] ?? []).some((v) => v.trim() !== ""));
     if (missing) {
       setError(labels.unanswered);
       return;
@@ -64,17 +51,11 @@ export function QuizSection({
     }
     setResult(res);
     setAttempts((n) => n + 1);
-    if (
-      !best ||
-      res.score / Math.max(res.max_score, 1) >
-        best.score / Math.max(best.max_score, 1)
-    ) {
+    if (!best || res.score / Math.max(res.max_score, 1) > best.score / Math.max(best.max_score, 1)) {
       setBest({ score: res.score, max_score: res.max_score });
     }
     if (!completed) router.refresh();
-    document
-      .getElementById("quiz")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function retry() {
@@ -83,21 +64,14 @@ export function QuizSection({
     setError(null);
   }
 
-  const pct = result
-    ? Math.round((result.score / Math.max(result.max_score, 1)) * 100)
-    : 0;
+  const pct = result ? Math.round((result.score / Math.max(result.max_score, 1)) * 100) : 0;
   const examClosed = Boolean(exam) && initialAttempts > 0 && !result;
 
   return (
-    <section
-      id="quiz"
-      className="scroll-mt-24 rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6"
-    >
+    <section id="quiz" className="scroll-mt-24 rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-navy-900">
-            {labels.quizTitle}
-          </h2>
+          <h2 className="font-display text-2xl font-semibold text-navy-900">{labels.quizTitle}</h2>
           <p className="mt-1 text-sm text-muted">{labels.quizLead}</p>
         </div>
         {best && (
@@ -123,10 +97,7 @@ export function QuizSection({
             {labels.yourScore} · {pct}%
           </span>
           {!exam && (
-            <button
-              onClick={retry}
-              className="ms-auto rounded-full border border-current px-4 py-2 text-sm font-semibold transition hover:bg-white"
-            >
+            <button onClick={retry} className="ms-auto rounded-full border border-current px-4 py-2 text-sm font-semibold transition hover:bg-white">
               {labels.retry}
             </button>
           )}
@@ -134,14 +105,10 @@ export function QuizSection({
       )}
 
       {exam && !result && !examClosed && (
-        <p className="exam-once mt-4 rounded-xl bg-gold-100 px-4 py-3 text-sm font-medium text-navy-900">
-          {exam.once}
-        </p>
+        <p className="exam-once mt-4 rounded-xl bg-gold-100 px-4 py-3 text-sm font-medium text-navy-900">{exam.once}</p>
       )}
       {examClosed ? (
-        <p className="exam-done mt-5 rounded-xl border border-line bg-paper px-4 py-6 text-center font-medium text-navy-900">
-          {exam?.done}
-        </p>
+        <p className="exam-done mt-5 rounded-xl border border-line bg-paper px-4 py-6 text-center font-medium text-navy-900">{exam?.done}</p>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-6">
           <ol className="space-y-6">
@@ -157,10 +124,7 @@ export function QuizSection({
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-800 text-xs font-semibold text-white">
                       {i + 1}
                     </span>
-                    <span
-                      className="min-w-0 flex-1 font-medium text-navy-900"
-                      dir="auto"
-                    >
+                    <span className="min-w-0 flex-1 font-medium text-navy-900" dir="auto">
                       {q.prompt}
                     </span>
                     <span className="shrink-0 text-xs text-muted" dir="ltr">
@@ -177,12 +141,8 @@ export function QuizSection({
                     />
                   </div>
                   {r && (
-                    <div
-                      className={`quiz-feedback mt-3 text-sm ${r.correct ? "text-teal-800" : "text-crimson-700"}`}
-                    >
-                      <p className="font-semibold">
-                        {r.correct ? labels.correct : labels.incorrect}
-                      </p>
+                    <div className={`quiz-feedback mt-3 text-sm ${r.correct ? "text-teal-800" : "text-crimson-700"}`}>
+                      <p className="font-semibold">{r.correct ? labels.correct : labels.incorrect}</p>
                       {r.explanation && (
                         <p className="mt-1 text-ink" dir="auto">
                           {r.explanation}

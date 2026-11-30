@@ -98,3 +98,78 @@ export function formatClock(seconds: number) {
   const ss = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(mm).padStart(2, "0")}:${ss}` : `${mm}:${ss}`;
 }
+
+// ---------------------------------------------------------------------------
+// Topics: what an activity is about (vocabulary, grammar…). Each topic has its
+// own colour and icon in the course outline.
+// ---------------------------------------------------------------------------
+
+export type Topic = "vocabulary" | "functions" | "listening" | "reading" | "grammar" | "writing" | "speaking" | "verbs" | "test" | "general";
+export const TOPICS: Exclude<Topic, "general">[] = ["vocabulary", "functions", "listening", "reading", "grammar", "writing", "speaking", "verbs", "test"];
+
+export function isTopic(v: string): v is Topic {
+  return v === "general" || (TOPICS as string[]).includes(v);
+}
+
+/** Tile background + ring, and icon colour, per topic. */
+export const TOPIC_STYLE: Record<Exclude<Topic, "general">, { tile: string; icon: string; solid: string }> = {
+  vocabulary: { tile: "bg-violet-100 ring-violet-200", icon: "text-violet-700", solid: "bg-violet-600" },
+  functions: { tile: "bg-teal-100 ring-teal-200", icon: "text-teal-700", solid: "bg-teal-600" },
+  listening: { tile: "bg-sky-100 ring-sky-200", icon: "text-sky-700", solid: "bg-sky-600" },
+  reading: { tile: "bg-emerald-100 ring-emerald-200", icon: "text-emerald-700", solid: "bg-emerald-600" },
+  grammar: { tile: "bg-rose-100 ring-rose-200", icon: "text-rose-700", solid: "bg-rose-600" },
+  writing: { tile: "bg-amber-100 ring-amber-300", icon: "text-amber-700", solid: "bg-amber-500" },
+  speaking: { tile: "bg-fuchsia-100 ring-fuchsia-200", icon: "text-fuchsia-700", solid: "bg-fuchsia-600" },
+  verbs: { tile: "bg-orange-100 ring-orange-200", icon: "text-orange-700", solid: "bg-orange-500" },
+  test: { tile: "bg-navy-100 ring-navy-700/20", icon: "text-navy-800", solid: "bg-navy-800" },
+};
+
+/** SVG path data per topic (24×24, stroked). */
+export const TOPIC_ICON: Record<Exclude<Topic, "general">, string> = {
+  vocabulary: "M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 23H19M9.5 13.5l2.5-6.5 2.5 6.5M10.3 11.5h3.4",
+  functions: "M3.5 5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8.5l-3 2.5V13h-2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM17.5 9h3a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1.5v2.5l-3-2.5h-4a1 1 0 0 1-1-1v-1",
+  listening: "M4 15v-3a8 8 0 0 1 16 0v3M4 15.5A2.5 2.5 0 0 1 6.5 13H8v7H6.5A2.5 2.5 0 0 1 4 17.5zM20 15.5a2.5 2.5 0 0 0-2.5-2.5H16v7h1.5a2.5 2.5 0 0 0 2.5-2.5z",
+  reading: "M2.5 5.5C5.5 4.5 9 4.7 12 6.7c3-2 6.5-2.2 9.5-1.2v13c-3-1-6.5-.8-9.5 1.2-3-2-6.5-2.2-9.5-1.2zM12 6.7v13",
+  grammar: "M8.5 4.5h3v1.8a1.7 1.7 0 0 0 3.4 0V4.5h3.6a1 1 0 0 1 1 1v3.6h-1.8a1.7 1.7 0 0 0 0 3.4h1.8v3.6a1 1 0 0 1-1 1h-3.6v-1.8a1.7 1.7 0 0 0-3.4 0v1.8H8.5a1 1 0 0 1-1-1v-3.6H5.7a1.7 1.7 0 0 1 0-3.4h1.8V5.5a1 1 0 0 1 1-1z",
+  writing: "M15.5 3.5l5 5L9 20H4v-5zM13 6l5 5M4 20l4.5-1",
+  speaking: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6",
+  verbs: "M4 7h11M12 4l3 3-3 3M20 17H9M12 14l-3 3 3 3M19 7h1M4 17h1",
+  test: "M12 3l2.1 1.5 2.6-.1.8 2.5 2.1 1.5-.8 2.5.8 2.5-2.1 1.5-.8 2.5-2.6-.1L12 21l-2.1-1.5-2.6.1-.8-2.5-2.1-1.5.8-2.5-.8-2.5 2.1-1.5.8-2.5 2.6.1zM9 12.2l2 2 4-4.2",
+};
+
+const TOPIC_WORDS: [Exclude<Topic, "general">, RegExp][] = [
+  ["test", /(?<![a-z])(test|correction|corrig|contr[oô]le|exam)|تصحيح|فرض|امتحان/i],
+  ["verbs", /(?<![a-z])(verbs?|verbes?|conjugai)|أفعال|الأفعال/i],
+  ["vocabulary", /(?<![a-z])(vocab|lexi|words?|mots)|مفردات/i],
+  ["functions", /(?<![a-z])(functions?|fonctions?|expressions?|communication)|وظائف|تعابير/i],
+  ["listening", /(?<![a-z])(listen|écoute|ecoute|audio|compréhension orale)|استماع|سماع/i],
+  ["reading", /(?<![a-z])(read|lecture|compréhension écrite|texte)|قراءة|نص/i],
+  ["grammar", /(?<![a-z])(grammar|grammaire|tense|temps|gerund|infinitive|conditional|passive)|قواعد|نحو/i],
+  ["writing", /(?<![a-z])(writ|écri|ecri|rédaction|redaction|paragraph|essay|production)|كتابة|تعبير كتابي|إنشاء/i],
+  ["speaking", /(?<![a-z])(speak|oral|parler|pronunciation|prononciation)|تحدث|محادثة|شفهي/i],
+];
+
+/** Topic guessed from an activity title, e.g. "Grammar: Gerund & Infinitive" -> grammar. */
+export function guessTopic(title: string): Exclude<Topic, "general"> | null {
+  for (const [topic, re] of TOPIC_WORDS) if (re.test(title)) return topic;
+  return null;
+}
+
+/**
+ * The topic each activity of a unit is shown with: the one the teacher chose,
+ * else a guess from its title. A practice quiz with no topic of its own takes
+ * the topic of the activity just before it ("Vocabulary" video, then "Practice-1").
+ */
+export function effectiveTopics<T extends { id: string; title: string; kind: ActivityKind; topic?: string | null }>(items: T[]) {
+  const out = new Map<string, Exclude<Topic, "general"> | null>();
+  let previous: Exclude<Topic, "general"> | null = null;
+  for (const item of items) {
+    let t: Exclude<Topic, "general"> | null;
+    if (item.topic === "general") t = null;
+    else if (item.topic && isTopic(item.topic)) t = item.topic as Exclude<Topic, "general">;
+    else t = guessTopic(item.title) ?? (["quiz", "exam", "embed"].includes(item.kind) ? previous : null);
+    out.set(item.id, t);
+    if (t) previous = t;
+  }
+  return out;
+}
