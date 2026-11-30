@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { defaultLocale } from "@/i18n/config";
+import { defaultLocale, isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 
 /** Only allow redirects to paths on this site. */
@@ -31,5 +31,15 @@ export async function GET(request: NextRequest) {
   }
 
   const locale = next.split("/")[1] || defaultLocale;
+
+  // First Google sign-in: the profile was created without a language, so use
+  // the language of the page the student started from.
+  if (ok && code && isLocale(locale)) {
+    const { data } = await supabase.auth.getUser();
+    const u = data.user;
+    if (u && u.app_metadata?.provider !== "email" && Date.now() - new Date(u.created_at).getTime() < 10 * 60 * 1000) {
+      await supabase.from("profiles").update({ locale }).eq("id", u.id);
+    }
+  }
   return NextResponse.redirect(new URL(ok ? next : `/${locale}/login?error=link`, origin));
 }

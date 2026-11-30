@@ -6,6 +6,8 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentProfile } from "@/lib/auth";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
+import { GoogleButton } from "@/components/google-button";
+import { isGoogleEnabled } from "@/lib/auth-providers";
 import { signUp } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/signup">): Promise<Metadata> {
@@ -22,6 +24,7 @@ export default async function SignupPage({ params }: PageProps<"/[locale]/signup
 
   return (
     <AuthCard title={t.signupTitle} lead={t.signupLead}>
+      {(await isGoogleEnabled()) && <GoogleButton locale={locale} label={t.continueGoogle} or={t.or} />}
       <AuthForm
         action={signUp}
         locale={locale}

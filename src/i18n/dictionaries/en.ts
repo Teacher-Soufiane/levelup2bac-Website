@@ -39,6 +39,9 @@ const en: Dictionary = {
     teacherBody: "Teacher Soufiane guides 2BAC students with structured lessons and practical exam methods.",
   },
   auth: {
+    continueGoogle: "Continue with Google",
+    or: "or",
+    googleError: "Google sign-in didn't work. Please try again or use your email.",
     loginTitle: "Welcome back!",
     loginLead: "Sign in to get back to your courses.",
     signupTitle: "Create your account",

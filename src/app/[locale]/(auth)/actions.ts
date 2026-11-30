@@ -173,3 +173,19 @@ export async function signOut(formData: FormData) {
   }
   redirect(`/${locale}`);
 }
+
+/** Start "Continue with Google": Supabase sends the student to Google and back to /auth/callback. */
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  const locale = readLocale(formData);
+  if (!isSupabaseConfigured) redirect(`/${locale}/login`);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${await siteOrigin()}/auth/callback?next=/${locale}/dashboard`,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error || !data.url) redirect(`/${locale}/login?error=google`);
+  redirect(data.url);
+}
