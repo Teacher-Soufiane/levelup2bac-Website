@@ -5,7 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { formatClock } from "@/lib/activities";
-import { bunnyLibraryId, bunnyProblem, hasBunnyThumbnails, isBunnyConfigured, isBunnyUploadConfigured, listBunnyVideos } from "@/lib/video/bunny";
+import { bunnyLibraryId, bunnyProblem, hasBunnyThumbnails, isBunnyTokenAuthOn, isBunnyConfigured, isBunnyUploadConfigured, listBunnyVideos } from "@/lib/video/bunny";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { LibraryUpload } from "@/components/admin/library-upload";
@@ -91,6 +91,8 @@ export default async function VideoLibraryPage({ params, searchParams }: PagePro
               </Link>
             )}
           </form>
+
+          {!isBunnyTokenAuthOn && <p className="no-token-key mt-4 rounded-xl bg-gold-100 px-4 py-3 text-sm text-navy-900">{t.noTokenKey}</p>}
 
           {!hasBunnyThumbnails && items.length > 0 && <p className="mt-4 text-xs text-muted">{t.noThumbnails}</p>}
 
