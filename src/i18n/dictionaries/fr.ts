@@ -117,6 +117,14 @@ const fr = {
     empty: "Aucun compte pour le moment.",
   },
   courses: {
+    player: {
+      backToCourse: "Retour au cours",
+      previous: "précédent",
+      next: "suivant",
+      showOutline: "Afficher le plan du cours",
+      hideOutline: "Masquer le plan du cours",
+      progress: "terminé",
+    },
     back: "Mes cours",
     units: "unités",
     lessons: "leçons",

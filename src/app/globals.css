@@ -104,3 +104,12 @@ html[dir="rtl"] .steps-motif {
     transform: none;
   }
 }
+
+/* Course player: the activity takes the whole window (no site header/footer). */
+body:has(.course-player) > header,
+body:has(.course-player) > footer {
+  display: none;
+}
+body:has(.course-player) {
+  overflow: hidden;
+}
