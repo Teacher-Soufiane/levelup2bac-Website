@@ -117,6 +117,14 @@ const ar: Dictionary = {
     empty: "لا توجد حسابات بعد.",
   },
   courses: {
+    player: {
+      backToCourse: "العودة إلى صفحة الدرس",
+      previous: "السابق",
+      next: "التالي",
+      showOutline: "إظهار مخطط الدرس",
+      hideOutline: "إخفاء مخطط الدرس",
+      progress: "مكتمل",
+    },
     back: "دروسي",
     units: "وحدات",
     lessons: "دروس",

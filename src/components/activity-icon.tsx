@@ -23,9 +23,9 @@ export function ActivityIcon({ kind, tile = false, className = "" }: { kind: Act
  * for listening, a book for reading…) and a small badge for the activity type
  * (video, quiz, PDF…). Without a topic, the type's own icon is shown.
  */
-export function OutlineIcon({ kind, topic, size = "md", done = false }: { kind: ActivityKind; topic: Exclude<Topic, "general"> | null; size?: "md" | "lg"; done?: boolean }) {
-  const box = size === "lg" ? "h-12 w-12 rounded-2xl" : "h-10 w-10 rounded-xl";
-  const glyph = size === "lg" ? "h-7 w-7" : "h-6 w-6";
+export function OutlineIcon({ kind, topic, size = "md", done = false }: { kind: ActivityKind; topic: Exclude<Topic, "general"> | null; size?: "sm" | "md" | "lg"; done?: boolean }) {
+  const box = size === "lg" ? "h-12 w-12 rounded-2xl" : size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-xl";
+  const glyph = size === "lg" ? "h-7 w-7" : size === "sm" ? "h-[18px] w-[18px]" : "h-6 w-6";
   if (!topic) {
     return (
       <span className={`relative flex shrink-0 items-center justify-center ring-1 ${box} bg-paper-deep text-navy-800 ring-line`} data-topic="none">
@@ -38,7 +38,7 @@ export function OutlineIcon({ kind, topic, size = "md", done = false }: { kind: 
   return (
     <span className={`relative flex shrink-0 items-center justify-center ring-1 ${box} ${style.tile} ${style.icon}`} data-topic={topic}>
       <Glyph d={TOPIC_ICON[topic]} className={glyph} />
-      <span className={`absolute -bottom-1 -end-1 flex h-[18px] w-[18px] items-center justify-center rounded-full text-white ring-2 ring-white ${style.solid}`}>
+      <span className={`absolute -bottom-1 -end-1 flex ${size === "sm" ? "h-3.5 w-3.5 [&>svg]:h-2.5 [&>svg]:w-2.5" : "h-[18px] w-[18px]"} items-center justify-center rounded-full text-white ring-2 ring-white ${style.solid}`}>
         <Glyph d={ACTIVITY_ICON[kind]} className="h-3 w-3" />
       </span>
       {done && <DoneDot />}

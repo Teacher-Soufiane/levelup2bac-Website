@@ -167,6 +167,7 @@ export async function getLessonPage(lessonId: string) {
     subject: unit.subjects,
     materials: (materials ?? []) as Material[],
     shownTopic: index >= 0 ? ordered[index].shownTopic : null,
+    units: tree?.units ?? [],
     prev: index > 0 ? ordered[index - 1] : null,
     next: index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : null,
   };

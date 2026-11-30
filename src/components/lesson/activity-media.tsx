@@ -9,7 +9,7 @@ const frame = "relative overflow-hidden rounded-2xl border border-line bg-navy-9
  * The main content of YouTube, audio, PDF, presentation and embed activities.
  * Files stay in private storage: the page gets short-lived signed links.
  */
-export async function ActivityMedia({ lesson, materials, dict }: { lesson: Lesson; materials: Material[]; dict: Dictionary }) {
+export async function ActivityMedia({ lesson, materials, dict, fill = false }: { lesson: Lesson; materials: Material[]; dict: Dictionary; fill?: boolean }) {
   const ta = dict.activities;
   const kind = lesson.kind;
 
@@ -25,6 +25,19 @@ export async function ActivityMedia({ lesson, materials, dict }: { lesson: Lesso
           referrerPolicy="strict-origin-when-cross-origin"
         />
       </div>
+    );
+  }
+
+  if (kind === "embed" && lesson.media_url && fill) {
+    return (
+      <iframe
+        src={lesson.media_url}
+        title={lesson.title}
+        className="activity-embed block h-full w-full border-0 bg-white"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+        allow="fullscreen"
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
     );
   }
 
@@ -62,6 +75,10 @@ export async function ActivityMedia({ lesson, materials, dict }: { lesson: Lesso
     );
   }
 
+  if (kind === "pdf" && fill && file) {
+    return <iframe src={`/materials/${file.id}?inline=1#view=FitH`} title={file.file_name} className="activity-pdf block h-full w-full border-0 bg-paper-deep" />;
+  }
+
   if (kind === "pdf") {
     if (!file) return <Missing text={ta.noFileYet} />;
     return (
@@ -84,10 +101,12 @@ export async function ActivityMedia({ lesson, materials, dict }: { lesson: Lesso
     const supabase = await createClient();
     const { data } = await supabase.storage.from("materials").createSignedUrl(file.storage_path, 3600);
     if (!data?.signedUrl) return <Missing text={ta.noFileYet} />;
+    const viewer = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(data.signedUrl)}`;
+    if (fill) return <iframe src={viewer} title={file.file_name} className="activity-presentation block h-full w-full border-0 bg-white" allowFullScreen />;
     return (
       <div className={`${frame} bg-white`} style={{ aspectRatio: "16 / 10" }}>
         <iframe
-          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(data.signedUrl)}`}
+          src={viewer}
           title={file.file_name}
           className="activity-presentation absolute inset-0 h-full w-full border-0"
           allowFullScreen

@@ -118,6 +118,14 @@ const en: Dictionary = {
     empty: "No accounts yet.",
   },
   courses: {
+    player: {
+      backToCourse: "Back to course page",
+      previous: "previous",
+      next: "next",
+      showOutline: "Show course outline",
+      hideOutline: "Hide course outline",
+      progress: "complete",
+    },
     back: "My courses",
     units: "units",
     lessons: "lessons",
