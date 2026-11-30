@@ -97,6 +97,8 @@ const en: Dictionary = {
     role: { student: "Student", admin: "Administrator" },
   },
   admin: {
+    setupNeeded: "Database update needed",
+    setupNeededLead: "Some features (activities, quizzes, icons) won’t work until these files are run in Supabase (SQL Editor → paste → Run), in this order:",
     nav: { courses: "Courses", students: "Students" },
     status: "Status",
     active: "Active",
