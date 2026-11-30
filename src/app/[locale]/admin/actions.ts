@@ -869,3 +869,25 @@ export async function decidePayment(formData: FormData) {
   });
   refresh();
 }
+
+
+/** Certificate options of a course. */
+export async function updateCertificateSettings(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const id = str(formData, "id");
+  const { error } = await supabase
+    .from("subjects")
+    .update({ certificate_enabled: formData.get("certificate_enabled") === "on", certificate_title: str(formData, "certificate_title", 120), certificate_signer: str(formData, "certificate_signer", 120) })
+    .eq("id", id);
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+/** Takes back a certificate (the student can claim it again if they still qualify). */
+export async function revokeCertificate(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  const code = str(formData, "code", 20);
+  if (code) await supabase.from("certificates").delete().eq("code", code);
+  refresh();
+}

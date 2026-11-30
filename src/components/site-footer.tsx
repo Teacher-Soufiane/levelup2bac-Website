@@ -4,7 +4,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).footer;
   return (
-    <footer className="border-t border-line bg-paper-deep">
+    <footer className="border-t border-line bg-paper-deep print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:px-6">
         <p>
           <span dir="ltr">© {new Date().getFullYear()} Level UP 2BAC</span> · {t.rights}
