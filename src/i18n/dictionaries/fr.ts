@@ -571,6 +571,8 @@ const fr = {
     next: "Suivant",
     page: "Page",
     unreachable: "Impossible de joindre Bunny Stream pour le moment. Réessayez dans un instant.",
+    badKey: "Bunny refuse la clé API. Dans Vercel, BUNNY_STREAM_API_KEY doit être la clé de votre bibliothèque vidéo (Stream > votre bibliothèque > API > API Key), pas la clé du compte. Vérifiez aussi que BUNNY_STREAM_LIBRARY_ID ({id}) est bien le numéro dans l’adresse de la bibliothèque sur dash.bunny.net. Corrigez, puis redéployez.",
+    badLibrary: "Bunny n’a aucune bibliothèque vidéo avec l’ID {id}. Dans Vercel, BUNNY_STREAM_LIBRARY_ID doit être le Video Library ID (Stream > votre bibliothèque > API). Corrigez-le, puis redéployez.",
     noThumbnails: "Pour voir les miniatures, ajoutez dans Vercel la variable BUNNY_STREAM_CDN_HOSTNAME (Bunny > Stream > API > CDN Hostname).",
     choose: "Choisir dans la bibliothèque",
     close: "Fermer",

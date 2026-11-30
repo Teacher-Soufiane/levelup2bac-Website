@@ -14,8 +14,11 @@ const GUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 /** How long a signed player link stays valid. Long enough to watch a lesson. */
 export const SIGNED_URL_TTL_SECONDS = 4 * 60 * 60;
 
-export const bunnyLibraryId = process.env.BUNNY_STREAM_LIBRARY_ID ?? "";
-const bunnyTokenKey = process.env.BUNNY_STREAM_TOKEN_KEY ?? "";
+/** Env values pasted by hand can carry spaces or quotes: strip them. */
+const env = (name: string) => (process.env[name] ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+
+export const bunnyLibraryId = env("BUNNY_STREAM_LIBRARY_ID");
+const bunnyTokenKey = env("BUNNY_STREAM_TOKEN_KEY");
 /** Player host. Only overridden for automated tests, which use a local stand-in player. */
 const embedBase = (process.env.BUNNY_EMBED_BASE || "https://iframe.mediadelivery.net/embed").replace(/\/$/, "");
 
@@ -53,7 +56,7 @@ export function signedPlayerUrl(videoId: string, now = Date.now()) {
 // server only creates the video and signs a time-limited upload permission.
 // ---------------------------------------------------------------------------
 
-const bunnyApiKey = process.env.BUNNY_STREAM_API_KEY ?? "";
+const bunnyApiKey = env("BUNNY_STREAM_API_KEY");
 /** API and upload hosts. Only overridden for automated tests. */
 const apiBase = (process.env.BUNNY_API_BASE || "https://video.bunnycdn.com").replace(/\/$/, "");
 const tusEndpoint = process.env.BUNNY_TUS_ENDPOINT || "https://video.bunnycdn.com/tusupload";
@@ -114,7 +117,7 @@ export async function getBunnyVideoStatus(videoId: string): Promise<BunnyVideoSt
 // ---------------------------------------------------------------------------
 
 /** The library's CDN host (Bunny > Stream > API > CDN hostname), for thumbnails. Optional. */
-const cdnHost = (process.env.BUNNY_STREAM_CDN_HOSTNAME ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+const cdnHost = env("BUNNY_STREAM_CDN_HOSTNAME").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 export const hasBunnyThumbnails = /^[\w.-]+$/.test(cdnHost);
 
 export type LibraryVideo = {
@@ -179,6 +182,19 @@ export async function listBunnyVideos({ page = 1, perPage = 24, search = "" }: {
     return { items, total: data.totalItems ?? items.length };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Why the library can't be listed, in words the teacher can act on:
+ * "key" = Bunny refuses the API key, "library" = no library with that ID, "down" = Bunny didn't answer.
+ */
+export async function bunnyProblem(): Promise<"key" | "library" | "down"> {
+  try {
+    const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos?page=1&itemsPerPage=1`, { headers: apiHeaders(), cache: "no-store" });
+    return res.status === 401 || res.status === 403 ? "key" : res.status === 404 ? "library" : "down";
+  } catch {
+    return "down";
   }
 }
 
