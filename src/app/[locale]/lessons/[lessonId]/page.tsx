@@ -5,14 +5,15 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
-import { formatBytes, getLessonPage } from "@/lib/courses";
+import { courseLocks, formatBytes, getLessonPage } from "@/lib/courses";
+import Link from "next/link";
 import { signedPlayerUrl } from "@/lib/video/bunny";
 import { getLessonQuestions, getMyLessonState, getMyLessonStatuses, startLesson } from "@/lib/quiz";
 import { InteractiveVideo } from "@/components/lesson/interactive-video";
 import { QuizSection } from "@/components/lesson/quiz-section";
 import { MarkComplete } from "@/components/lesson/mark-complete";
 import { ActivityMedia } from "@/components/lesson/activity-media";
-import { OutlineIcon } from "@/components/activity-icon";
+import { LockGlyph, OutlineIcon } from "@/components/activity-icon";
 import { CoursePlayer } from "@/components/player/course-player";
 import { PlayerOutline } from "@/components/player/player-outline";
 
@@ -39,6 +40,48 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   const playerUrl = lesson.video_id ? signedPlayerUrl(lesson.video_id) : null;
   // A Wistia/Vimeo video from the teacher's existing library (no Bunny video).
   const externalVideo = lesson.kind === "video" && !lesson.video_id ? readExternalVideo(lesson.media_url) : null;
+
+  const options = page.player;
+  const backLink =
+    options.back === "none"
+      ? null
+      : options.back === "dashboard"
+        ? { href: `/${locale}/dashboard`, label: t.back }
+        : { href: `/${locale}/courses/${subject.id}`, label: t.player.backToCourse };
+  const earlierStatuses = await getMyLessonStatuses(profile.id);
+  const locks = courseLocks({ navigation: page.navigation, units: page.units }, earlierStatuses, profile.role === "admin");
+  const outlineFor = (statuses: typeof earlierStatuses) =>
+    options.outline ? (
+      <PlayerOutline locale={locale} subject={subject} units={page.units} statuses={statuses} currentId={lesson.id} options={options} locks={locks} dict={dict} />
+    ) : null;
+
+  // Course navigation rule: an earlier activity must be completed first.
+  const lock = locks.get(lesson.id);
+  if (lock) {
+    const ts = dict.courseSettings.student;
+    return (
+      <CoursePlayer locale={locale} outline={outlineFor(earlierStatuses)} prev={prev} next={next} fill={false} navBar={options.navBar} back={backLink} labels={t.player}>
+        <div className="activity-lock mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-paper-deep text-navy-800">
+            <LockGlyph className="h-7 w-7" />
+          </span>
+          <h1 className="mt-5 font-display text-3xl font-semibold text-navy-900" dir="auto">
+            {lesson.title}
+          </h1>
+          <p className="mt-2 text-muted">{ts.lockedTitle}</p>
+          <div className="mt-6 w-full rounded-2xl border border-line bg-white p-5 shadow-card">
+            <p className="text-sm text-muted">{ts.finishFirst}</p>
+            <p className="mt-1 font-semibold text-navy-900" dir="auto">
+              {lock.title}
+            </p>
+            <Link href={`/${locale}/lessons/${lock.id}`} className="go-to-blocker mt-4 inline-flex rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-900">
+              {ts.goTo}
+            </Link>
+          </div>
+        </div>
+      </CoursePlayer>
+    );
+  }
 
   await startLesson(lesson.id);
   const questions = await getLessonQuestions(lesson.id);
@@ -90,11 +133,13 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   return (
     <CoursePlayer
       locale={locale}
-      outline={<PlayerOutline locale={locale} subject={subject} units={page.units} statuses={statuses} currentId={lesson.id} dict={dict} />}
+      outline={outlineFor(statuses)}
       status={statusNode}
       prev={prev}
       next={next}
       fill={fill}
+      navBar={options.navBar}
+      back={backLink}
       labels={t.player}
     >
       {fill ? (
@@ -128,6 +173,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
                     answeredIds={state.answeredVideoIds}
                     resumeAt={state.progress?.completed_at ? 0 : (state.progress?.video_position_seconds ?? 0)}
                     completed={isCompleted}
+                    autoNextHref={options.autoNext && next ? `/${locale}/lessons/${next.id}` : null}
                     labels={dict.quiz}
                   />
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">

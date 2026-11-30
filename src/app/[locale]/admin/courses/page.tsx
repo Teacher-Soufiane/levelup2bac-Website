@@ -5,7 +5,9 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { listSubjects, subjectStyles, SUBJECT_COLORS } from "@/lib/courses";
 import { ActionForm } from "@/components/admin/action-form";
-import { MoveButtons, PublishToggle, inputClass, primaryBtn } from "@/components/admin/controls";
+import { MoveButtons, inputClass, primaryBtn } from "@/components/admin/controls";
+import { AccessBadge } from "@/components/admin/access-badge";
+import { accessOf } from "@/lib/course-settings";
 import { ColorPicker } from "@/components/admin/color-picker";
 import { createSubject } from "../actions";
 
@@ -17,9 +19,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/admin/co
 export default async function AdminCoursesPage({ params }: PageProps<"/[locale]/admin/courses">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = getDictionary(locale).adminCourses;
+  const dict = getDictionary(locale);
+  const t = dict.adminCourses;
   const subjects = await listSubjects();
-  const toggleLabels = { published: t.published, draft: t.draft, publish: t.publish, unpublish: t.unpublish };
 
   return (
     <>
@@ -61,7 +63,7 @@ export default async function AdminCoursesPage({ params }: PageProps<"/[locale]/
                     {s.unitCount} {t.units.toLowerCase()} · {s.lessonCount} {t.lessonsCount}
                   </span>
                 </Link>
-                <PublishToggle table="subjects" id={s.id} locale={locale} published={s.is_published} labels={toggleLabels} />
+                <AccessBadge href={`/${locale}/admin/courses/${s.id}/settings#access`} access={accessOf(s)} label={dict.courseSettings.badges[accessOf(s)]} />
                 <MoveButtons
                   table="subjects"
                   id={s.id}

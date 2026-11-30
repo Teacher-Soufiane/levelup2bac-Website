@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "./supabase/server";
 import { effectiveTopics, type ActivityKind, type Topic } from "./activities";
+import { accessOf, lockedActivities, parsePlayer, type CourseAccess, type Navigation } from "./course-settings";
 
 export type SubjectColor = "navy" | "crimson" | "gold" | "teal" | "violet";
 export const SUBJECT_COLORS: SubjectColor[] = ["navy", "crimson", "gold", "teal", "violet"];
@@ -14,6 +15,11 @@ export type Subject = {
   is_published: boolean;
   /** Course page sections; null = default page. */
   page_sections?: unknown;
+  /** Course settings (setup file 10); read them with accessOf / parsePlayer. */
+  access?: CourseAccess;
+  card_image?: string | null;
+  player?: unknown;
+  navigation?: Navigation;
 };
 export type Unit = {
   id: string;
@@ -42,6 +48,8 @@ export type Lesson = {
   video_duration_seconds: number | null;
   /** Card cover image (path in the course image bucket). */
   thumbnail_path?: string | null;
+  /** With "prerequisites" navigation: must be completed before the activities after it. */
+  is_prerequisite?: boolean;
 };
 export type Material = {
   id: string;
@@ -53,7 +61,7 @@ export type Material = {
   position: number;
 };
 
-export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "video_duration_seconds" | "thumbnail_path"> & {
+export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "video_duration_seconds" | "thumbnail_path" | "is_prerequisite"> & {
   /** Topic the outline shows (chosen, guessed or inherited). */
   shownTopic: Exclude<Topic, "general"> | null;
   fileCount: number;
@@ -76,11 +84,10 @@ export const subjectStyles: Record<SubjectColor, { card: string; chip: string; b
  */
 export async function listSubjects() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("subjects")
-    .select("id, title, description, color, position, is_published, units(id, lessons(id))")
-    .order("position")
-    .order("created_at");
+  const list = (select: string) => supabase.from("subjects").select(select).order("position").order("created_at");
+  let res = await list("id, title, description, color, position, is_published, access, card_image, units(id, lessons(id))");
+  if (isMissingSchema(res.error)) res = await list("id, title, description, color, position, is_published, units(id, lessons(id))");
+  const data = res.data as unknown as (Subject & { units: unknown })[] | null;
   return (data ?? []).map((s) => {
     const units = (s.units ?? []) as { id: string; lessons: { id: string }[] }[];
     return {
@@ -97,6 +104,7 @@ export async function getSubjectTree(subjectId: string) {
   // Newest query first; the older ones keep the site working on a database
   // where the latest setup SQL files haven't been run yet.
   const selects = [
+    "id, title, description, color, position, is_published, page_sections, access, card_image, player, navigation, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, thumbnail_path, is_prerequisite, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, page_sections, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, thumbnail_path, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, video_duration_seconds, lesson_materials(id), questions(placement)))",
@@ -173,6 +181,9 @@ export async function getLessonPage(lessonId: string) {
     materials: (materials ?? []) as Material[],
     shownTopic: index >= 0 ? ordered[index].shownTopic : null,
     units: tree?.units ?? [],
+    /** Player look and navigation rule chosen in the course settings. */
+    player: parsePlayer(tree?.player),
+    navigation: (tree?.navigation ?? "free") as Navigation,
     prev: index > 0 ? ordered[index - 1] : null,
     next: index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : null,
   };
@@ -192,7 +203,7 @@ export function isMissingSchema(error: { code?: string } | null) {
 }
 
 /** Fills the step 6/7 columns when they don't exist yet (older database). */
-function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown; topic?: unknown; media_url?: unknown; video_duration_seconds?: unknown; thumbnail_path?: unknown }>(l: T) {
+function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown; topic?: unknown; media_url?: unknown; video_duration_seconds?: unknown; thumbnail_path?: unknown; is_prerequisite?: unknown }>(l: T) {
   return {
     ...l,
     kind: (l.kind ?? (l.video_id ? "video" : "text")) as ActivityKind,
@@ -200,6 +211,7 @@ function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown
     media_url: (l.media_url ?? "") as string,
     video_duration_seconds: (l.video_duration_seconds ?? null) as number | null,
     thumbnail_path: (l.thumbnail_path ?? null) as string | null,
+    is_prerequisite: l.is_prerequisite === true,
   };
 }
 
@@ -214,6 +226,7 @@ export async function missingSetupFiles() {
     ["6-activities.sql", supabase.from("lessons").select("kind").limit(1)],
     ["7-activity-topics.sql", supabase.from("lessons").select("topic").limit(1)],
     ["8-course-page-layout.sql", supabase.from("subjects").select("page_sections").limit(1)],
+    ["10-course-settings.sql", supabase.from("subjects").select("access").limit(1)],
   ];
   const results = await Promise.all(
     checks.map(async ([file, query]) => {
@@ -222,4 +235,27 @@ export async function missingSetupFiles() {
     }),
   );
   return results.filter((f): f is string => Boolean(f));
+}
+
+/**
+ * Whether the signed-in user may open this course's activities (coming soon:
+ * nobody; enrollment closed: only students who had started it). The database
+ * enforces the same rule; this is for showing the right message.
+ */
+export async function canOpenCourse(subject: Pick<Subject, "id" | "is_published" | "access">) {
+  const access = accessOf(subject);
+  if (access === "public" || access === "private") return true;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("can_open_course", { target_subject: subject.id });
+  return error ? access !== "coming_soon" : data === true;
+}
+
+/** Activities the student can't open yet under the course's navigation rule, with what to finish first. */
+export function courseLocks(subject: { navigation?: Navigation; units: UnitWithLessons[] }, statuses: Map<string, string>, isAdmin: boolean) {
+  if (isAdmin) return new Map<string, { id: string; title: string }>();
+  return lockedActivities(
+    subject.units.flatMap((u) => u.lessons),
+    subject.navigation ?? "free",
+    (id) => statuses.get(id) === "completed",
+  );
 }

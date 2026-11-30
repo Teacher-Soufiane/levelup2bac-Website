@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
-import { getSubjectTree, subjectStyles } from "@/lib/courses";
+import { canOpenCourse, courseLocks, getSubjectTree, subjectStyles } from "@/lib/courses";
+import { accessOf } from "@/lib/course-settings";
+import { LockGlyph } from "@/components/activity-icon";
 import { getMyLessonStatuses } from "@/lib/quiz";
 import { OutlineIcon } from "@/components/activity-icon";
 import { ActivityMeta } from "@/components/activity-meta";
@@ -28,6 +30,10 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
   const t = dict.courses;
   const lessonCount = subject.units.reduce((n, u) => n + u.lessons.length, 0);
   const style = subjectStyles[subject.color];
+  const ts = dict.courseSettings;
+  const access = accessOf(subject);
+  const canOpen = profile.role === "admin" || (await canOpenCourse(subject));
+  const locks = courseLocks(subject, statuses, profile.role === "admin");
 
   const sections = parseSections(subject.page_sections, subject.id) ?? defaultSections();
   const hasHero = sections.some((sec) => sec.type === "hero");
@@ -78,6 +84,7 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
               <ol className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-card">
                 {unit.lessons.map((lesson) => {
                   const status = statuses.get(lesson.id);
+                  const lock = locks.get(lesson.id);
                   return (
                     <li key={lesson.id} className="border-b border-line last:border-0" data-activity={lesson.kind}>
                       <Link href={`/${locale}/lessons/${lesson.id}`} className="group flex items-center gap-4 px-5 py-3.5 transition hover:bg-paper">
@@ -113,6 +120,11 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
                             title={dict.progress.inProgress}
                             aria-label={dict.progress.inProgress}
                           />
+                        ) : lock ? (
+                          <span className="activity-locked flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-paper-deep text-muted" title={ts.student.locked}>
+                            <LockGlyph className="h-3.5 w-3.5" />
+                            <span className="sr-only">{ts.student.locked}</span>
+                          </span>
                         ) : (
                           <span aria-hidden className="text-muted rtl:rotate-180">
                             →
@@ -173,6 +185,27 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
             </div>
           );
         }
+        if (!canOpen)
+          return (
+            <div key={sec.id} className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+              <div className="course-closed flex items-start gap-3 rounded-2xl border border-gold-400 bg-gold-100 px-5 py-4 text-navy-900" data-access={access}>
+                <LockGlyph className="mt-0.5 h-5 w-5 shrink-0" />
+                <p className="font-medium">{access === "coming_soon" ? ts.student.comingSoon : ts.student.closed}</p>
+              </div>
+              {subject.units.length > 0 && (
+                <ol className="mt-8 space-y-3">
+                  {subject.units.map((unit, ui) => (
+                    <li key={unit.id} className="flex items-baseline gap-4 rounded-2xl border border-line bg-white px-5 py-4 shadow-card">
+                      <span className="font-display text-3xl leading-none text-crimson-600">{String(ui + 1).padStart(2, "0")}</span>
+                      <span className="text-lg font-semibold text-navy-900" dir="auto">
+                        {unit.title}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          );
         return (
           <div key={sec.id} className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
             {subject.units.length === 0 ? (
@@ -186,7 +219,7 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
                 grid={
                   <div className="grid gap-12">
                     {subject.units.map((unit, ui) => (
-                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} dict={dict} />
+                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} locks={locks} dict={dict} />
                     ))}
                   </div>
                 }

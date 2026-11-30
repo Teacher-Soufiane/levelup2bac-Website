@@ -21,11 +21,17 @@ export function CoursePlayer({
   prev,
   next,
   fill,
+  navBar = "top",
+  back,
   labels,
   children,
 }: {
   locale: string;
-  outline: React.ReactNode;
+  /** The course path; null hides it (course setting). */
+  outline: React.ReactNode | null;
+  navBar?: "top" | "bottom" | "none";
+  /** Where the bar's back link goes when the path is hidden. */
+  back?: { href: string; label: string } | null;
   status?: React.ReactNode;
   prev: Neighbour;
   next: Neighbour;
@@ -42,7 +48,8 @@ export function CoursePlayer({
       saved = localStorage.getItem(STORAGE_KEY);
     } catch {}
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the saved preference once after mount
-    setOpen(wide && saved !== "0");
+    setOpen(Boolean(outline) && wide && saved !== "0");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only whether there is a path matters, once
   }, []);
 
   function toggle() {
@@ -57,59 +64,77 @@ export function CoursePlayer({
 
   const navBtn = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition";
 
+  const prevLink = prev ? (
+    <Link href={`/${locale}/lessons/${prev.id}`} title={prev.title} className={`player-prev ${navBtn} text-navy-900 hover:bg-paper`}>
+      <span aria-hidden className="rtl:rotate-180">‹</span> <span className="max-sm:sr-only">{labels.previous}</span>
+    </Link>
+  ) : (
+    <span className={`${navBtn} text-muted/50`}>
+      <span aria-hidden className="rtl:rotate-180">‹</span> <span className="max-sm:sr-only">{labels.previous}</span>
+    </span>
+  );
+  const nextLink = next ? (
+    <Link href={`/${locale}/lessons/${next.id}`} title={next.title} className={`player-next ${navBtn} text-navy-900 hover:bg-paper`}>
+      <span className="max-sm:sr-only">{labels.next}</span> <span aria-hidden className="rtl:rotate-180">›</span>
+    </Link>
+  ) : (
+    <span className={`${navBtn} text-muted/50`}>
+      <span className="max-sm:sr-only">{labels.next}</span> <span aria-hidden className="rtl:rotate-180">›</span>
+    </span>
+  );
+
+  const bar = (
+    <div className={`player-bar flex h-12 shrink-0 items-center gap-2 border-line bg-white px-2 sm:px-3 ${navBar === "bottom" ? "border-t" : "border-b"}`} data-position={navBar}>
+      {outline ? (
+        <button
+          onClick={toggle}
+          aria-controls="course-outline"
+          aria-expanded={open}
+          title={open ? labels.hideOutline : labels.showOutline}
+          className="outline-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-navy-900 hover:bg-paper"
+        >
+          <span className="sr-only">{open ? labels.hideOutline : labels.showOutline}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={`h-5 w-5 transition ${open ? "" : "rotate-180"} rtl:-scale-x-100`} aria-hidden>
+            <path d="M11 17 6 12l5-5M18 17l-5-5 5-5" />
+          </svg>
+        </button>
+      ) : back ? (
+        <Link href={back.href} title={back.label} className="player-back flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-navy-900 hover:bg-paper">
+          <span aria-hidden className="inline-block text-lg rtl:rotate-180">←</span>
+          <span className="sr-only">{back.label}</span>
+        </Link>
+      ) : (
+        <span className="w-9" aria-hidden />
+      )}
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-6">
+        {navBar !== "none" && prevLink}
+        {status}
+        {navBar !== "none" && nextLink}
+      </div>
+      <span className="w-9" aria-hidden />
+    </div>
+  );
+
   return (
-    <div className="course-player flex h-dvh bg-paper" data-outline={open ? "open" : "closed"}>
+    <div className="course-player flex h-dvh bg-paper" data-outline={outline ? (open ? "open" : "closed") : "none"}>
       {/* Outline: side column on wide screens, drawer over the page on phones */}
-      {open && <button aria-label={labels.hideOutline} onClick={toggle} className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" />}
-      <aside
-        id="course-outline"
-        className={`player-outline fixed inset-y-0 start-0 z-40 flex w-[min(22rem,88vw)] flex-col border-e border-line bg-white shadow-xl transition-transform duration-200 lg:static lg:z-auto lg:shadow-none ${
-          open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full lg:hidden"
-        }`}
-        inert={!open}
-      >
-        {outline}
-      </aside>
+      {outline && open && <button aria-label={labels.hideOutline} onClick={toggle} className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" />}
+      {outline && (
+        <aside
+          id="course-outline"
+          className={`player-outline fixed inset-y-0 start-0 z-40 flex w-[min(22rem,88vw)] flex-col border-e border-line bg-white shadow-xl transition-transform duration-200 lg:static lg:z-auto lg:shadow-none ${
+            open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full lg:hidden"
+          }`}
+          inert={!open}
+        >
+          {outline}
+        </aside>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-white px-2 sm:px-3">
-          <button
-            onClick={toggle}
-            aria-controls="course-outline"
-            aria-expanded={open}
-            title={open ? labels.hideOutline : labels.showOutline}
-            className="outline-toggle flex h-9 w-9 items-center justify-center rounded-lg text-navy-900 hover:bg-paper"
-          >
-            <span className="sr-only">{open ? labels.hideOutline : labels.showOutline}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={`h-5 w-5 transition ${open ? "" : "rotate-180"} rtl:-scale-x-100`} aria-hidden>
-              <path d="M11 17 6 12l5-5M18 17l-5-5 5-5" />
-            </svg>
-          </button>
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-6">
-            {prev ? (
-              <Link href={`/${locale}/lessons/${prev.id}`} title={prev.title} className={`player-prev ${navBtn} text-navy-900 hover:bg-paper`}>
-                <span aria-hidden className="rtl:rotate-180">‹</span> <span className="max-sm:sr-only">{labels.previous}</span>
-              </Link>
-            ) : (
-              <span className={`${navBtn} text-muted/50`}>
-                <span aria-hidden className="rtl:rotate-180">‹</span> <span className="max-sm:sr-only">{labels.previous}</span>
-              </span>
-            )}
-            {status}
-            {next ? (
-              <Link href={`/${locale}/lessons/${next.id}`} title={next.title} className={`player-next ${navBtn} text-navy-900 hover:bg-paper`}>
-                <span className="max-sm:sr-only">{labels.next}</span> <span aria-hidden className="rtl:rotate-180">›</span>
-              </Link>
-            ) : (
-              <span className={`${navBtn} text-muted/50`}>
-                <span className="max-sm:sr-only">{labels.next}</span> <span aria-hidden className="rtl:rotate-180">›</span>
-              </span>
-            )}
-          </div>
-          <span className="w-9" aria-hidden />
-        </div>
-
+        {navBar !== "bottom" && bar}
         <div className={`player-stage min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-y-auto"}`}>{children}</div>
+        {navBar === "bottom" && bar}
       </div>
     </div>
   );

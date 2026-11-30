@@ -6,6 +6,9 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { listSubjects, subjectStyles } from "@/lib/courses";
 import { formatDuration, getProgressReport } from "@/lib/quiz";
+import { accessOf, isListed } from "@/lib/course-settings";
+import { courseImageUrl } from "@/lib/course-page";
+import { CourseCard } from "@/components/course/course-card";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const { locale } = await params;
@@ -21,7 +24,8 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
   const firstName = profile.full_name.split(" ")[0] || profile.email;
   const subjects = profile.is_active || profile.role === "admin" ? await listSubjects() : [];
   // Admins see drafts in the admin area; the dashboard shows what students see.
-  const visible = subjects.filter((s) => s.is_published);
+  // Private courses are reached by their link only.
+  const visible = subjects.filter((s) => s.is_published && isListed(accessOf(s)));
   const report = visible.length ? await getProgressReport(profile.id) : null;
   const totals = report?.totals;
   const overall = totals?.lessons ? Math.round((totals.completed / totals.lessons) * 100) : 0;
@@ -55,25 +59,30 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
             <ul className="grid gap-4 sm:grid-cols-2">
               {visible.map((s) => (
                 <li key={s.id}>
-                  <Link
-                    href={`/${locale}/courses/${s.id}`}
-                    className={`group relative flex h-full min-h-40 flex-col justify-between overflow-hidden rounded-[var(--radius-card)] p-5 shadow-card transition hover:-translate-y-0.5 ${subjectStyles[s.color].card}`}
-                  >
-                    <div>
-                      <h3 className="font-display text-2xl font-semibold">{s.title}</h3>
-                      {s.description && <p className="mt-1 line-clamp-2 text-sm opacity-85">{s.description}</p>}
-                    </div>
-                    <div className="mt-6 flex items-center gap-2 text-xs font-medium">
-                      <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
-                        {s.unitCount} {t.units}
+                  <Link href={`/${locale}/courses/${s.id}`} className="group block h-full transition hover:-translate-y-0.5" data-access={accessOf(s)}>
+                    <CourseCard
+                      title={s.title}
+                      description={s.description}
+                      color={s.color}
+                      imageUrl={courseImageUrl(s.card_image)}
+                      badge={accessOf(s) === "coming_soon" || accessOf(s) === "closed" ? dict.courseSettings.badges[accessOf(s)] : null}
+                    >
+                      <span className="mt-6 flex items-center gap-2 text-xs font-medium">
+                        {accessOf(s) !== "coming_soon" && (
+                          <>
+                            <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
+                              {s.unitCount} {t.units}
+                            </span>
+                            <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
+                              {s.lessonCount} {t.lessons}
+                            </span>
+                          </>
+                        )}
+                        <span className="ms-auto text-sm font-semibold">
+                          {t.open} <span aria-hidden className="inline-block transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+                        </span>
                       </span>
-                      <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
-                        {s.lessonCount} {t.lessons}
-                      </span>
-                      <span className="ms-auto text-sm font-semibold">
-                        {t.open} <span aria-hidden className="inline-block transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
-                      </span>
-                    </div>
+                    </CourseCard>
                   </Link>
                 </li>
               ))}
