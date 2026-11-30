@@ -570,6 +570,8 @@ const en: Dictionary = {
     next: "Next",
     page: "Page",
     unreachable: "Bunny Stream can’t be reached right now. Try again in a moment.",
+    badKey: "Bunny refuses the API key. In Vercel, BUNNY_STREAM_API_KEY must be the key from your video library (Stream > your library > API > API Key), not the account key. Also check that BUNNY_STREAM_LIBRARY_ID is {id}, the number in the library’s address on dash.bunny.net. Fix it, then redeploy.",
+    badLibrary: "Bunny has no video library with ID {id}. In Vercel, BUNNY_STREAM_LIBRARY_ID must be the Video Library ID (Stream > your library > API). Fix it, then redeploy.",
     noThumbnails: "To see thumbnails, add BUNNY_STREAM_CDN_HOSTNAME in Vercel (Bunny > Stream > API > CDN Hostname).",
     choose: "Choose from the library",
     close: "Close",

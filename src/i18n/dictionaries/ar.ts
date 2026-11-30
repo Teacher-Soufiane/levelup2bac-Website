@@ -570,6 +570,8 @@ const ar: Dictionary = {
     next: "التالي",
     page: "صفحة",
     unreachable: "تعذّر الوصول إلى Bunny Stream الآن. أعد المحاولة بعد قليل.",
+    badKey: "يرفض Bunny مفتاح API. في Vercel يجب أن يكون BUNNY_STREAM_API_KEY هو مفتاح مكتبة الفيديو (Stream > مكتبتك > API > API Key) وليس مفتاح الحساب. وتأكد أيضاً أن BUNNY_STREAM_LIBRARY_ID ({id}) هو الرقم الظاهر في عنوان المكتبة على dash.bunny.net. صحّح ثم أعد النشر.",
+    badLibrary: "لا توجد لدى Bunny مكتبة فيديو بالرقم {id}. في Vercel يجب أن يكون BUNNY_STREAM_LIBRARY_ID هو Video Library ID (Stream > مكتبتك > API). صحّحه ثم أعد النشر.",
     noThumbnails: "لرؤية الصور المصغّرة، أضف في Vercel المتغيّر BUNNY_STREAM_CDN_HOSTNAME (Bunny > Stream > API > CDN Hostname).",
     choose: "الاختيار من المكتبة",
     close: "إغلاق",

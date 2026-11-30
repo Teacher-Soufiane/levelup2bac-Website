@@ -5,7 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { formatClock } from "@/lib/activities";
-import { hasBunnyThumbnails, isBunnyConfigured, isBunnyUploadConfigured, listBunnyVideos } from "@/lib/video/bunny";
+import { bunnyLibraryId, bunnyProblem, hasBunnyThumbnails, isBunnyConfigured, isBunnyUploadConfigured, listBunnyVideos } from "@/lib/video/bunny";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { LibraryUpload } from "@/components/admin/library-upload";
@@ -35,6 +35,7 @@ export default async function VideoLibraryPage({ params, searchParams }: PagePro
   const t = dict.videoLibrary;
 
   const result = isBunnyUploadConfigured ? await listBunnyVideos({ page, perPage: PER_PAGE, search: q }) : null;
+  const problem = isBunnyUploadConfigured && !result ? await bunnyProblem() : null;
   const items = result?.items ?? [];
   const pages = result ? Math.max(1, Math.ceil(result.total / PER_PAGE)) : 1;
 
@@ -95,7 +96,7 @@ export default async function VideoLibraryPage({ params, searchParams }: PagePro
 
           {!result ? (
             <p role="alert" className="mt-6 rounded-xl bg-crimson-50 px-4 py-3 text-sm text-crimson-700">
-              {t.unreachable}
+              {problem === "key" ? t.badKey.replace("{id}", bunnyLibraryId) : problem === "library" ? t.badLibrary.replace("{id}", bunnyLibraryId) : t.unreachable}
             </p>
           ) : items.length === 0 ? (
             <p className="mt-6 rounded-[var(--radius-card)] border border-dashed border-line bg-white px-5 py-10 text-center text-muted">{q ? t.noResults : t.empty}</p>
