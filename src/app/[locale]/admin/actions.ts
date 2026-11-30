@@ -8,6 +8,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import { parseVideoId } from "@/lib/video/bunny";
+import { isActivityKind, parseEmbedUrl, parseYouTubeId, type ActivityKind } from "@/lib/activities";
 
 /**
  * Admin-only server actions. Every action re-checks the admin role here, and the
@@ -185,26 +186,88 @@ export async function createLesson(_prev: AdminFormState, formData: FormData): P
 }
 
 export async function updateLesson(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
-  const { supabase, t } = await adminContext(formData);
+  const { supabase, t, locale } = await adminContext(formData);
+  const ta = getDictionary(locale).activities;
+  const id = str(formData, "id");
   const title = str(formData, "title", 160);
   if (!title) return { error: t.required };
+  const kindInput = str(formData, "kind");
+  const { data: current } = await supabase.from("lessons").select("kind, video_id").eq("id", id).maybeSingle();
+  const kind: ActivityKind = isActivityKind(kindInput) ? kindInput : ((current?.kind as ActivityKind) ?? "text");
 
-  const videoInput = str(formData, "video", 500);
-  const videoId = videoInput ? parseVideoId(videoInput) : null;
-  if (videoInput && !videoId) return { error: t.videoInvalid };
+  const update: Record<string, unknown> = {
+    title,
+    kind,
+    summary: str(formData, "summary", 500),
+    body: str(formData, "body", 50000),
+  };
 
-  const { error } = await supabase
-    .from("lessons")
-    .update({
-      title,
-      summary: str(formData, "summary", 500),
-      body: str(formData, "body", 50000),
-      video_id: videoId,
-    })
-    .eq("id", str(formData, "id"));
+  if (formData.has("video")) {
+    const videoInput = str(formData, "video", 500);
+    const videoId = videoInput ? parseVideoId(videoInput) : null;
+    if (videoInput && !videoId) return { error: t.videoInvalid };
+    update.video_id = videoId;
+    if (videoId !== (current?.video_id ?? null)) update.video_duration_seconds = null;
+  }
+  if (formData.has("media_url")) {
+    const raw = str(formData, "media_url", 4000);
+    let media = "";
+    if (raw && kind === "youtube") {
+      const yt = parseYouTubeId(raw);
+      if (!yt) return { error: ta.youtubeInvalid };
+      media = yt;
+    } else if (raw) {
+      const url = parseEmbedUrl(raw);
+      if (!url) return { error: ta.embedInvalid };
+      media = url;
+    }
+    update.media_url = media;
+  }
+
+  const { error } = await supabase.from("lessons").update(update).eq("id", id);
   if (error) return { error: t.error };
   refresh();
   return { saved: true };
+}
+
+/** Creates an activity of the chosen type at the end of a unit, then opens its editor. */
+export async function createActivity(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, t } = await adminContext(formData);
+  const unitId = str(formData, "unit_id");
+  const kind = str(formData, "kind");
+  const title = str(formData, "title", 160);
+  if (!title) return { error: t.required };
+  if (!isActivityKind(kind)) return { error: t.error };
+  const { data, error } = await supabase
+    .from("lessons")
+    .insert({ unit_id: unitId, title, kind, position: await nextPosition(supabase, "lessons", unitId) })
+    .select("id")
+    .single();
+  if (error || !data) return { error: t.error };
+  refresh();
+  redirect(`/${locale}/admin/lessons/${data.id}`);
+}
+
+/** For "Upload file": makes an empty activity the file is then attached to. */
+export async function createFileActivity(input: { locale: string; unitId: string; title: string; kind: string }) {
+  const fd = new FormData();
+  fd.set("locale", input.locale);
+  const { supabase } = await adminContext(fd);
+  const kind = isActivityKind(input.kind) ? input.kind : "file";
+  const title = input.title.trim().slice(0, 160) || "File";
+  const { data, error } = await supabase
+    .from("lessons")
+    .insert({ unit_id: input.unitId, title, kind, position: await nextPosition(supabase, "lessons", input.unitId) })
+    .select("id")
+    .single();
+  if (error || !data) return { error: true as const };
+  return { id: data.id as string };
+}
+
+export async function setUnitFree(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("units").update({ is_free: str(formData, "value") === "true" }).eq("id", str(formData, "id"));
+  refresh();
 }
 
 export async function deleteLesson(formData: FormData) {

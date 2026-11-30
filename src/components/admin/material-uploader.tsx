@@ -15,15 +15,31 @@ function safeName(name: string) {
   return `${base || "file"}${ext}`;
 }
 
+export const MAX_UPLOAD_BYTES = MAX_BYTES;
+
+/** Uploads one file to the private "materials" bucket and attaches it to a lesson. Throws on failure. */
+export async function uploadMaterial(locale: string, lessonId: string, file: File) {
+  const supabase = createClient();
+  const path = `${lessonId}/${crypto.randomUUID()}-${safeName(file.name)}`;
+  const { error: uploadError } = await supabase.storage
+    .from("materials")
+    .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+  if (uploadError) throw uploadError;
+  const result = await addMaterial({ locale, lessonId, fileName: file.name, storagePath: path, sizeBytes: file.size, mimeType: file.type });
+  if (result.error) throw new Error(result.error);
+}
+
 /** Uploads a file straight from the browser to the private "materials" bucket. */
 export function MaterialUploader({
   lessonId,
   locale,
   labels,
+  accept,
 }: {
   lessonId: string;
   locale: string;
   labels: { upload: string; uploading: string; failed: string; tooBig: string };
+  accept?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -40,24 +56,8 @@ export function MaterialUploader({
       return;
     }
     setBusy(true);
-    const supabase = createClient();
     try {
-      for (const file of files) {
-        const path = `${lessonId}/${crypto.randomUUID()}-${safeName(file.name)}`;
-        const { error: uploadError } = await supabase.storage
-          .from("materials")
-          .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
-        if (uploadError) throw uploadError;
-        const result = await addMaterial({
-          locale,
-          lessonId,
-          fileName: file.name,
-          storagePath: path,
-          sizeBytes: file.size,
-          mimeType: file.type,
-        });
-        if (result.error) throw new Error(result.error);
-      }
+      for (const file of files) await uploadMaterial(locale, lessonId, file);
       router.refresh();
     } catch {
       setError(labels.failed);
@@ -68,7 +68,7 @@ export function MaterialUploader({
 
   return (
     <div>
-      <input ref={inputRef} type="file" multiple className="sr-only" id="material-file" onChange={onChange} disabled={busy} />
+      <input ref={inputRef} type="file" multiple accept={accept} className="sr-only" id="material-file" onChange={onChange} disabled={busy} />
       <label
         htmlFor="material-file"
         className={`inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-navy-700/40 bg-white px-4 py-2 text-sm font-medium text-navy-800 transition hover:border-navy-700 ${busy ? "pointer-events-none opacity-60" : ""}`}

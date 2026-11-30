@@ -10,6 +10,8 @@ import { getLessonQuestions, getMyLessonState, startLesson } from "@/lib/quiz";
 import { InteractiveVideo } from "@/components/lesson/interactive-video";
 import { QuizSection } from "@/components/lesson/quiz-section";
 import { MarkComplete } from "@/components/lesson/mark-complete";
+import { ActivityMedia } from "@/components/lesson/activity-media";
+import { ActivityIcon } from "@/components/activity-icon";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
@@ -58,7 +60,11 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
         <span>{unit.title}</span>
       </nav>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-crimson-600">
+        <ActivityIcon kind={lesson.kind} className="h-4 w-4" />
+        {dict.activities.kinds[lesson.kind].name}
+      </p>
+      <div className="mt-1 flex flex-wrap items-center gap-3">
         <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
         {isCompleted ? (
           <span className="lesson-status inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-700/20">
@@ -100,6 +106,12 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
               {t.videoUnavailable}
             </div>
           )}
+        </section>
+      )}
+
+      {["youtube", "audio", "pdf", "presentation", "embed"].includes(lesson.kind) && (
+        <section className="mt-6">
+          <ActivityMedia lesson={lesson} materials={materials} dict={dict} />
         </section>
       )}
 
@@ -147,6 +159,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
             best={state.quiz.best}
             completed={isCompleted}
             labels={dict.quiz}
+            exam={lesson.kind === "exam" ? { once: dict.activities.examOnce, done: dict.activities.examDone } : undefined}
           />
         </div>
       )}

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "./supabase/server";
+import type { ActivityKind } from "./activities";
 
 export type SubjectColor = "navy" | "crimson" | "gold" | "teal" | "violet";
 export const SUBJECT_COLORS: SubjectColor[] = ["navy", "crimson", "gold", "teal", "violet"];
@@ -19,7 +20,10 @@ export type Unit = {
   description: string;
   position: number;
   is_published: boolean;
+  /** A free sample unit. */
+  is_free: boolean;
 };
+
 export type Lesson = {
   id: string;
   unit_id: string;
@@ -29,6 +33,9 @@ export type Lesson = {
   video_id: string | null;
   position: number;
   is_published: boolean;
+  kind: ActivityKind;
+  media_url: string;
+  video_duration_seconds: number | null;
 };
 export type Material = {
   id: string;
@@ -40,7 +47,11 @@ export type Material = {
   position: number;
 };
 
-export type UnitWithLessons = Unit & { lessons: Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published">[] };
+export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "video_duration_seconds"> & {
+  fileCount: number;
+  quizCount: number;
+};
+export type UnitWithLessons = Unit & { lessons: OutlineLesson[] };
 
 /** Card colours for subjects (background, text, accent). */
 export const subjectStyles: Record<SubjectColor, { card: string; chip: string; bar: string }> = {
@@ -78,13 +89,23 @@ export async function getSubjectTree(subjectId: string) {
   const { data } = await supabase
     .from("subjects")
     .select(
-      "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, lessons(id, title, summary, video_id, position, is_published))",
+      "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, video_duration_seconds, lesson_materials(id), questions(placement)))",
     )
     .eq("id", subjectId)
     .maybeSingle();
   if (!data) return null;
-  const units = ((data.units ?? []) as UnitWithLessons[])
-    .map((u) => ({ ...u, lessons: [...(u.lessons ?? [])].sort((a, b) => a.position - b.position) }))
+  type RawLesson = Omit<OutlineLesson, "fileCount" | "quizCount"> & { lesson_materials: { id: string }[] | null; questions: { placement: string }[] | null };
+  const units: UnitWithLessons[] = ((data.units ?? []) as unknown as (Unit & { lessons: RawLesson[] })[])
+    .map((u) => ({
+      ...u,
+      lessons: [...(u.lessons ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map(({ lesson_materials, questions, ...l }) => ({
+          ...l,
+          fileCount: lesson_materials?.length ?? 0,
+          quizCount: (questions ?? []).filter((q) => q.placement === "quiz").length,
+        })),
+    }))
     .sort((a, b) => a.position - b.position);
   return { ...(data as unknown as Subject), units };
 }
@@ -94,12 +115,12 @@ export async function getLessonPage(lessonId: string) {
   const supabase = await createClient();
   const { data: lesson } = await supabase
     .from("lessons")
-    .select("id, unit_id, title, summary, body, video_id, position, is_published, units(id, title, subject_id, subjects(id, title, color))")
+    .select("id, unit_id, title, summary, body, video_id, position, is_published, kind, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))")
     .eq("id", lessonId)
     .maybeSingle();
   if (!lesson) return null;
 
-  const unit = lesson.units as unknown as { id: string; title: string; subject_id: string; subjects: Pick<Subject, "id" | "title" | "color"> };
+  const unit = lesson.units as unknown as { id: string; title: string; subject_id: string; is_free: boolean; subjects: Pick<Subject, "id" | "title" | "color"> };
   const [{ data: materials }, tree] = await Promise.all([
     supabase
       .from("lesson_materials")
@@ -115,7 +136,7 @@ export async function getLessonPage(lessonId: string) {
 
   return {
     lesson: lesson as unknown as Lesson,
-    unit: { id: unit.id, title: unit.title },
+    unit: { id: unit.id, title: unit.title, is_free: unit.is_free },
     subject: unit.subjects,
     materials: (materials ?? []) as Material[],
     prev: index > 0 ? ordered[index - 1] : null,
@@ -128,3 +149,5 @@ export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export { formatClock } from "./activities";
