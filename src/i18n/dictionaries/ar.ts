@@ -113,6 +113,12 @@ const ar: Dictionary = {
     role: "الدور",
     joined: "تاريخ التسجيل",
     noName: "بدون اسم",
+    searchPlaceholder: "ابحث بالاسم أو البريد الإلكتروني",
+    search: "بحث",
+    clearSearch: "مسح",
+    prevPage: "السابق",
+    nextPage: "التالي",
+    pageLabel: "صفحة",
     empty: "لا توجد حسابات بعد.",
   },
   courses: {

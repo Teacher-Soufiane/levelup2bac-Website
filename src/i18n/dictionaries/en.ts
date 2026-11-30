@@ -113,6 +113,12 @@ const en: Dictionary = {
     role: "Role",
     joined: "Joined",
     noName: "No name",
+    searchPlaceholder: "Search by name or email",
+    search: "Search",
+    clearSearch: "Clear",
+    prevPage: "Previous",
+    nextPage: "Next",
+    pageLabel: "Page",
     empty: "No accounts yet.",
   },
   courses: {

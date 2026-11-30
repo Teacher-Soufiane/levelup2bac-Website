@@ -64,9 +64,9 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
   const subject = await getSubjectTree(subjectId);
   if (!subject) notFound();
   const supabase = await createClient();
-  const [options, { data: enrolledRows }] = await Promise.all([
+  const [options, { data: enrolledRows, count: enrolledCount }] = await Promise.all([
     getPricingOptions(subjectId, { activeOnly: false }),
-    supabase.from("enrollments").select("user_id, source, expires_at, profiles(full_name, email)").eq("subject_id", subjectId).order("created_at", { ascending: false }),
+    supabase.from("enrollments").select("user_id, source, expires_at, profiles(full_name, email)", { count: "exact" }).eq("subject_id", subjectId).order("created_at", { ascending: false }).limit(300),
   ]);
   const enrolled: EnrolledStudent[] = ((enrolledRows ?? []) as unknown as { user_id: string; source: string; expires_at: string | null; profiles: { full_name: string; email: string } | null }[]).map((e) => ({
     user_id: e.user_id,
@@ -228,7 +228,9 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
 
           <section id="students" className={section}>
             <div className={sectionHead}>
-              <h2 className="text-lg font-semibold text-navy-900">{dict.enrolled.section}</h2>
+              <h2 className="text-lg font-semibold text-navy-900">
+                {dict.enrolled.section} <span className="text-sm font-normal text-muted">({enrolledCount ?? enrolled.length})</span>
+              </h2>
               <p className="text-sm text-muted">{dict.enrolled.lead}</p>
             </div>
             <div className={sectionBody}>
