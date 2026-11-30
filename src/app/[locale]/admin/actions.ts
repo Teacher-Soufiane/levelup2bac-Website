@@ -7,7 +7,14 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentProfile } from "@/lib/auth";
 import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
-import { parseVideoId } from "@/lib/video/bunny";
+import {
+  createUploadTicket,
+  getBunnyVideoStatus,
+  parseVideoId,
+  renewUploadTicket,
+  type BunnyVideoStatus,
+  type UploadTicket,
+} from "@/lib/video/bunny";
 import {
   encodeExternalVideo,
   isActivityKind,
@@ -577,4 +584,47 @@ export async function setLessonThumbnail(input: { locale: string; lessonId: stri
   if (lesson.thumbnail_path && lesson.thumbnail_path !== input.path) await supabase.storage.from(IMAGE_BUCKET).remove([lesson.thumbnail_path]);
   refresh();
   return { saved: true };
+}
+
+// ---------------------------------------------------------------------------
+// Video uploads to Bunny Stream (the file goes from the browser to Bunny)
+// ---------------------------------------------------------------------------
+
+async function adminOnly(locale: string) {
+  const fd = new FormData();
+  fd.set("locale", locale);
+  return adminContext(fd);
+}
+
+/** Creates the video at Bunny and returns a signed, time-limited upload permission. */
+export async function startVideoUpload(input: { locale: string; title: string }): Promise<UploadTicket | { error: true }> {
+  await adminOnly(input.locale);
+  return (await createUploadTicket(input.title)) ?? { error: true };
+}
+
+/** A new permission for an upload that was interrupted (page closed, connection lost). */
+export async function resumeVideoUpload(input: { locale: string; videoId: string }): Promise<UploadTicket | { error: true }> {
+  await adminOnly(input.locale);
+  const id = parseVideoId(input.videoId);
+  return (id && renewUploadTicket(id)) || { error: true };
+}
+
+/** Attaches an uploaded Bunny video to the activity. */
+export async function finishVideoUpload(input: { locale: string; lessonId: string; videoId: string }): Promise<AdminFormState> {
+  const { supabase, t } = await adminOnly(input.locale);
+  const id = parseVideoId(input.videoId);
+  if (!id) return { error: t.error };
+  const { data: current } = await supabase.from("lessons").select("media_url").eq("id", input.lessonId).maybeSingle();
+  const update: Record<string, unknown> = { video_id: id, kind: "video", video_duration_seconds: null };
+  if (readExternalVideo(current?.media_url)) update.media_url = "";
+  const { error } = await supabase.from("lessons").update(update).eq("id", input.lessonId);
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function videoStatus(input: { locale: string; videoId: string }): Promise<BunnyVideoStatus | null> {
+  await adminOnly(input.locale);
+  const id = parseVideoId(input.videoId);
+  return id ? getBunnyVideoStatus(id) : null;
 }

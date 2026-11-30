@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatBytes, getLessonPage } from "@/lib/courses";
-import { isBunnyConfigured, isBunnyTokenAuthOn } from "@/lib/video/bunny";
+import { isBunnyConfigured, isBunnyTokenAuthOn, isBunnyUploadConfigured } from "@/lib/video/bunny";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { MaterialUploader } from "@/components/admin/material-uploader";
@@ -14,6 +14,7 @@ import { QuestionsPanel } from "@/components/admin/questions-panel";
 import { ActivityIcon, OutlineIcon } from "@/components/activity-icon";
 import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS, TOPICS, guessTopic, readExternalVideo } from "@/lib/activities";
 import { VideoSourceField } from "@/components/admin/video-source-field";
+import { VideoProcessing, VideoUploader } from "@/components/admin/video-uploader";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
@@ -140,6 +141,12 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
                 }}
                 bunnyNotes={
                   <>
+                    {isBunnyUploadConfigured ? (
+                      <VideoUploader locale={locale} lessonId={lesson.id} title={lesson.title} labels={dict.videoUpload} />
+                    ) : (
+                      isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{dict.videoUpload.notConfigured}</span>
+                    )}
+                    {isBunnyUploadConfigured && lesson.video_id && <VideoProcessing locale={locale} videoId={lesson.video_id} labels={dict.videoUpload} />}
                     {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
                     {isBunnyConfigured && !isBunnyTokenAuthOn && (
                       <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>

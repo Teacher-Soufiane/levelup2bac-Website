@@ -43,7 +43,7 @@ export function VideoSourceField({
         ))}
       </div>
       <input
-        key={source}
+        key={`${source}:${values[source]}`}
         name="video"
         defaultValue={values[source]}
         placeholder={s.placeholder}
