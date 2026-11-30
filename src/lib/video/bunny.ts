@@ -46,3 +46,67 @@ export function signedPlayerUrl(videoId: string, now = Date.now()) {
   }
   return url.toString();
 }
+
+// ---------------------------------------------------------------------------
+// Uploads: the browser sends the file straight to Bunny with the resumable TUS
+// protocol, so large videos (several GB) never pass through our server. The
+// server only creates the video and signs a time-limited upload permission.
+// ---------------------------------------------------------------------------
+
+const bunnyApiKey = process.env.BUNNY_STREAM_API_KEY ?? "";
+/** API and upload hosts. Only overridden for automated tests. */
+const apiBase = (process.env.BUNNY_API_BASE || "https://video.bunnycdn.com").replace(/\/$/, "");
+const tusEndpoint = process.env.BUNNY_TUS_ENDPOINT || "https://video.bunnycdn.com/tusupload";
+/** How long an upload permission stays valid (a 4 GB file on a slow line takes hours). */
+const UPLOAD_TTL_SECONDS = 24 * 60 * 60;
+
+export const isBunnyUploadConfigured = isBunnyConfigured && Boolean(bunnyApiKey);
+
+export type UploadTicket = { videoId: string; libraryId: string; expire: number; signature: string; endpoint: string };
+
+/** SHA256 hex of (library id + API key + expiry + video id), as Bunny's TUS endpoint expects. */
+export function bunnyUploadSignature(libraryId: string, apiKey: string, expire: number, videoId: string) {
+  return createHash("sha256").update(libraryId + apiKey + String(expire) + videoId).digest("hex");
+}
+
+function signTicket(videoId: string, now = Date.now()): UploadTicket {
+  const expire = Math.floor(now / 1000) + UPLOAD_TTL_SECONDS;
+  return { videoId, libraryId: bunnyLibraryId, expire, signature: bunnyUploadSignature(bunnyLibraryId, bunnyApiKey, expire, videoId), endpoint: tusEndpoint };
+}
+
+/** Creates an empty video in the library and returns permission to upload its file. */
+export async function createUploadTicket(title: string): Promise<UploadTicket | null> {
+  if (!isBunnyUploadConfigured) return null;
+  const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos`, {
+    method: "POST",
+    headers: { AccessKey: bunnyApiKey, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ title: title.slice(0, 200) || "Video" }),
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { guid?: string };
+  const videoId = data.guid ? parseVideoId(data.guid) : null;
+  return videoId ? signTicket(videoId) : null;
+}
+
+/** A fresh permission for a video already created (to resume an interrupted upload). */
+export function renewUploadTicket(videoId: string) {
+  return isBunnyUploadConfigured ? signTicket(videoId) : null;
+}
+
+export type BunnyVideoStatus = { state: "uploading" | "processing" | "ready" | "failed" | "missing"; progress: number; seconds: number | null };
+
+/** Encoding state of a video, for the editor. */
+export async function getBunnyVideoStatus(videoId: string): Promise<BunnyVideoStatus | null> {
+  if (!isBunnyUploadConfigured) return null;
+  const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos/${videoId}`, {
+    headers: { AccessKey: bunnyApiKey, Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (res.status === 404) return { state: "missing", progress: 0, seconds: null };
+  if (!res.ok) return null;
+  const v = (await res.json()) as { status?: number; encodeProgress?: number; length?: number };
+  // Bunny: 0 created, 1 uploaded, 2 processing, 3 transcoding, 4 finished, 5 error, 6 upload failed
+  const state = v.status === 4 ? "ready" : v.status === 5 || v.status === 6 ? "failed" : v.status === 0 ? "uploading" : "processing";
+  return { state, progress: Math.max(0, Math.min(100, v.encodeProgress ?? 0)), seconds: v.length ? Math.round(v.length) : null };
+}
