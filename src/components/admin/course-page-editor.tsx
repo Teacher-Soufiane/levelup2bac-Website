@@ -11,9 +11,9 @@ import {
   IMAGE_BUCKET,
   MAX_IMAGE_BYTES,
   SECTION_TYPES,
+  addSection,
   courseImageUrl,
   newImagePath,
-  newSection,
   type PageSection,
   type SectionType,
 } from "@/lib/course-page";
@@ -120,11 +120,11 @@ export function CoursePageEditor({
                 </span>
                 <span className="font-semibold text-navy-900">{labels.types[section.type]}</span>
                 <span className="ms-auto flex gap-1.5">
-                  <button type="button" className={`${smallBtn} section-up`} disabled={i === 0} onClick={() => move(i, -1)} title={labels.moveUp}>
+                  <button type="button" className={`${smallBtn} section-up`} disabled={i === 0 || (section.type !== "banner" && sections[i - 1].type === "banner")} onClick={() => move(i, -1)} title={labels.moveUp}>
                     <span aria-hidden>↑</span>
                     <span className="sr-only">{labels.moveUp}</span>
                   </button>
-                  <button type="button" className={`${smallBtn} section-down`} disabled={i === sections.length - 1} onClick={() => move(i, 1)} title={labels.moveDown}>
+                  <button type="button" className={`${smallBtn} section-down`} disabled={i === sections.length - 1 || (section.type === "banner" && sections[i + 1].type !== "banner")} onClick={() => move(i, 1)} title={labels.moveDown}>
                     <span aria-hidden>↓</span>
                     <span className="sr-only">{labels.moveDown}</span>
                   </button>
@@ -194,7 +194,7 @@ export function CoursePageEditor({
                 key={type}
                 type="button"
                 data-add={type}
-                onClick={() => change([...sections, newSection(type)])}
+                onClick={() => change(addSection(sections, type))}
                 className="add-section flex items-start gap-3 rounded-2xl border border-dashed border-navy-700/30 bg-white p-3 text-start transition hover:border-navy-700 hover:bg-paper"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold-100 text-navy-900">

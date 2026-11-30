@@ -40,7 +40,7 @@ export function newSection(type: SectionType): PageSection {
 export function defaultSections(): PageSection[] {
   return [
     { id: "hero", type: "hero" },
-    { id: "units", type: "units", display: "list" },
+    { id: "units", type: "units", display: "grid" },
   ];
 }
 
@@ -67,7 +67,17 @@ export function parseSections(raw: unknown, subjectId: string): PageSection[] | 
     } else if (r.type === "text") out.push({ id, type: "text", title: s(r.title, 200), body: s(r.body, 5000) });
     else if (r.type === "units") out.push({ id, type: "units", display: r.display === "list" ? "list" : "grid" });
   }
-  return out;
+  return bannersFirst(out);
+}
+
+/** Banners always sit at the top of the page, in their own order. */
+export function bannersFirst(sections: PageSection[]) {
+  return [...sections.filter((x) => x.type === "banner"), ...sections.filter((x) => x.type !== "banner")];
+}
+
+/** Adds a section where it belongs: a banner after the other banners, anything else at the end. */
+export function addSection(sections: PageSection[], type: SectionType) {
+  return bannersFirst([...sections, newSection(type)]);
 }
 
 /** A path inside this course's folder of the image bucket. */
