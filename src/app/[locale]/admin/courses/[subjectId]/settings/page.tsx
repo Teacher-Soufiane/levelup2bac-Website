@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
@@ -16,18 +15,11 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteSubject, revokeCertificate, updateCertificateSettings, updateCourseSettings } from "../../../actions";
 import { getCertificateSettings, listCertificates } from "@/lib/certificates";
 import { inputClass } from "@/components/admin/controls";
+import { siteOrigin } from "@/lib/site-url";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]/settings">): Promise<Metadata> {
   const { locale } = await params;
   return isLocale(locale) ? { title: getDictionary(locale).courseSettings.title } : {};
-}
-
-async function origin() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
 }
 
 const section = "settings-section scroll-mt-6 rounded-[var(--radius-card)] border border-line bg-white shadow-card";
@@ -83,7 +75,7 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
   const access = accessOf(subject);
   const player = parsePlayer(subject.player);
   const navigation = subject.navigation ?? "free";
-  const courseUrl = `${await origin()}/${locale}/courses/${subject.id}`;
+  const courseUrl = `${await siteOrigin()}/${locale}/courses/${subject.id}`;
 
   const nav = [
     ["general", t.sections.general],
