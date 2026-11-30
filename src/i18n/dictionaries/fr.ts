@@ -126,7 +126,7 @@ const fr = {
       progress: "terminé",
     },
     viewAs: "Afficher en",
-    viewGrid: "Vignettes",
+    viewGrid: "Grille",
     viewList: "Liste",
     back: "Mes cours",
     units: "unités",
