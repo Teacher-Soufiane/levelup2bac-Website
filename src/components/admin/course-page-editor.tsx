@@ -47,7 +47,7 @@ function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   );
 }
 
-async function uploadImage(subjectId: string, prefix: string, file: File) {
+export async function uploadImage(subjectId: string, prefix: string, file: File) {
   const path = newImagePath(subjectId, prefix, file);
   const { error } = await createClient().storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
   if (error) throw error;

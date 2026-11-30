@@ -26,6 +26,7 @@ import {
   type ActivityKind,
 } from "@/lib/activities";
 import { IMAGE_BUCKET, isCourseImagePath, parseSections, type PageSection } from "@/lib/course-page";
+import { BACK_TARGETS, NAV_BAR_POSITIONS, isAccess, isNavigation, parsePlayer } from "@/lib/course-settings";
 
 /**
  * Admin-only server actions. Every action re-checks the admin role here, and the
@@ -127,6 +128,59 @@ export async function updateSubject(_prev: AdminFormState, formData: FormData): 
   if (error) return { error: t.error };
   refresh();
   return { saved: true };
+}
+
+/** Saves the course Settings page: course card, access, player and navigation. */
+export async function updateCourseSettings(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const id = str(formData, "id");
+  const title = str(formData, "title", 160);
+  if (!title) return { error: t.required };
+  const color = str(formData, "color") as SubjectColor;
+  const access = str(formData, "access");
+  const navigation = str(formData, "navigation");
+  const cardImage = str(formData, "card_image", 300) || null;
+  if (!isAccess(access) || !isNavigation(navigation)) return { error: t.error };
+  if (cardImage && !isCourseImagePath(cardImage, id)) return { error: t.error };
+  const on = (name: string) => formData.get(name) === "on";
+  const player = parsePlayer({
+    outline: on("outline"),
+    showTitle: on("showTitle"),
+    showProgress: on("showProgress"),
+    expandAll: on("expandAll"),
+    numberUnits: on("numberUnits"),
+    wrapTitles: on("wrapTitles"),
+    autoNext: on("autoNext"),
+    navBar: NAV_BAR_POSITIONS.find((v) => v === str(formData, "navBar")),
+    back: BACK_TARGETS.find((v) => v === str(formData, "back")),
+  });
+  const { data: before } = await supabase.from("subjects").select("card_image").eq("id", id).maybeSingle();
+  const { error } = await supabase
+    .from("subjects")
+    .update({
+      title,
+      description: str(formData, "description", 2000),
+      color: SUBJECT_COLORS.includes(color) ? color : "navy",
+      access,
+      navigation,
+      player,
+      card_image: cardImage,
+    })
+    .eq("id", id);
+  if (error) return { error: t.error };
+  if (before?.card_image && before.card_image !== cardImage) await supabase.storage.from(IMAGE_BUCKET).remove([before.card_image]);
+  refresh();
+  return { saved: true };
+}
+
+/** With "prerequisites" navigation: marks an activity that must be completed before the ones after it. */
+export async function setPrerequisite(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase
+    .from("lessons")
+    .update({ is_prerequisite: str(formData, "value") === "true" })
+    .eq("id", str(formData, "id"));
+  refresh();
 }
 
 export async function deleteSubject(formData: FormData) {

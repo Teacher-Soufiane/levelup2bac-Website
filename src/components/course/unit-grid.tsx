@@ -3,7 +3,7 @@ import type { Dictionary } from "@/i18n/dictionaries/fr";
 import type { UnitWithLessons } from "@/lib/courses";
 import { ACTIVITY_ICON, TOPIC_ICON, TOPIC_STYLE, formatClock } from "@/lib/activities";
 import { courseImageUrl } from "@/lib/course-page";
-import { Glyph } from "@/components/activity-icon";
+import { Glyph, LockGlyph } from "@/components/activity-icon";
 
 type Status = "completed" | "in_progress" | undefined;
 
@@ -16,12 +16,15 @@ export function UnitGrid({
   index,
   locale,
   statuses,
+  locks,
   dict,
 }: {
   unit: UnitWithLessons;
   index: number;
   locale: string;
   statuses: Map<string, string>;
+  /** Activities the student can't open yet (course navigation rule). */
+  locks?: Map<string, unknown>;
   dict: Dictionary;
 }) {
   return (
@@ -41,6 +44,7 @@ export function UnitGrid({
         <ul className="mt-5 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {unit.lessons.map((lesson) => {
             const status = statuses.get(lesson.id) as Status;
+            const locked = Boolean(locks?.has(lesson.id));
             const url = courseImageUrl(lesson.thumbnail_path);
             const topic = lesson.shownTopic;
             return (
@@ -76,6 +80,11 @@ export function UnitGrid({
                       </span>
                     ) : status === "in_progress" ? (
                       <span className="mb-0.5 h-5 w-5 shrink-0 rounded-full border-[3px] border-gold-400 border-e-white/30" aria-label={dict.progress.inProgress} title={dict.progress.inProgress} />
+                    ) : locked ? (
+                      <span className="activity-locked mb-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25" title={dict.courseSettings.student.locked}>
+                        <LockGlyph className="h-3 w-3" />
+                        <span className="sr-only">{dict.courseSettings.student.locked}</span>
+                      </span>
                     ) : null}
                     <span className="line-clamp-2 text-[15px] font-semibold leading-snug drop-shadow" dir="auto">
                       {lesson.title}

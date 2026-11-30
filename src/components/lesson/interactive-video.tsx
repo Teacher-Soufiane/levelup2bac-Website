@@ -18,6 +18,8 @@ type Props = {
   answeredIds: string[];
   resumeAt: number;
   completed: boolean;
+  /** Course setting: open this activity when the video ends. */
+  autoNextHref?: string | null;
   labels: Dictionary["quiz"];
 };
 
@@ -37,7 +39,7 @@ function clock(seconds: number) {
  * The student's email drifts over the video as a watermark. It discourages
  * sharing recordings but cannot prevent screen recording.
  */
-export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints, answeredIds, resumeAt, completed, labels }: Props) {
+export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints, answeredIds, resumeAt, completed, autoNextHref, labels }: Props) {
   const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -56,6 +58,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
 
   // Mutable mirrors read inside player callbacks.
   const answeredRef = useRef(new Set(answeredIds));
+  const nextRef = useRef(autoNextHref ?? null);
   const activeRef = useRef<Checkpoint | null>(null);
   const playing = useRef(false);
   const lastTime = useRef<number | null>(null);
@@ -150,7 +153,9 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
       });
       player.on("ended", () => {
         playing.current = false;
-        void flush();
+        void flush().then(() => {
+          if (nextRef.current && !activeRef.current) router.push(nextRef.current);
+        });
       });
     });
 
