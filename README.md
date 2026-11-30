@@ -31,6 +31,13 @@ Step 3 adds:
 - **Student reports** for the admin: click a name in the Students list.
 - Correct answers are stored in a separate table students can never read.
 
+Activities (course outline):
+
+- Each unit holds an ordered list of **activities** with a type and an icon: interactive video (Bunny, with questions), YouTube, audio (upload or link), PDF (shown in the page), presentation (PowerPoint/ODP, shown with Microsoft's free viewer), downloadable file, practice quiz (unlimited tries), exam (one try, enforced by the database), written lesson, and embed (any https page, shown in a sandboxed frame).
+- **Add activity** opens a picker with search and categories; **Upload file** turns each file into an activity of the right type.
+- Units can be marked **Free** (shown with a badge).
+- Video length is learned from the player the first time someone watches, and shown in the outline.
+
 Coming next: admin reports and launch (step 4).
 
 ## One-time setup

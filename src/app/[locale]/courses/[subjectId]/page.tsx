@@ -6,6 +6,8 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { getSubjectTree, subjectStyles } from "@/lib/courses";
 import { getMyLessonStatuses } from "@/lib/quiz";
+import { ActivityIcon } from "@/components/activity-icon";
+import { ActivityMeta } from "@/components/activity-meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/courses/[subjectId]">): Promise<Metadata> {
   const { subjectId } = await params;
@@ -50,50 +52,52 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
         <ol className="space-y-8">
           {subject.units.map((unit, ui) => (
             <li key={unit.id}>
-              <h2 className="flex items-baseline gap-3 text-xl font-semibold text-navy-900">
-                <span className="font-display text-2xl text-crimson-600">{String(ui + 1).padStart(2, "0")}</span>
-                {unit.title}
+              <h2 className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xl font-semibold text-navy-900">
+                <span className="font-display text-4xl leading-none text-crimson-600">{String(ui + 1).padStart(2, "0")}</span>
+                <span className="min-w-0 flex-1">{unit.title}</span>
+                {unit.is_free && (
+                  <span className="unit-free rounded-full bg-gold-100 px-3 py-0.5 text-xs font-semibold text-navy-900 ring-1 ring-gold-400/60">★ {dict.activities.free}</span>
+                )}
               </h2>
               {unit.lessons.length === 0 ? (
                 <p className="mt-3 text-sm text-muted">{t.empty}</p>
               ) : (
                 <ol className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-card">
-                  {unit.lessons.map((lesson, li) => (
-                    <li key={lesson.id} className="border-b border-line last:border-0">
-                      <Link href={`/${locale}/lessons/${lesson.id}`} className="group flex items-center gap-4 px-5 py-4 transition hover:bg-paper">
-                        {statuses.get(lesson.id) === "completed" ? (
+                  {unit.lessons.map((lesson) => {
+                    const status = statuses.get(lesson.id);
+                    return (
+                      <li key={lesson.id} className="border-b border-line last:border-0" data-activity={lesson.kind}>
+                        <Link href={`/${locale}/lessons/${lesson.id}`} className="group flex items-center gap-4 px-5 py-3.5 transition hover:bg-paper">
                           <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
-                            title={dict.progress.completed}
-                            data-done="true"
-                          >
-                            <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden>
-                              <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
-                            </svg>
-                            <span className="sr-only">{dict.progress.completed}</span>
-                          </span>
-                        ) : (
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold group-hover:bg-navy-800 group-hover:text-white ${
-                              statuses.get(lesson.id) === "in_progress" ? "bg-gold-100 text-navy-900 ring-2 ring-gold-400" : "bg-navy-50 text-navy-800"
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                              status === "completed" ? "bg-teal-50 text-teal-700" : "bg-navy-50 text-navy-800 group-hover:bg-navy-800 group-hover:text-white"
                             }`}
                           >
-                            {li + 1}
+                            <ActivityIcon kind={lesson.kind} />
                           </span>
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium text-navy-900">{lesson.title}</span>
-                          {lesson.summary && <span className="block truncate text-sm text-muted">{lesson.summary}</span>}
-                        </span>
-                        {lesson.video_id && (
-                          <span className="hidden rounded-full bg-crimson-50 px-2.5 py-0.5 text-xs font-medium text-crimson-700 sm:inline">
-                            ▶ {t.hasVideo}
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium text-navy-900">
+                              {lesson.title}
+                              <ActivityMeta lesson={lesson} ta={dict.activities} />
+                            </span>
+                            <span className="block truncate text-xs text-muted">{lesson.summary || dict.activities.kinds[lesson.kind].name}</span>
                           </span>
-                        )}
-                        <span aria-hidden className="text-muted rtl:rotate-180">→</span>
-                      </Link>
-                    </li>
-                  ))}
+                          {status === "completed" ? (
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white" title={dict.progress.completed} data-done="true">
+                              <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+                                <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
+                              </svg>
+                              <span className="sr-only">{dict.progress.completed}</span>
+                            </span>
+                          ) : status === "in_progress" ? (
+                            <span className="h-6 w-6 shrink-0 rounded-full border-[3px] border-gold-400 border-e-line" title={dict.progress.inProgress} aria-label={dict.progress.inProgress} />
+                          ) : (
+                            <span aria-hidden className="text-muted rtl:rotate-180">→</span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
             </li>

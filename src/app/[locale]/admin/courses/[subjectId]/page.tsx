@@ -4,11 +4,14 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSubjectTree, SUBJECT_COLORS, subjectStyles } from "@/lib/courses";
+import { ActivityMeta } from "@/components/activity-meta";
+import { ActivityIcon } from "@/components/activity-icon";
+import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { ColorPicker } from "@/components/admin/color-picker";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
-import { createLesson, createUnit, deleteSubject, deleteUnit, renameUnit, updateSubject } from "../../actions";
+import { createUnit, deleteSubject, deleteUnit, renameUnit, setUnitFree, updateSubject } from "../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]">): Promise<Metadata> {
   const { subjectId } = await params;
@@ -21,7 +24,9 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
   if (!isLocale(locale)) notFound();
   const subject = await getSubjectTree(subjectId);
   if (!subject) notFound();
-  const t = getDictionary(locale).adminCourses;
+  const dict = getDictionary(locale);
+  const t = dict.adminCourses;
+  const ta = dict.activities;
   const toggleLabels = { published: t.published, draft: t.draft, publish: t.publish, unpublish: t.unpublish };
   const moveLabels = { up: t.moveUp, down: t.moveDown };
 
@@ -80,7 +85,7 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
         {subject.units.map((unit, ui) => (
           <li key={unit.id} data-unit={unit.title} className="rounded-[var(--radius-card)] border border-line bg-white shadow-card">
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
-              <span className="font-display text-lg font-semibold text-crimson-600">{ui + 1}</span>
+              <span className="font-display text-3xl font-semibold leading-none text-navy-900">{String(ui + 1).padStart(2, "0")}</span>
               <ActionForm action={renameUnit} className="min-w-0 flex-1">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="id" value={unit.id} />
@@ -92,6 +97,20 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                   className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-navy-900 outline-none hover:border-line focus:border-navy-700 focus:bg-white"
                 />
               </ActionForm>
+              <form action={setUnitFree}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="id" value={unit.id} />
+                <input type="hidden" name="value" value={String(!unit.is_free)} />
+                <button
+                  title={unit.is_free ? ta.makePaid : ta.makeFree}
+                  className={`free-toggle whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    unit.is_free ? "bg-gold-100 text-navy-900 ring-1 ring-gold-400/60" : "text-muted ring-1 ring-dashed ring-line hover:text-navy-800"
+                  }`}
+                >
+                  {unit.is_free ? `★ ${ta.free}` : `☆ ${ta.free}`}
+                  <span className="sr-only"> · {unit.is_free ? ta.makePaid : ta.makeFree}</span>
+                </button>
+              </form>
               <PublishToggle table="units" id={unit.id} locale={locale} published={unit.is_published} labels={toggleLabels} />
               <MoveButtons table="units" id={unit.id} locale={locale} isFirst={ui === 0} isLast={ui === subject.units.length - 1} labels={moveLabels} />
               <form action={deleteUnit}>
@@ -106,26 +125,30 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
             <ul className="divide-y divide-line">
               {unit.lessons.length === 0 && <li className="px-5 py-4 text-sm text-muted">{t.noLessons}</li>}
               {unit.lessons.map((lesson, li) => (
-                <li key={lesson.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                <li key={lesson.id} data-activity={lesson.kind} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                  <span className="text-navy-700">
+                    <ActivityIcon kind={lesson.kind} />
+                  </span>
                   <Link href={`/${locale}/admin/lessons/${lesson.id}`} className="group min-w-0 flex-1">
-                    <span className="block truncate font-medium text-navy-900 group-hover:underline">{lesson.title}</span>
-                    {lesson.summary && <span className="block truncate text-sm text-muted">{lesson.summary}</span>}
+                    <span className="block truncate font-medium text-navy-900 group-hover:underline">
+                      {lesson.title}
+                      <ActivityMeta lesson={lesson} ta={ta} />
+                    </span>
+                    <span className="block truncate text-xs text-muted">{ta.kinds[lesson.kind].name}</span>
                   </Link>
-                  {lesson.video_id && (
-                    <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-medium text-navy-800">▶ {t.video.split(" ")[0]}</span>
-                  )}
                   <PublishToggle table="lessons" id={lesson.id} locale={locale} published={lesson.is_published} labels={toggleLabels} />
                   <MoveButtons table="lessons" id={lesson.id} locale={locale} isFirst={li === 0} isLast={li === unit.lessons.length - 1} labels={moveLabels} />
                 </li>
               ))}
             </ul>
 
-            <ActionForm action={createLesson} className="flex flex-wrap gap-2 border-t border-line bg-paper/60 px-4 py-3 sm:px-5">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="unit_id" value={unit.id} />
-              <input name="title" required maxLength={160} placeholder={t.lessonTitle} aria-label={t.newLesson} className={`${inputClass} min-w-0 flex-1 py-2`} />
-              <button className={ghostBtn}>+ {t.newLesson}</button>
-            </ActionForm>
+            <div className="border-t border-line bg-paper/60 px-4 py-3 sm:px-5">
+              <AddActivity
+                locale={locale}
+                unitId={unit.id}
+                labels={{ ...ta, uploading: t.uploading, failed: t.uploadFailed, tooBig: t.fileTooBig }}
+              />
+            </div>
           </li>
         ))}
       </ol>
@@ -142,3 +165,4 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
     </>
   );
 }
+

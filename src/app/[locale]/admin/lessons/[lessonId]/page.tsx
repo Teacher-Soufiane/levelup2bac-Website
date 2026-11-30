@@ -11,6 +11,8 @@ import { MaterialUploader } from "@/components/admin/material-uploader";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
 import { getQuestionsWithKeys } from "@/lib/quiz";
 import { QuestionsPanel } from "@/components/admin/questions-panel";
+import { ActivityIcon } from "@/components/activity-icon";
+import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS } from "@/lib/activities";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
@@ -27,7 +29,13 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
   const { lesson, unit, subject, materials } = page;
   const dict = getDictionary(locale);
   const t = dict.adminCourses;
+  const ta = dict.activities;
   const questions = await getQuestionsWithKeys(lesson.id);
+  const kind = lesson.kind;
+  const showQuestions = QUESTION_KINDS.includes(kind) || questions.length > 0;
+  const mediaLabel = kind === "youtube" ? ta.youtubeUrl : kind === "audio" ? ta.audioUrl : ta.embedUrl;
+  const mediaHelp = kind === "youtube" ? ta.youtubeHelp : kind === "audio" ? ta.audioHelp : ta.embedHelp;
+  const mediaValue = kind === "youtube" && lesson.media_url ? `https://www.youtube.com/watch?v=${lesson.media_url}` : lesson.media_url;
   const label = "mb-1.5 block text-sm font-medium text-navy-900";
 
   return (
@@ -45,7 +53,11 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
       </nav>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+        <ActivityIcon kind={kind} tile />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-crimson-600">{ta.kinds[kind].name}</p>
+          <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+        </div>
         <PublishToggle
           table="lessons"
           id={lesson.id}
@@ -65,34 +77,66 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={lesson.id} />
             <label className="block">
-              <span className={label}>{t.lessonTitle}</span>
+              <span className={label}>{ta.type}</span>
+              <select name="kind" defaultValue={kind} className={inputClass}>
+                {ACTIVITY_CATEGORIES.map((c) => (
+                  <optgroup key={c.id} label={ta.categories[c.id]}>
+                    {c.kinds.map((k) => (
+                      <option key={k} value={k}>
+                        {ta.kinds[k].name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={label}>{ta.titleLabel}</span>
               <input name="title" required maxLength={160} defaultValue={lesson.title} className={inputClass} />
             </label>
             <label className="block">
               <span className={label}>{t.summary}</span>
               <input name="summary" maxLength={500} defaultValue={lesson.summary} className={inputClass} />
             </label>
+            {(kind === "video" || lesson.video_id) && (
             <label className="block">
-              <span className={label}>{t.video}</span>
-              <input
-                name="video"
-                defaultValue={lesson.video_id ?? ""}
-                placeholder="https://iframe.mediadelivery.net/play/…"
-                dir="ltr"
-                className={`${inputClass} font-mono text-sm`}
-                aria-describedby="video-help"
-              />
-              <span id="video-help" className="mt-1 block text-xs text-muted">
-                {t.videoHelp}
-              </span>
-              {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
-              {isBunnyConfigured && !isBunnyTokenAuthOn && (
-                <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
-              )}
-            </label>
+                <span className={label}>{t.video}</span>
+                <input
+                  name="video"
+                  defaultValue={lesson.video_id ?? ""}
+                  placeholder="https://iframe.mediadelivery.net/play/…"
+                  dir="ltr"
+                  className={`${inputClass} font-mono text-sm`}
+                  aria-describedby="video-help"
+                />
+                <span id="video-help" className="mt-1 block text-xs text-muted">
+                  {t.videoHelp}
+                </span>
+                {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
+                {isBunnyConfigured && !isBunnyTokenAuthOn && (
+                  <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
+                )}
+              </label>
+            )}
+            {(kind === "youtube" || kind === "audio" || kind === "embed") && (
+              <label className="block">
+                <span className={label}>{mediaLabel}</span>
+                <input name="media_url" defaultValue={mediaValue} dir="ltr" required={kind !== "audio"} className={`${inputClass} font-mono text-sm`} aria-describedby="media-help" />
+                <span id="media-help" className="mt-1 block text-xs text-muted">
+                  {mediaHelp}
+                </span>
+              </label>
+            )}
+            {(kind === "pdf" || kind === "presentation" || kind === "file") && (
+              <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900">
+                {ta.fileHint}
+                {kind === "presentation" && <span className="mt-1 block text-xs text-muted">{ta.presentationNote}</span>}
+              </p>
+            )}
+            {(kind === "quiz" || kind === "exam") && <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900">{ta.quizHint}</p>}
             <label className="block">
               <span className={label}>{t.body}</span>
-              <textarea name="body" rows={12} maxLength={50000} defaultValue={lesson.body} className={`${inputClass} leading-relaxed`} />
+              <textarea name="body" rows={kind === "text" ? 12 : 4} maxLength={50000} defaultValue={lesson.body} className={`${inputClass} leading-relaxed`} />
             </label>
             <button className={primaryBtn}>{t.save}</button>
           </ActionForm>
@@ -134,6 +178,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
               lessonId={lesson.id}
               locale={locale}
               labels={{ upload: t.upload, uploading: t.uploading, failed: t.uploadFailed, tooBig: t.fileTooBig }}
+              accept={ACCEPT[kind]}
             />
           </section>
 
@@ -147,9 +192,18 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
         </div>
       </div>
 
-      <div className="mt-6">
-        <QuestionsPanel locale={locale} lessonId={lesson.id} hasVideo={Boolean(lesson.video_id)} questions={questions} dict={dict} />
-      </div>
+      {showQuestions && (
+        <div className="mt-6">
+          <QuestionsPanel
+            locale={locale}
+            lessonId={lesson.id}
+            hasVideo={Boolean(lesson.video_id)}
+            showVideoGroup={kind === "video" || questions.some((q) => q.placement === "video")}
+            questions={questions}
+            dict={dict}
+          />
+        </div>
+      )}
     </>
   );
 }

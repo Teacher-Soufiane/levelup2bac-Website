@@ -18,19 +18,21 @@ export function QuestionsPanel({
   locale,
   lessonId,
   hasVideo,
+  showVideoGroup,
   questions,
   dict,
 }: {
   locale: string;
   lessonId: string;
   hasVideo: boolean;
+  showVideoGroup: boolean;
   questions: QuestionWithKey[];
   dict: Dictionary;
 }) {
   const t = dict.adminQuestions;
   const labels = { ...t, true: dict.quiz.true, false: dict.quiz.false };
   const groups = [
-    { key: "video" as const, title: t.videoGroup, list: questions.filter((q) => q.placement === "video") },
+    ...(showVideoGroup ? [{ key: "video" as const, title: t.videoGroup, list: questions.filter((q) => q.placement === "video") }] : []),
     { key: "quiz" as const, title: t.quizGroup, list: questions.filter((q) => q.placement === "quiz") },
   ];
 
@@ -46,7 +48,7 @@ export function QuestionsPanel({
   return (
     <section className="questions-panel rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
       <h2 className="text-lg font-semibold text-navy-900">{t.title}</h2>
-      <p className="mt-1 text-sm text-muted">{t.lead}</p>
+      {showVideoGroup && <p className="mt-1 text-sm text-muted">{t.lead}</p>}
 
       {groups.map((g) => (
         <div key={g.key} className="mt-6" data-group={g.key}>
