@@ -62,8 +62,8 @@ export function UnitGrid({
                     <Glyph d={ACTIVITY_ICON[lesson.kind]} className="h-4 w-4" />
                   </span>
                   {lesson.video_duration_seconds ? (
-                    <span className="absolute end-2.5 top-2.5 rounded-full bg-navy-950/75 px-2 py-0.5 text-xs font-semibold text-white" dir="ltr">
-                      {formatClock(lesson.video_duration_seconds)}
+                    <span className="absolute end-2.5 top-2.5 rounded-full bg-navy-950/75 px-2 py-0.5 text-xs font-semibold text-white">
+                      <bdi dir="ltr">{formatClock(lesson.video_duration_seconds)}</bdi>
                     </span>
                   ) : null}
                   <span className="absolute inset-x-0 bottom-0 flex items-end gap-2 bg-gradient-to-t from-navy-950/90 via-navy-950/60 to-transparent px-3 pb-2.5 pt-10 text-white">
