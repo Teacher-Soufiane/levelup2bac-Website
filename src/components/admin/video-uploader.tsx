@@ -46,7 +46,24 @@ function clock(seconds: number) {
  * retries by itself) and even a closed page (choose the same file again and it
  * continues where it stopped).
  */
-export function VideoUploader({ locale, lessonId, title, labels }: { locale: string; lessonId: string | null; title: string; labels: Labels }) {
+export function VideoUploader({
+  locale,
+  lessonId,
+  title,
+  labels,
+  file: queued,
+  start = true,
+  onFinished,
+}: {
+  locale: string;
+  lessonId: string | null;
+  title: string;
+  labels: Labels;
+  /** A file chosen elsewhere (library queue): uploaded once `start` is true, no file button shown. */
+  file?: File;
+  start?: boolean;
+  onFinished?: (ok: boolean) => void;
+}) {
   // Without an activity (video library) the video is only added to the library.
   const slot = lessonId ?? "library";
   const router = useRouter();
@@ -60,6 +77,22 @@ export function VideoUploader({ locale, lessonId, title, labels }: { locale: str
   const sample = useRef<{ t: number; b: number } | null>(null);
 
   const busy = phase === "uploading" || phase === "retrying" || phase === "saving";
+  const finished = useRef(onFinished);
+  useEffect(() => {
+    finished.current = onFinished;
+  }, [onFinished]);
+  useEffect(() => {
+    if (phase === "done") finished.current?.(true);
+    if (phase === "error") finished.current?.(false);
+  }, [phase]);
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!queued || !start || begun.current) return;
+    begun.current = true;
+    void begin(queued);
+    // begin is stable enough for a one-time start
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued, start]);
   useEffect(() => {
     if (!busy && phase !== "paused") return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -157,7 +190,23 @@ export function VideoUploader({ locale, lessonId, title, labels }: { locale: str
 
   return (
     <div className="video-uploader mt-3 rounded-2xl border border-dashed border-navy-700/30 bg-white p-4" data-phase={phase}>
-      {phase === "idle" || phase === "done" ? (
+      {queued && phase === "idle" ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="min-w-0 truncate font-medium text-navy-900" dir="auto">
+            {queued.name}
+          </span>
+          <span className="upload-waiting text-xs text-muted">
+            <bdi dir="ltr">{size(queued.size)}</bdi> · {labels.waiting}
+          </span>
+        </div>
+      ) : queued && phase === "done" ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="min-w-0 truncate font-medium text-navy-900" dir="auto">
+            {queued.name}
+          </span>
+          <span className="upload-done text-xs font-semibold text-teal-700">✓ {labels.done}</span>
+        </div>
+      ) : phase === "idle" || phase === "done" ? (
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={input}

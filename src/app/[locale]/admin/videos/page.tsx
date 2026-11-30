@@ -8,7 +8,7 @@ import { formatClock } from "@/lib/activities";
 import { hasBunnyThumbnails, isBunnyConfigured, isBunnyUploadConfigured, listBunnyVideos } from "@/lib/video/bunny";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
-import { VideoUploader } from "@/components/admin/video-uploader";
+import { LibraryUpload } from "@/components/admin/library-upload";
 import { inputClass } from "@/components/admin/controls";
 import { deleteLibraryVideo, renameLibraryVideo } from "../actions";
 
@@ -78,7 +78,7 @@ export default async function VideoLibraryPage({ params, searchParams }: PagePro
       ) : (
         <>
           <div className="mt-6">
-            <VideoUploader locale={locale} lessonId={null} title="" labels={dict.videoUpload} />
+            <LibraryUpload locale={locale} labels={dict.videoUpload} />
           </div>
 
           <form className="mt-6 flex flex-wrap gap-2" role="search">
