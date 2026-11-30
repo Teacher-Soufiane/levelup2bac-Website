@@ -113,6 +113,12 @@ const fr = {
     role: "Rôle",
     joined: "Inscrit le",
     noName: "Sans nom",
+    searchPlaceholder: "Rechercher par nom ou e-mail",
+    search: "Rechercher",
+    clearSearch: "Effacer",
+    prevPage: "Précédent",
+    nextPage: "Suivant",
+    pageLabel: "Page",
     empty: "Aucun compte pour le moment.",
   },
   courses: {
