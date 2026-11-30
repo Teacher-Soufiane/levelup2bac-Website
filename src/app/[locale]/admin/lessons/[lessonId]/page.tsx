@@ -124,6 +124,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
             {(kind === "video" || lesson.video_id) && (
               <VideoSourceField
                 initialSource={external?.host ?? "bunny"}
+                library={isBunnyUploadConfigured ? { locale, labels: dict.videoLibrary } : undefined}
                 values={{
                   bunny: lesson.video_id ?? "",
                   wistia: external?.host === "wistia" ? external.id : "",

@@ -46,7 +46,9 @@ function clock(seconds: number) {
  * retries by itself) and even a closed page (choose the same file again and it
  * continues where it stopped).
  */
-export function VideoUploader({ locale, lessonId, title, labels }: { locale: string; lessonId: string; title: string; labels: Labels }) {
+export function VideoUploader({ locale, lessonId, title, labels }: { locale: string; lessonId: string | null; title: string; labels: Labels }) {
+  // Without an activity (video library) the video is only added to the library.
+  const slot = lessonId ?? "library";
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const upload = useRef<TusUpload | null>(null);
@@ -72,7 +74,7 @@ export function VideoUploader({ locale, lessonId, title, labels }: { locale: str
     setResumed(false);
     setPhase("uploading");
     sample.current = null;
-    const fp = `${lessonId}:${f.name}:${f.size}:${f.lastModified}`;
+    const fp = `${slot}:${f.name}:${f.size}:${f.lastModified}`;
     const { Upload } = await import("tus-js-client");
 
     // Same file chosen again for this activity: continue the earlier upload.
@@ -111,8 +113,10 @@ export function VideoUploader({ locale, lessonId, title, labels }: { locale: str
           remember(fp, null);
           setSent(f.size);
           setPhase("saving");
-          const res = await finishVideoUpload({ locale, lessonId, videoId: t.videoId });
-          if (res.error) return setPhase("error");
+          if (lessonId) {
+            const res = await finishVideoUpload({ locale, lessonId, videoId: t.videoId });
+            if (res.error) return setPhase("error");
+          }
           setPhase("done");
           router.refresh();
         },
@@ -159,7 +163,7 @@ export function VideoUploader({ locale, lessonId, title, labels }: { locale: str
             ref={input}
             type="file"
             accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi"
-            id={`video-file-${lessonId}`}
+            id={`video-file-${slot}`}
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -168,7 +172,7 @@ export function VideoUploader({ locale, lessonId, title, labels }: { locale: str
             }}
           />
           <label
-            htmlFor={`video-file-${lessonId}`}
+            htmlFor={`video-file-${slot}`}
             className="upload-video inline-flex cursor-pointer items-center gap-2 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-crimson-700"
           >
             <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden>
