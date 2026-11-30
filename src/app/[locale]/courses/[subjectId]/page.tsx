@@ -9,6 +9,7 @@ import { getMyLessonStatuses } from "@/lib/quiz";
 import { OutlineIcon } from "@/components/activity-icon";
 import { ActivityMeta } from "@/components/activity-meta";
 import { UnitGrid } from "@/components/course/unit-grid";
+import { UnitsView } from "@/components/course/units-view";
 import { courseImageUrl, defaultSections, parseSections } from "@/lib/course-page";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/courses/[subjectId]">): Promise<Metadata> {
@@ -57,7 +58,7 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
   );
 
   const unitList = (
-    <div className="mx-auto max-w-4xl">
+    <div>
       {subject.units.length === 0 && <p className="text-center text-muted">{t.empty}</p>}
       <ol className="space-y-8">
         {subject.units.map((unit, ui) => (
@@ -175,14 +176,20 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
           <div key={sec.id} className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
             {subject.units.length === 0 ? (
               <p className="text-center text-muted">{t.empty}</p>
-            ) : sec.display === "grid" ? (
-              <div className="grid gap-12">
-                {subject.units.map((unit, ui) => (
-                  <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} dict={dict} />
-                ))}
-              </div>
             ) : (
-              unitList
+              <UnitsView
+                initial={sec.display}
+                storageKey={`lu2b-units-view-${subject.id}`}
+                labels={{ viewAs: t.viewAs, grid: t.viewGrid, list: t.viewList }}
+                list={unitList}
+                grid={
+                  <div className="grid gap-12">
+                    {subject.units.map((unit, ui) => (
+                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} dict={dict} />
+                    ))}
+                  </div>
+                }
+              />
             )}
           </div>
         );
