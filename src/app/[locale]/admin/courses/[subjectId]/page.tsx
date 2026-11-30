@@ -48,7 +48,10 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
         <span className={`h-10 w-2 rounded-full ${subjectStyles[subject.color].bar}`} aria-hidden />
         <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{subject.title}</h1>
         <PublishToggle table="subjects" id={subject.id} locale={locale} published={subject.is_published} labels={toggleLabels} />
-        <Link href={`/${locale}/courses/${subject.id}`} className={`${ghostBtn} ms-auto`}>
+        <Link href={`/${locale}/admin/courses/${subject.id}/page-layout`} className={`${primaryBtn} edit-course-page ms-auto`}>
+          {dict.coursePage.edit}
+        </Link>
+        <Link href={`/${locale}/courses/${subject.id}`} className={ghostBtn}>
           {t.preview}
         </Link>
       </div>

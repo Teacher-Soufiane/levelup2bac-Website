@@ -12,6 +12,8 @@ export type Subject = {
   color: SubjectColor;
   position: number;
   is_published: boolean;
+  /** Course page sections; null = default page. */
+  page_sections?: unknown;
 };
 export type Unit = {
   id: string;
@@ -38,6 +40,8 @@ export type Lesson = {
   topic: Topic | null;
   media_url: string;
   video_duration_seconds: number | null;
+  /** Card cover image (path in the course image bucket). */
+  thumbnail_path?: string | null;
 };
 export type Material = {
   id: string;
@@ -49,7 +53,7 @@ export type Material = {
   position: number;
 };
 
-export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "video_duration_seconds"> & {
+export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "video_duration_seconds" | "thumbnail_path"> & {
   /** Topic the outline shows (chosen, guessed or inherited). */
   shownTopic: Exclude<Topic, "general"> | null;
   fileCount: number;
@@ -93,6 +97,7 @@ export async function getSubjectTree(subjectId: string) {
   // Newest query first; the older ones keep the site working on a database
   // where the latest setup SQL files haven't been run yet.
   const selects = [
+    "id, title, description, color, position, is_published, page_sections, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, thumbnail_path, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, video_duration_seconds, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, lessons(id, title, summary, video_id, position, is_published, lesson_materials(id)))",
@@ -187,13 +192,14 @@ export function isMissingSchema(error: { code?: string } | null) {
 }
 
 /** Fills the step 6/7 columns when they don't exist yet (older database). */
-function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown; topic?: unknown; media_url?: unknown; video_duration_seconds?: unknown }>(l: T) {
+function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown; topic?: unknown; media_url?: unknown; video_duration_seconds?: unknown; thumbnail_path?: unknown }>(l: T) {
   return {
     ...l,
     kind: (l.kind ?? (l.video_id ? "video" : "text")) as ActivityKind,
     topic: (l.topic ?? null) as Topic | null,
     media_url: (l.media_url ?? "") as string,
     video_duration_seconds: (l.video_duration_seconds ?? null) as number | null,
+    thumbnail_path: (l.thumbnail_path ?? null) as string | null,
   };
 }
 
@@ -207,6 +213,7 @@ export async function missingSetupFiles() {
     ["5-quizzes-and-progress.sql", supabase.from("questions").select("id").limit(1)],
     ["6-activities.sql", supabase.from("lessons").select("kind").limit(1)],
     ["7-activity-topics.sql", supabase.from("lessons").select("topic").limit(1)],
+    ["8-course-page-layout.sql", supabase.from("subjects").select("page_sections").limit(1)],
   ];
   const results = await Promise.all(
     checks.map(async ([file, query]) => {

@@ -9,6 +9,7 @@ import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import { parseVideoId } from "@/lib/video/bunny";
 import { isActivityKind, isTopic, parseEmbedUrl, parseYouTubeId, type ActivityKind } from "@/lib/activities";
+import { IMAGE_BUCKET, isCourseImagePath, parseSections, type PageSection } from "@/lib/course-page";
 
 /**
  * Admin-only server actions. Every action re-checks the admin role here, and the
@@ -120,6 +121,8 @@ export async function deleteSubject(formData: FormData) {
     .select("storage_path, lessons!inner(units!inner(subject_id))")
     .eq("lessons.units.subject_id", id);
   await removeStoredFiles(supabase, (materials ?? []).map((m) => m.storage_path));
+  const { data: images } = await supabase.storage.from(IMAGE_BUCKET).list(id, { limit: 1000 });
+  if (images?.length) await supabase.storage.from(IMAGE_BUCKET).remove(images.map((f) => `${id}/${f.name}`));
   await supabase.from("subjects").delete().eq("id", id);
   refresh();
   redirect(`/${locale}/admin/courses`);
@@ -280,6 +283,8 @@ export async function deleteLesson(formData: FormData) {
   const { data: lesson } = await supabase.from("lessons").select("units(subject_id)").eq("id", id).maybeSingle();
   const { data: materials } = await supabase.from("lesson_materials").select("storage_path").eq("lesson_id", id);
   await removeStoredFiles(supabase, (materials ?? []).map((m) => m.storage_path));
+  const { data: thumb } = await supabase.from("lessons").select("thumbnail_path").eq("id", id).maybeSingle();
+  if (thumb?.thumbnail_path) await supabase.storage.from(IMAGE_BUCKET).remove([thumb.thumbnail_path]);
   await supabase.from("lessons").delete().eq("id", id);
   refresh();
   const subjectId = (lesson?.units as unknown as { subject_id: string } | null)?.subject_id;
@@ -510,4 +515,46 @@ export async function moveQuestion(formData: FormData) {
     list.map((item, position) => (item.position === position ? null : supabase.from("questions").update({ position }).eq("id", item.id))),
   );
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// Course page layout (images are uploaded from the browser to the public
+// "course-images" bucket; these actions only record them)
+// ---------------------------------------------------------------------------
+
+function bannerPaths(sections: PageSection[] | null) {
+  return (sections ?? []).flatMap((sec) => (sec.type === "banner" && sec.image ? [sec.image] : []));
+}
+
+export async function saveCoursePage(input: { locale: string; subjectId: string; sections: unknown }): Promise<AdminFormState> {
+  const fd = new FormData();
+  fd.set("locale", input.locale);
+  const { supabase, t } = await adminContext(fd);
+  const sections = parseSections(input.sections, input.subjectId);
+  if (!sections) return { error: t.error };
+  const { data: before } = await supabase.from("subjects").select("page_sections").eq("id", input.subjectId).maybeSingle();
+  const { error } = await supabase.from("subjects").update({ page_sections: sections }).eq("id", input.subjectId);
+  if (error) return { error: t.error };
+  // Banner images that are no longer on the page are deleted.
+  const kept = new Set(bannerPaths(sections));
+  const dropped = bannerPaths(parseSections(before?.page_sections, input.subjectId)).filter((p) => !kept.has(p));
+  if (dropped.length) await supabase.storage.from(IMAGE_BUCKET).remove(dropped);
+  refresh();
+  return { saved: true };
+}
+
+/** Sets (or with null, removes) an activity's card image. */
+export async function setLessonThumbnail(input: { locale: string; lessonId: string; path: string | null }): Promise<AdminFormState> {
+  const fd = new FormData();
+  fd.set("locale", input.locale);
+  const { supabase, t } = await adminContext(fd);
+  const { data: lesson } = await supabase.from("lessons").select("thumbnail_path, units(subject_id)").eq("id", input.lessonId).maybeSingle();
+  const subjectId = (lesson?.units as unknown as { subject_id: string } | null)?.subject_id;
+  if (!lesson || !subjectId) return { error: t.error };
+  if (input.path !== null && !isCourseImagePath(input.path, subjectId)) return { error: t.error };
+  const { error } = await supabase.from("lessons").update({ thumbnail_path: input.path }).eq("id", input.lessonId);
+  if (error) return { error: t.error };
+  if (lesson.thumbnail_path && lesson.thumbnail_path !== input.path) await supabase.storage.from(IMAGE_BUCKET).remove([lesson.thumbnail_path]);
+  refresh();
+  return { saved: true };
 }
