@@ -278,7 +278,7 @@ const en: Dictionary = {
   activities: {
     topic: "Topic (icon and colour)",
     topicAuto: "Automatic",
-    topicAutoHelp: "Automatic: guessed from the title (“Grammar…”, “Listening…”). A practice with no topic takes the one of the activity before it.",
+    topicAutoHelp: "Automatic: guessed from the title (“Grammar…”, “Listening…”). A practice with no topic takes the one of the activity before it, and a video with no topic gets the video icon.",
     topics: {
       vocabulary: "Vocabulary",
       functions: "Functions",
@@ -289,6 +289,7 @@ const en: Dictionary = {
       speaking: "Speaking",
       verbs: "Verbs",
       test: "Test / correction",
+      video: "Video",
       general: "None",
     },
     add: "Add activity",

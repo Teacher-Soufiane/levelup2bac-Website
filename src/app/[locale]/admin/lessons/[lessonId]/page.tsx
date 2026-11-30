@@ -94,7 +94,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
               <legend className={label}>{ta.topic}</legend>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { value: "", name: ta.topicAuto, icon: <OutlineIcon kind={kind} topic={lesson.topic ? guessTopic(lesson.title) : page.shownTopic} /> },
+                  { value: "", name: ta.topicAuto, icon: <OutlineIcon kind={kind} topic={lesson.topic ? (guessTopic(lesson.title) ?? (kind === "video" || kind === "youtube" ? "video" : null)) : page.shownTopic} /> },
                   ...TOPICS.map((tp) => ({ value: tp, name: ta.topics[tp], icon: <OutlineIcon kind={kind} topic={tp} /> })),
                   { value: "general", name: ta.topics.general, icon: <OutlineIcon kind={kind} topic={null} /> },
                 ].map((o) => (
