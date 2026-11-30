@@ -3,8 +3,7 @@ import type { Dictionary } from "./fr";
 const en: Dictionary = {
   meta: {
     title: "Level UP 2BAC",
-    description:
-      "Courses, interactive videos and progress tracking to succeed in the second year of the baccalaureate.",
+    description: "Courses, interactive videos and progress tracking to succeed in the second year of the baccalaureate.",
   },
   nav: {
     home: "Home",
@@ -37,8 +36,7 @@ const en: Dictionary = {
       },
     ],
     teacherTitle: "Your teacher",
-    teacherBody:
-      "Teacher Soufiane guides 2BAC students with structured lessons and practical exam methods.",
+    teacherBody: "Teacher Soufiane guides 2BAC students with structured lessons and practical exam methods.",
   },
   auth: {
     loginTitle: "Welcome back!",
@@ -62,8 +60,7 @@ const en: Dictionary = {
     forgotSent: "If an account exists for this address, an email has just been sent.",
     resetTitle: "Choose a new password",
     resetDone: "Password updated.",
-    checkEmail:
-      "Account created! Open the confirmation email we just sent, then sign in.",
+    checkEmail: "Account created! Open the confirmation email we just sent, then sign in.",
     backToLogin: "Back to sign in",
     resend: "Resend the confirmation email",
     resent: "Confirmation email sent again. Check your inbox (and spam).",
@@ -98,7 +95,8 @@ const en: Dictionary = {
   },
   admin: {
     setupNeeded: "Database update needed",
-    setupNeededLead: "Some features (activities, quizzes, icons) won’t work until these files are run in Supabase (SQL Editor → paste → Run), in this order:",
+    setupNeededLead:
+      "Some features (activities, quizzes, icons) won’t work until these files are run in Supabase (SQL Editor → paste → Run), in this order:",
     nav: { courses: "Courses", students: "Students" },
     status: "Status",
     active: "Active",
@@ -291,7 +289,8 @@ const en: Dictionary = {
       externalNote:
         "The video plays from your library with the student's email over it. Questions during the video and automatic completion need a Bunny video, so students click “Mark as complete”. In Wistia/Vimeo, allow your site's domain if the video is restricted.",
     },
-    topicAutoHelp: "Automatic: guessed from the title (“Grammar…”, “Listening…”). A practice with no topic takes the one of the activity before it, and a video with no topic gets the video icon.",
+    topicAutoHelp:
+      "Automatic: guessed from the title (“Grammar…”, “Listening…”). A practice with no topic takes the one of the activity before it, and a video with no topic gets the video icon.",
     topics: {
       vocabulary: "Vocabulary",
       functions: "Functions",
@@ -355,13 +354,16 @@ const en: Dictionary = {
     lead: "Arrange what students see when they open this course: banner, text, units as picture cards.",
     edit: "Edit course page",
     addSection: "Add a section",
-    types: { banner: "Banner image", hero: "Course title", text: "Text", units: "Units and activities" },
+    types: { banner: "Banner image", hero: "Course title", text: "Text", units: "Units and activities", spacer: "Spacer" },
     hints: {
       banner: "A big image at the top of the page.",
       hero: "The coloured block with the course title and description.",
       text: "A heading and a paragraph.",
       units: "All units, as picture cards or as a list.",
+      spacer: "Empty space between sections.",
     },
+    spacerSize: "Height",
+    sizes: { sm: "Small", md: "Medium", lg: "Large" },
     uploadImage: "Choose an image",
     changeImage: "Change image",
     removeImage: "Remove image",
@@ -411,7 +413,8 @@ const en: Dictionary = {
     encodeFailed: "Bunny couldn't process this file. Try uploading it again.",
     missing: "This video no longer exists in Bunny. Upload it again.",
     notUploaded: "The file hasn't finished uploading.",
-    notConfigured: "To upload files here, add the Bunny API key to Vercel (BUNNY_STREAM_API_KEY). Until then, paste a video ID, or use Wistia or Vimeo.",
+    notConfigured:
+      "To upload files here, add the Bunny API key to Vercel (BUNNY_STREAM_API_KEY). Until then, paste a video ID, or use Wistia or Vimeo.",
   },
   footer: {
     rights: "All rights reserved.",
