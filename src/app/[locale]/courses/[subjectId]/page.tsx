@@ -84,8 +84,8 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
           </span>{" "}
           {t.back}
         </Link>
-        <h1 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">{subject.title}</h1>
-        {subject.description && <p className="mt-3 max-w-2xl text-lg opacity-90">{subject.description}</p>}
+        <h1 className="bidi-plain mt-4 font-display text-4xl font-semibold sm:text-5xl">{subject.title}</h1>
+        {subject.description && <p className="bidi-plain mt-3 max-w-2xl text-lg opacity-90">{subject.description}</p>}
         <p className="mt-5 flex gap-2 text-sm font-medium">
           <span className={`rounded-full px-3 py-1 ${style.chip}`}>
             {subject.units.length} {t.units}

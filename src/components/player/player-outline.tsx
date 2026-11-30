@@ -48,7 +48,7 @@ export function PlayerOutline({
           )}
           {options.showProgress && (
             <div className="mt-3 flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={subject.title} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-crimson-600" style={{ width: `${pct}%` }} />
               </div>
               <span className="outline-progress text-xs font-semibold text-navy-900" dir="ltr">

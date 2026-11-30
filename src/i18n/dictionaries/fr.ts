@@ -4,6 +4,7 @@ const fr = {
     description: "Cours, vidéos interactives et suivi de progression pour réussir la 2ème année du baccalauréat.",
   },
   nav: {
+    skip: "Aller au contenu",
     home: "Accueil",
     login: "Se connecter",
     signup: "Créer un compte",
@@ -144,6 +145,7 @@ const fr = {
     videoUnavailable: "La vidéo de cette leçon n’est pas encore disponible.",
     protectedNote: "Vidéo réservée aux élèves inscrits. Merci de ne pas la partager ni l’enregistrer.",
     content: "Contenu de la leçon",
+    lessonEmpty: "Cette leçon n'a pas encore de contenu. Revenez bientôt.",
     materials: "Supports à télécharger",
     download: "Télécharger",
     prev: "Leçon précédente",

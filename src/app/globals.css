@@ -52,6 +52,12 @@ html[lang="ar"] .font-display {
   letter-spacing: 0;
 }
 
+/* Teacher-written titles in another language than the page (an English title on
+   the Arabic site) keep their own word and punctuation order, aligned with the page. */
+.bidi-plain {
+  unicode-bidi: plaintext;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-gold-400);
   outline-offset: 2px;

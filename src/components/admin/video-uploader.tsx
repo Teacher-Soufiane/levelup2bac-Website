@@ -241,7 +241,7 @@ export function VideoUploader({
               {pct.toFixed(pct < 10 ? 1 : 0)} %
             </span>
           </div>
-          <div className="mt-2 h-3 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+          <div className="mt-2 h-3 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-label={labels.uploadTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
             <div className={`h-full rounded-full transition-[width] duration-500 ${phase === "error" ? "bg-crimson-600" : "bg-teal-600"}`} style={{ width: `${pct}%` }} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">

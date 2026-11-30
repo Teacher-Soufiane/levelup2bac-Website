@@ -57,6 +57,7 @@ export function LibraryUpload({ locale, labels }: { locale: string; labels: Labe
         accept={VIDEO_ACCEPT}
         className="sr-only"
         id="library-files"
+        aria-label={labels.addVideo}
         tabIndex={-1}
         onChange={(e) => {
           add(e.target.files);

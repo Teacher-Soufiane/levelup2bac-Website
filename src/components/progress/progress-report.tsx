@@ -65,7 +65,7 @@ export function ProgressSubjects({
               <span className="ms-auto text-sm text-muted">
                 {s.completed}/{s.lessons.length} {t.lessonsDone}
               </span>
-              <div className="h-2 basis-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-2 basis-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label={s.title} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className={`h-full rounded-full ${subjectStyles[s.color].bar}`} style={{ width: `${pct}%` }} />
               </div>
             </div>
