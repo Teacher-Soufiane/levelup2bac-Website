@@ -1,6 +1,6 @@
 import { ACTIVITY_ICON, CATEGORY_STYLE, TOPIC_ICON, TOPIC_STYLE, categoryOf, type ActivityKind, type Topic } from "@/lib/activities";
 
-function Glyph({ d, className }: { d: string; className: string }) {
+export function Glyph({ d, className }: { d: string; className: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d={d} />
