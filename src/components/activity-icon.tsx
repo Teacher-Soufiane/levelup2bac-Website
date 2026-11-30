@@ -1,12 +1,57 @@
-import { ACTIVITY_ICON, CATEGORY_STYLE, categoryOf, type ActivityKind } from "@/lib/activities";
+import { ACTIVITY_ICON, CATEGORY_STYLE, TOPIC_ICON, TOPIC_STYLE, categoryOf, type ActivityKind, type Topic } from "@/lib/activities";
+
+function Glyph({ d, className }: { d: string; className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
 
 /** Line icon for an activity type; `tile` puts it on a coloured rounded square. */
 export function ActivityIcon({ kind, tile = false, className = "" }: { kind: ActivityKind; tile?: boolean; className?: string }) {
-  const svg = (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={tile ? "h-6 w-6" : className || "h-5 w-5"} aria-hidden>
-      <path d={ACTIVITY_ICON[kind]} />
-    </svg>
+  if (!tile) return <Glyph d={ACTIVITY_ICON[kind]} className={className || "h-5 w-5"} />;
+  return (
+    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${CATEGORY_STYLE[categoryOf(kind)]} ${className}`}>
+      <Glyph d={ACTIVITY_ICON[kind]} className="h-6 w-6" />
+    </span>
   );
-  if (!tile) return svg;
-  return <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${CATEGORY_STYLE[categoryOf(kind)]} ${className}`}>{svg}</span>;
+}
+
+/**
+ * Outline icon: a tile in the topic's colour with the topic's picture (headphones
+ * for listening, a book for reading…) and a small badge for the activity type
+ * (video, quiz, PDF…). Without a topic, the type's own icon is shown.
+ */
+export function OutlineIcon({ kind, topic, size = "md", done = false }: { kind: ActivityKind; topic: Exclude<Topic, "general"> | null; size?: "md" | "lg"; done?: boolean }) {
+  const box = size === "lg" ? "h-12 w-12 rounded-2xl" : "h-10 w-10 rounded-xl";
+  const glyph = size === "lg" ? "h-7 w-7" : "h-6 w-6";
+  if (!topic) {
+    return (
+      <span className={`relative flex shrink-0 items-center justify-center ring-1 ${box} bg-paper-deep text-navy-800 ring-line`} data-topic="none">
+        <Glyph d={ACTIVITY_ICON[kind]} className={glyph} />
+        {done && <DoneDot />}
+      </span>
+    );
+  }
+  const style = TOPIC_STYLE[topic];
+  return (
+    <span className={`relative flex shrink-0 items-center justify-center ring-1 ${box} ${style.tile} ${style.icon}`} data-topic={topic}>
+      <Glyph d={TOPIC_ICON[topic]} className={glyph} />
+      <span className={`absolute -bottom-1 -end-1 flex h-[18px] w-[18px] items-center justify-center rounded-full text-white ring-2 ring-white ${style.solid}`}>
+        <Glyph d={ACTIVITY_ICON[kind]} className="h-3 w-3" />
+      </span>
+      {done && <DoneDot />}
+    </span>
+  );
+}
+
+function DoneDot() {
+  return (
+    <span className="absolute -end-1 -top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-teal-600 text-white ring-2 ring-white">
+      <svg viewBox="0 0 20 20" fill="currentColor" className="h-3 w-3" aria-hidden>
+        <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
+      </svg>
+    </span>
+  );
 }

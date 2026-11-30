@@ -8,7 +8,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import { parseVideoId } from "@/lib/video/bunny";
-import { isActivityKind, parseEmbedUrl, parseYouTubeId, type ActivityKind } from "@/lib/activities";
+import { isActivityKind, isTopic, parseEmbedUrl, parseYouTubeId, type ActivityKind } from "@/lib/activities";
 
 /**
  * Admin-only server actions. Every action re-checks the admin role here, and the
@@ -201,6 +201,10 @@ export async function updateLesson(_prev: AdminFormState, formData: FormData): P
     summary: str(formData, "summary", 500),
     body: str(formData, "body", 50000),
   };
+  if (formData.has("topic")) {
+    const topic = str(formData, "topic");
+    update.topic = isTopic(topic) ? topic : null;
+  }
 
   if (formData.has("video")) {
     const videoInput = str(formData, "video", 500);

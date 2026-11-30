@@ -11,7 +11,7 @@ import { InteractiveVideo } from "@/components/lesson/interactive-video";
 import { QuizSection } from "@/components/lesson/quiz-section";
 import { MarkComplete } from "@/components/lesson/mark-complete";
 import { ActivityMedia } from "@/components/lesson/activity-media";
-import { ActivityIcon } from "@/components/activity-icon";
+import { OutlineIcon } from "@/components/activity-icon";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
@@ -41,10 +41,23 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   const isCompleted = Boolean(state.progress?.completed_at);
   const checkpoints = questions
     .filter((q) => q.placement === "video" && q.at_seconds !== null)
-    .map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options, points: q.points, at: q.at_seconds! }));
+    .map((q) => ({
+      id: q.id,
+      type: q.type,
+      prompt: q.prompt,
+      options: q.options,
+      points: q.points,
+      at: q.at_seconds!,
+    }));
   const quizQuestions = questions
     .filter((q) => q.placement === "quiz")
-    .map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options, points: q.points }));
+    .map((q) => ({
+      id: q.id,
+      type: q.type,
+      prompt: q.prompt,
+      options: q.options,
+      points: q.points,
+    }));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
@@ -60,22 +73,27 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
         <span>{unit.title}</span>
       </nav>
 
-      <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-crimson-600">
-        <ActivityIcon kind={lesson.kind} className="h-4 w-4" />
-        {dict.activities.kinds[lesson.kind].name}
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
-        {isCompleted ? (
-          <span className="lesson-status inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-700/20">
-            <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
-              <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
-            </svg>
-            {dict.progress.completed}
-          </span>
-        ) : (
-          <span className="lesson-status rounded-full bg-gold-100 px-3 py-1 text-xs font-semibold text-navy-900">{dict.progress.inProgress}</span>
-        )}
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <OutlineIcon kind={lesson.kind} topic={page.shownTopic} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-crimson-600">
+            {page.shownTopic ? `${dict.activities.topics[page.shownTopic]} · ` : ""}
+            {dict.activities.kinds[lesson.kind].name}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+            {isCompleted ? (
+              <span className="lesson-status inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-700/20">
+                <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+                  <path d="M8.2 13.6 4.6 10l-1.4 1.4 5 5 9-9-1.4-1.4z" />
+                </svg>
+                {dict.progress.completed}
+              </span>
+            ) : (
+              <span className="lesson-status rounded-full bg-gold-100 px-3 py-1 text-xs font-semibold text-navy-900">{dict.progress.inProgress}</span>
+            )}
+          </div>
+        </div>
       </div>
       {lesson.summary && <p className="mt-2 text-lg text-muted">{lesson.summary}</p>}
 
@@ -159,7 +177,14 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
             best={state.quiz.best}
             completed={isCompleted}
             labels={dict.quiz}
-            exam={lesson.kind === "exam" ? { once: dict.activities.examOnce, done: dict.activities.examDone } : undefined}
+            exam={
+              lesson.kind === "exam"
+                ? {
+                    once: dict.activities.examOnce,
+                    done: dict.activities.examDone,
+                  }
+                : undefined
+            }
           />
         </div>
       )}
@@ -174,7 +199,10 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
         {prev ? (
           <Link href={`/${locale}/lessons/${prev.id}`} className="rounded-2xl border border-line bg-white px-5 py-4 transition hover:border-navy-700">
             <span className="block text-xs uppercase tracking-wider text-muted">
-              <span aria-hidden className="inline-block rtl:rotate-180">←</span> {t.prev}
+              <span aria-hidden className="inline-block rtl:rotate-180">
+                ←
+              </span>{" "}
+              {t.prev}
             </span>
             <span className="mt-1 block truncate font-medium text-navy-900">{prev.title}</span>
           </Link>
@@ -184,7 +212,10 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
         {next && (
           <Link href={`/${locale}/lessons/${next.id}`} className="rounded-2xl bg-navy-800 px-5 py-4 text-end text-white transition hover:bg-navy-900">
             <span className="block text-xs uppercase tracking-wider text-white/70">
-              {t.next} <span aria-hidden className="inline-block rtl:rotate-180">→</span>
+              {t.next}{" "}
+              <span aria-hidden className="inline-block rtl:rotate-180">
+                →
+              </span>
             </span>
             <span className="mt-1 block truncate font-medium">{next.title}</span>
           </Link>

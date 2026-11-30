@@ -11,8 +11,8 @@ import { MaterialUploader } from "@/components/admin/material-uploader";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
 import { getQuestionsWithKeys } from "@/lib/quiz";
 import { QuestionsPanel } from "@/components/admin/questions-panel";
-import { ActivityIcon } from "@/components/activity-icon";
-import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS } from "@/lib/activities";
+import { ActivityIcon, OutlineIcon } from "@/components/activity-icon";
+import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS, TOPICS, guessTopic } from "@/lib/activities";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
@@ -90,6 +90,26 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
                 ))}
               </select>
             </label>
+            <fieldset>
+              <legend className={label}>{ta.topic}</legend>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: "", name: ta.topicAuto, icon: <OutlineIcon kind={kind} topic={lesson.topic ? guessTopic(lesson.title) : page.shownTopic} /> },
+                  ...TOPICS.map((tp) => ({ value: tp, name: ta.topics[tp], icon: <OutlineIcon kind={kind} topic={tp} /> })),
+                  { value: "general", name: ta.topics.general, icon: <OutlineIcon kind={kind} topic={null} /> },
+                ].map((o) => (
+                  <label
+                    key={o.value || "auto"}
+                    className="topic-choice flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-white py-1.5 pe-3 ps-1.5 text-sm transition hover:border-navy-700 has-[:checked]:border-navy-800 has-[:checked]:bg-navy-50 has-[:checked]:font-semibold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-navy-100"
+                  >
+                    <input type="radio" name="topic" value={o.value} defaultChecked={(lesson.topic ?? "") === o.value} className="sr-only" />
+                    {o.icon}
+                    {o.name}
+                  </label>
+                ))}
+              </div>
+              <span className="mt-1 block text-xs text-muted">{ta.topicAutoHelp}</span>
+            </fieldset>
             <label className="block">
               <span className={label}>{ta.titleLabel}</span>
               <input name="title" required maxLength={160} defaultValue={lesson.title} className={inputClass} />
