@@ -90,21 +90,31 @@ export async function listSubjects() {
 /** One subject with its units and lessons in order, or null if not visible. */
 export async function getSubjectTree(subjectId: string) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("subjects")
-    .select(
-      "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, lesson_materials(id), questions(placement)))",
-    )
-    .eq("id", subjectId)
-    .maybeSingle();
+  // Newest query first; the older ones keep the site working on a database
+  // where the latest setup SQL files haven't been run yet.
+  const selects = [
+    "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, lesson_materials(id), questions(placement)))",
+    "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, video_duration_seconds, lesson_materials(id), questions(placement)))",
+    "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, lessons(id, title, summary, video_id, position, is_published, lesson_materials(id)))",
+  ];
+  let data: Record<string, unknown> | null = null;
+  for (const select of selects) {
+    const res = await supabase.from("subjects").select(select).eq("id", subjectId).maybeSingle();
+    if (!res.error) {
+      data = res.data as Record<string, unknown> | null;
+      break;
+    }
+    if (!isMissingSchema(res.error)) return null;
+  }
   if (!data) return null;
   type RawLesson = Omit<OutlineLesson, "fileCount" | "quizCount" | "shownTopic"> & { lesson_materials: { id: string }[] | null; questions: { placement: string }[] | null };
   const units: UnitWithLessons[] = ((data.units ?? []) as unknown as (Unit & { lessons: RawLesson[] })[])
     .map((u) => {
-      const sorted = [...(u.lessons ?? [])].sort((a, b) => a.position - b.position);
+      const sorted = [...(u.lessons ?? [])].map(withLessonDefaults).sort((a, b) => a.position - b.position);
       const topics = effectiveTopics(sorted);
       return {
         ...u,
+        is_free: u.is_free ?? false,
         lessons: sorted.map(({ lesson_materials, questions, ...l }) => ({
           ...l,
           shownTopic: topics.get(l.id) ?? null,
@@ -120,11 +130,21 @@ export async function getSubjectTree(subjectId: string) {
 /** A lesson with its unit, subject, materials, and neighbours for prev/next. */
 export async function getLessonPage(lessonId: string) {
   const supabase = await createClient();
-  const { data: lesson } = await supabase
-    .from("lessons")
-    .select("id, unit_id, title, summary, body, video_id, position, is_published, kind, topic, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))")
-    .eq("id", lessonId)
-    .maybeSingle();
+  const selects = [
+    "id, unit_id, title, summary, body, video_id, position, is_published, kind, topic, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))",
+    "id, unit_id, title, summary, body, video_id, position, is_published, kind, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))",
+    "id, unit_id, title, summary, body, video_id, position, is_published, units(id, title, subject_id, subjects(id, title, color))",
+  ];
+  let raw: Record<string, unknown> | null = null;
+  for (const select of selects) {
+    const res = await supabase.from("lessons").select(select).eq("id", lessonId).maybeSingle();
+    if (!res.error) {
+      raw = res.data as Record<string, unknown> | null;
+      break;
+    }
+    if (!isMissingSchema(res.error)) return null;
+  }
+  const lesson = raw ? withLessonDefaults(raw as { video_id?: string | null; units?: unknown }) : null;
   if (!lesson) return null;
 
   const unit = lesson.units as unknown as { id: string; title: string; subject_id: string; is_free: boolean; subjects: Pick<Subject, "id" | "title" | "color"> };
@@ -143,7 +163,7 @@ export async function getLessonPage(lessonId: string) {
 
   return {
     lesson: lesson as unknown as Lesson,
-    unit: { id: unit.id, title: unit.title, is_free: unit.is_free },
+    unit: { id: unit.id, title: unit.title, is_free: unit.is_free ?? false },
     subject: unit.subjects,
     materials: (materials ?? []) as Material[],
     shownTopic: index >= 0 ? ordered[index].shownTopic : null,
@@ -159,3 +179,39 @@ export function formatBytes(bytes: number) {
 }
 
 export { formatClock } from "./activities";
+
+/** A column or table the code expects is missing: a setup SQL file hasn't been run. */
+export function isMissingSchema(error: { code?: string } | null) {
+  return Boolean(error && ["42703", "42P01", "PGRST200", "PGRST204", "PGRST205"].includes(error.code ?? ""));
+}
+
+/** Fills the step 6/7 columns when they don't exist yet (older database). */
+function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown; topic?: unknown; media_url?: unknown; video_duration_seconds?: unknown }>(l: T) {
+  return {
+    ...l,
+    kind: (l.kind ?? (l.video_id ? "video" : "text")) as ActivityKind,
+    topic: (l.topic ?? null) as Topic | null,
+    media_url: (l.media_url ?? "") as string,
+    video_duration_seconds: (l.video_duration_seconds ?? null) as number | null,
+  };
+}
+
+/**
+ * Which setup SQL files still need running in Supabase (5, 6, 7), so the admin
+ * area can say so instead of failing. Empty when the database is up to date.
+ */
+export async function missingSetupFiles() {
+  const supabase = await createClient();
+  const checks: [string, PromiseLike<{ error: { code?: string } | null }>][] = [
+    ["5-quizzes-and-progress.sql", supabase.from("questions").select("id").limit(1)],
+    ["6-activities.sql", supabase.from("lessons").select("kind").limit(1)],
+    ["7-activity-topics.sql", supabase.from("lessons").select("topic").limit(1)],
+  ];
+  const results = await Promise.all(
+    checks.map(async ([file, query]) => {
+      const { error } = await query;
+      return isMissingSchema(error) ? file : null;
+    }),
+  );
+  return results.filter((f): f is string => Boolean(f));
+}

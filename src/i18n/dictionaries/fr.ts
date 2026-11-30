@@ -96,6 +96,8 @@ const fr = {
     role: { student: "Élève", admin: "Administrateur" },
   },
   admin: {
+    setupNeeded: "Mise à jour de la base de données nécessaire",
+    setupNeededLead: "Certaines fonctions (activités, quiz, icônes) ne marcheront pas tant que ces fichiers n’ont pas été exécutés dans Supabase (SQL Editor → coller → Run), dans cet ordre :",
     nav: { courses: "Cours", students: "Élèves" },
     status: "Statut",
     active: "Actif",

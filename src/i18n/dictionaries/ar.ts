@@ -96,6 +96,8 @@ const ar: Dictionary = {
     role: { student: "تلميذ", admin: "مسؤول" },
   },
   admin: {
+    setupNeeded: "يلزم تحديث قاعدة البيانات",
+    setupNeededLead: "بعض الميزات (الأنشطة، الاختبارات، الأيقونات) لن تعمل حتى يتم تشغيل هذه الملفات في Supabase ‏(SQL Editor ← لصق ← Run)، بهذا الترتيب:",
     nav: { courses: "الدروس", students: "التلاميذ" },
     status: "الحالة",
     active: "مفعّل",
