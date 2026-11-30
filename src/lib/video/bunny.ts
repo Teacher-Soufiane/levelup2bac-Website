@@ -209,6 +209,22 @@ export async function renameBunnyVideo(videoId: string, title: string) {
   return res.ok;
 }
 
+/** Replaces the video's poster picture (shown before it starts and in the library). */
+export async function setBunnyThumbnail(videoId: string, image: Blob) {
+  if (!isBunnyUploadConfigured) return false;
+  try {
+    const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos/${videoId}/thumbnail`, {
+      method: "POST",
+      headers: { ...apiHeaders(), "Content-Type": image.type || "image/jpeg" },
+      body: Buffer.from(await image.arrayBuffer()),
+      cache: "no-store",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function deleteBunnyVideo(videoId: string) {
   if (!isBunnyUploadConfigured) return false;
   const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos/${videoId}`, { method: "DELETE", headers: apiHeaders(), cache: "no-store" });

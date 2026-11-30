@@ -9,6 +9,7 @@ import { bunnyLibraryId, bunnyProblem, hasBunnyThumbnails, isBunnyTokenAuthOn, i
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { LibraryUpload } from "@/components/admin/library-upload";
+import { ThumbnailButton } from "@/components/admin/thumbnail-button";
 import { inputClass } from "@/components/admin/controls";
 import { deleteLibraryVideo, renameLibraryVideo } from "../actions";
 
@@ -180,6 +181,7 @@ export default async function VideoLibraryPage({ params, searchParams }: PagePro
                           <p className="text-muted">{t.unused}</p>
                         )}
                       </div>
+                      <ThumbnailButton locale={locale} videoId={v.id} labels={t} />
                       <form action={deleteLibraryVideo} className="mt-auto">
                         <input type="hidden" name="locale" value={locale} />
                         <input type="hidden" name="id" value={v.id} />

@@ -14,6 +14,7 @@ import {
   listBunnyVideos,
   renameBunnyVideo,
   parseVideoId,
+  setBunnyThumbnail,
   renewUploadTicket,
   type BunnyVideoStatus,
   type UploadTicket,
@@ -700,6 +701,18 @@ export async function renameLibraryVideo(_prev: AdminFormState, formData: FormDa
   if (!(await renameBunnyVideo(id, title))) return { error: t.error };
   refresh();
   return { saved: true };
+}
+
+const THUMB_TYPES = ["image/jpeg", "image/png", "image/webp"];
+/** Sets a library video's poster picture. The browser shrinks the picture first, so it stays small. */
+export async function setLibraryThumbnail(formData: FormData): Promise<{ ok: true } | { error: string }> {
+  const { t } = await adminContext(formData);
+  const id = parseVideoId(str(formData, "id"));
+  const image = formData.get("image");
+  if (!id || !(image instanceof Blob) || !THUMB_TYPES.includes(image.type) || image.size === 0 || image.size > 4 * 1024 * 1024) return { error: t.error };
+  if (!(await setBunnyThumbnail(id, image))) return { error: t.error };
+  refresh();
+  return { ok: true };
 }
 
 /** Deletes a video from Bunny; activities that used it lose their video. */
