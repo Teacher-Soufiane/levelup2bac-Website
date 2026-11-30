@@ -277,7 +277,7 @@ const ar: Dictionary = {
   activities: {
     topic: "المحور (الأيقونة واللون)",
     topicAuto: "تلقائي",
-    topicAutoHelp: "تلقائي: يُستنتج من العنوان («Grammar…»، «Listening…»). التمرين بدون محور يأخذ محور النشاط السابق.",
+    topicAutoHelp: "تلقائي: يُستنتج من العنوان («Grammar…»، «Listening…»). التمرين بدون محور يأخذ محور النشاط السابق، والفيديو بدون محور يأخذ أيقونة الفيديو.",
     topics: {
       vocabulary: "المفردات",
       functions: "الوظائف التواصلية",
@@ -288,6 +288,7 @@ const ar: Dictionary = {
       speaking: "التحدث",
       verbs: "الأفعال",
       test: "اختبار / تصحيح",
+      video: "فيديو",
       general: "بدون",
     },
     add: "إضافة نشاط",

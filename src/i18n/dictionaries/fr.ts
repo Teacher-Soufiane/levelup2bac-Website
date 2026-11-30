@@ -277,7 +277,7 @@ const fr = {
   activities: {
     topic: "Thème (icône et couleur)",
     topicAuto: "Automatique",
-    topicAutoHelp: "Automatique : deviné d’après le titre (« Grammar… », « Listening… »). Un exercice sans thème prend celui de l’activité précédente.",
+    topicAutoHelp: "Automatique : deviné d’après le titre (« Grammar… », « Listening… »). Un exercice sans thème prend celui de l’activité précédente, et une vidéo sans thème reçoit l’icône vidéo.",
     topics: {
       vocabulary: "Vocabulaire",
       functions: "Functions",
@@ -288,6 +288,7 @@ const fr = {
       speaking: "Speaking",
       verbs: "Verbes",
       test: "Test / correction",
+      video: "Vidéo",
       general: "Aucun",
     },
     add: "Ajouter une activité",
