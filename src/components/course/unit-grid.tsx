@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Dictionary } from "@/i18n/dictionaries/fr";
 import type { UnitWithLessons } from "@/lib/courses";
-import { ACTIVITY_ICON, TOPIC_ICON, TOPIC_STYLE } from "@/lib/activities";
+import { ACTIVITY_ICON, TOPIC_ICON, TOPIC_STYLE, formatClock } from "@/lib/activities";
 import { courseImageUrl } from "@/lib/course-page";
 import { Glyph } from "@/components/activity-icon";
 
@@ -61,6 +61,11 @@ export function UnitGrid({
                   <span className="absolute start-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-navy-900 shadow-sm" title={dict.activities.kinds[lesson.kind].name}>
                     <Glyph d={ACTIVITY_ICON[lesson.kind]} className="h-4 w-4" />
                   </span>
+                  {lesson.video_duration_seconds ? (
+                    <span className="absolute end-2.5 top-2.5 rounded-full bg-navy-950/75 px-2 py-0.5 text-xs font-semibold text-white" dir="ltr">
+                      {formatClock(lesson.video_duration_seconds)}
+                    </span>
+                  ) : null}
                   <span className="absolute inset-x-0 bottom-0 flex items-end gap-2 bg-gradient-to-t from-navy-950/90 via-navy-950/60 to-transparent px-3 pb-2.5 pt-10 text-white">
                     {status === "completed" ? (
                       <span className="mb-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-500" data-done="true" title={dict.progress.completed}>
