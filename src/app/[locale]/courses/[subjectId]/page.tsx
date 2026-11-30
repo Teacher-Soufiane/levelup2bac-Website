@@ -8,6 +8,9 @@ import { canOpenCourse, courseLocks, getSubjectTree, subjectStyles } from "@/lib
 import { accessOf } from "@/lib/course-settings";
 import { getMyCourseStatus, getPricingOptions } from "@/lib/enrollment";
 import { EnrollBox } from "@/components/course/enroll-box";
+import { CertificateBox } from "@/components/course/certificate-box";
+import { UnitBadges, unitBadges } from "@/components/course/unit-badges";
+import { getCertificateSettings, getCourseCompletion, getMyCertificateCode } from "@/lib/certificates";
 import { LockGlyph } from "@/components/activity-icon";
 import { getMyLessonStatuses } from "@/lib/quiz";
 import { OutlineIcon } from "@/components/activity-icon";
@@ -50,6 +53,22 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
   );
   const enrollBox =
     paywall && enrollment ? <EnrollBox locale={locale} subjectId={subject.id} options={options} status={enrollment} dict={dict} /> : null;
+
+  // Unit badges and the end-of-course certificate.
+  const showProgress = canOpen && !paywall;
+  const badges = showProgress ? unitBadges(subject.units, statuses) : [];
+  const certSettings = showProgress ? await getCertificateSettings(subject.id) : null;
+  const [completion, certCode] = certSettings?.enabled
+    ? await Promise.all([getCourseCompletion(subject.id), getMyCertificateCode(subject.id, profile.id)])
+    : [null, null];
+  const rewards = (
+    <>
+      {certSettings?.enabled && completion && completion.total > 0 && (
+        <CertificateBox locale={locale} subjectId={subject.id} code={certCode} done={completion.done} total={completion.total} t={dict.certificates} />
+      )}
+      <UnitBadges badges={badges} t={dict.badges} />
+    </>
+  );
 
   const sections = parseSections(subject.page_sections, subject.id) ?? defaultSections();
   const hasHero = sections.some((sec) => sec.type === "hero");
@@ -237,6 +256,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
           <div key={sec.id}>
             {enrollBox}
             <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+            {rewards}
             {subject.units.length === 0 ? (
               <p className="text-center text-muted">{t.empty}</p>
             ) : (

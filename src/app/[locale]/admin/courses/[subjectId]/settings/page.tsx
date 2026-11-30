@@ -13,7 +13,9 @@ import { dangerBtn, primaryBtn } from "@/components/admin/controls";
 import { EnrolledStudents, PricingEditor, type EnrolledStudent } from "@/components/admin/pricing-editor";
 import { getPricingOptions } from "@/lib/enrollment";
 import { createClient } from "@/lib/supabase/server";
-import { deleteSubject, updateCourseSettings } from "../../../actions";
+import { deleteSubject, revokeCertificate, updateCertificateSettings, updateCourseSettings } from "../../../actions";
+import { getCertificateSettings, listCertificates } from "@/lib/certificates";
+import { inputClass } from "@/components/admin/controls";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]/settings">): Promise<Metadata> {
   const { locale } = await params;
@@ -75,6 +77,9 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
   }));
   const dict = getDictionary(locale);
   const t = dict.courseSettings;
+  const tc = dict.certificates;
+  const [cert, issued] = await Promise.all([getCertificateSettings(subjectId), listCertificates(subjectId)]);
+  const issuedDate = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-GB", { dateStyle: "medium" });
   const access = accessOf(subject);
   const player = parsePlayer(subject.player);
   const navigation = subject.navigation ?? "free";
@@ -87,6 +92,7 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
     ["navigation", t.sections.navigation],
     ["pricing", dict.pricing.section],
     ["students", dict.enrolled.section],
+    ["certificate", tc.section],
     ["danger", t.sections.danger],
   ] as const;
 
@@ -227,6 +233,70 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
             </div>
             <div className={sectionBody}>
               <EnrolledStudents locale={locale} subjectId={subject.id} students={enrolled} dict={dict} />
+            </div>
+          </section>
+
+          <section id="certificate" className={section}>
+            <div className={sectionHead}>
+              <h2 className="text-lg font-semibold text-navy-900">{tc.section}</h2>
+              <p className="text-sm text-muted">{tc.lead}</p>
+            </div>
+            <div className={`${sectionBody} grid gap-5`}>
+              {!cert ? (
+                <p className="rounded-xl bg-gold-100 px-4 py-3 text-sm text-navy-900">{tc.setupNeeded}</p>
+              ) : (
+                <ActionForm action={updateCertificateSettings} savedLabel={tc.saved} className="certificate-settings grid gap-4">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={subject.id} />
+                  <Check name="certificate_enabled" checked={cert.enabled} title={tc.enable} hint={tc.enableHint} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-semibold text-navy-900">{tc.titleLabel}</span>
+                      <input name="certificate_title" maxLength={120} defaultValue={cert.title} placeholder={tc.defaultTitle} dir="auto" className={inputClass} />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-semibold text-navy-900">{tc.signerLabel}</span>
+                      <input name="certificate_signer" maxLength={120} defaultValue={cert.signer} placeholder={tc.signerPlaceholder} dir="auto" className={inputClass} />
+                    </label>
+                  </div>
+                  <div>
+                    <button className={`${primaryBtn} save-certificate`}>{tc.save}</button>
+                  </div>
+                </ActionForm>
+              )}
+              {cert && (
+                <div>
+                  <h3 className="text-sm font-semibold text-navy-900">{tc.issued}</h3>
+                  {issued.length === 0 ? (
+                    <p className="mt-1 text-sm text-muted">{tc.none}</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-line rounded-2xl border border-line">
+                      {issued.map((c) => (
+                        <li key={c.code} className="issued-certificate flex flex-wrap items-center gap-3 px-4 py-3">
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium text-navy-900" dir="auto">
+                              {c.full_name}
+                            </span>
+                            <span className="block text-xs text-muted">
+                              <bdi className="font-mono">{c.code}</bdi> · {issuedDate.format(new Date(c.issued_at))}
+                            </span>
+                          </span>
+                          <Link href={`/${locale}/certificates/${c.code}`} className="text-sm font-medium text-navy-800 hover:underline">
+                            {tc.open}
+                          </Link>
+                          <form action={revokeCertificate}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="code" value={c.code} />
+                            <ConfirmButton message={tc.confirmRevoke} className="revoke-certificate text-sm font-medium text-crimson-700 hover:underline">
+                              {tc.revoke}
+                            </ConfirmButton>
+                          </form>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           </section>
 

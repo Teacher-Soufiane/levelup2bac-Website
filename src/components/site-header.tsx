@@ -11,7 +11,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
   const profile = await getCurrentProfile();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link href={`/${locale}`} className="flex items-center gap-2.5" aria-label={t.home}>
           <Image src="/brand/logo.png" alt="" width={40} height={40} priority className="h-10 w-10" />
