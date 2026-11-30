@@ -29,6 +29,7 @@ import {
   type ActivityKind,
 } from "@/lib/activities";
 import { IMAGE_BUCKET, isCourseImagePath, parseSections, type PageSection } from "@/lib/course-page";
+import { COUPON_RE, CURRENCIES, PAYMENT_METHODS, normalizeCoupon, parsePrice } from "@/lib/pricing";
 import { BACK_TARGETS, NAV_BAR_POSITIONS, isAccess, isNavigation, parsePlayer } from "@/lib/course-settings";
 
 /**
@@ -714,4 +715,144 @@ export async function deleteLibraryVideo(formData: FormData) {
 export async function libraryVideos(input: { locale: string; search: string; page?: number }) {
   await adminOnly(input.locale);
   return listBunnyVideos({ search: input.search.trim(), page: input.page ?? 1, perPage: 30 });
+}
+
+// ---------------------------------------------------------------------------
+// Pricing, enrollments, coupons and payments
+// ---------------------------------------------------------------------------
+
+function pricingFields(formData: FormData, t: { required: string }, tp: { badPrice: string }) {
+  const title = str(formData, "title", 120);
+  if (!title) return { error: t.required };
+  const price = parsePrice(str(formData, "price"));
+  const oldRaw = str(formData, "compare_at");
+  const old = oldRaw ? parsePrice(oldRaw) : null;
+  if (price === null || (oldRaw && old === null)) return { error: tp.badPrice };
+  const currency = CURRENCIES.find((c) => c === str(formData, "currency")) ?? "MAD";
+  const days = parseInt(str(formData, "access_days"), 10);
+  return {
+    values: {
+      title,
+      description: str(formData, "description", 500),
+      price_cents: price,
+      compare_at_cents: old && old > price ? old : null,
+      currency,
+      access_days: Number.isFinite(days) && days > 0 ? Math.min(days, 3650) : null,
+    },
+  };
+}
+
+export async function addPricingOption(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, t } = await adminContext(formData);
+  const subjectId = str(formData, "subject_id");
+  const f = pricingFields(formData, t, getDictionary(locale).pricing);
+  if ("error" in f) return { error: f.error };
+  const { count } = await supabase.from("pricing_options").select("id", { count: "exact", head: true }).eq("subject_id", subjectId);
+  const { error } = await supabase.from("pricing_options").insert({ ...f.values, subject_id: subjectId, position: count ?? 0 });
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function updatePricingOption(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, t } = await adminContext(formData);
+  const f = pricingFields(formData, t, getDictionary(locale).pricing);
+  if ("error" in f) return { error: f.error };
+  const { error } = await supabase.from("pricing_options").update(f.values).eq("id", str(formData, "id"));
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function setPricingActive(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("pricing_options").update({ is_active: str(formData, "value") === "true" }).eq("id", str(formData, "id"));
+  refresh();
+}
+
+export async function deletePricingOption(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("pricing_options").delete().eq("id", str(formData, "id"));
+  refresh();
+}
+
+/** Enrolls a student by email (paid in person, a gift…). */
+export async function enrollByEmail(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, t } = await adminContext(formData);
+  const email = str(formData, "email", 320).toLowerCase();
+  const { data: student } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (!student) return { error: getDictionary(locale).enrolled.notFound };
+  const { error } = await supabase
+    .from("enrollments")
+    .upsert({ user_id: student.id, subject_id: str(formData, "subject_id"), source: "manual", expires_at: null }, { onConflict: "user_id,subject_id" });
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function unenroll(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("enrollments").delete().eq("user_id", str(formData, "user_id")).eq("subject_id", str(formData, "subject_id"));
+  refresh();
+}
+
+export async function addCoupon(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, t } = await adminContext(formData);
+  const tp = getDictionary(locale).payments;
+  const code = normalizeCoupon(str(formData, "code", 40));
+  if (!COUPON_RE.test(code)) return { error: tp.badCode };
+  const percent = parseInt(str(formData, "percent_off"), 10);
+  if (!(percent >= 1 && percent <= 100)) return { error: t.error };
+  const maxUses = parseInt(str(formData, "max_uses"), 10);
+  const expires = str(formData, "expires_at");
+  const { error } = await supabase.from("coupons").insert({
+    code,
+    percent_off: percent,
+    subject_id: str(formData, "subject_id") || null,
+    max_uses: maxUses > 0 ? maxUses : null,
+    expires_at: /^\d{4}-\d{2}-\d{2}$/.test(expires) ? `${expires}T23:59:59Z` : null,
+  });
+  if (error) return { error: error.code === "23505" ? tp.taken : t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function setCouponActive(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("coupons").update({ is_active: str(formData, "value") === "true" }).eq("id", str(formData, "id"));
+  refresh();
+}
+
+export async function deleteCoupon(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("coupons").delete().eq("id", str(formData, "id"));
+  refresh();
+}
+
+export async function savePaymentSettings(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const { error } = await supabase
+    .from("payment_settings")
+    .update({
+      bank_details: str(formData, "bank", 2000),
+      cashplus_details: str(formData, "cashplus", 2000),
+      cod_details: str(formData, "cod", 2000),
+      methods: PAYMENT_METHODS.filter((m) => formData.get(`method_${m}`) === "on"),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+/** Approve (enrolls the student) or reject a transfer. */
+export async function decidePayment(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.rpc("decide_payment", {
+    payment_id: str(formData, "id"),
+    approve: str(formData, "decision") === "approve",
+    note: str(formData, "note", 500),
+  });
+  refresh();
 }
