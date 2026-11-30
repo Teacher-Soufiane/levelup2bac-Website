@@ -1,11 +1,11 @@
 import Image from "next/image";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { verifyCertificate } from "@/lib/certificates";
 import { PrintButton } from "@/components/course/print-button";
+import { siteOrigin } from "@/lib/site-url";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/certificates/[code]">): Promise<Metadata> {
   const { locale, code } = await params;
@@ -13,13 +13,6 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/certific
   const cert = await verifyCertificate(code);
   const t = getDictionary(locale).certificates;
   return { title: cert ? `${cert.certificate_title || t.defaultTitle} · ${cert.full_name}` : t.notFound, robots: { index: false } };
-}
-
-async function origin() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
 }
 
 /** A certificate of completion. Public: the link itself is the proof that it is genuine. */
@@ -37,7 +30,7 @@ export default async function CertificatePage({ params }: PageProps<"/[locale]/c
     );
   }
   const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-GB", { dateStyle: "long" }).format(new Date(cert.issued_at));
-  const link = `${await origin()}/${locale}/certificates/${cert.code}`;
+  const link = `${await siteOrigin()}/${locale}/certificates/${cert.code}`;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 print:max-w-none print:p-0">
