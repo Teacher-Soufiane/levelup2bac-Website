@@ -6,6 +6,8 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { canOpenCourse, courseLocks, getSubjectTree, subjectStyles } from "@/lib/courses";
 import { accessOf } from "@/lib/course-settings";
+import { getMyCourseStatus, getPricingOptions } from "@/lib/enrollment";
+import { EnrollBox } from "@/components/course/enroll-box";
 import { LockGlyph } from "@/components/activity-icon";
 import { getMyLessonStatuses } from "@/lib/quiz";
 import { OutlineIcon } from "@/components/activity-icon";
@@ -20,8 +22,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/courses/
   return { title: subject?.title };
 }
 
-export default async function SubjectPage({ params }: PageProps<"/[locale]/courses/[subjectId]">) {
+export default async function SubjectPage({ params, searchParams }: PageProps<"/[locale]/courses/[subjectId]">) {
   const { locale, subjectId } = await params;
+  const justSent = (await searchParams).enroll === "sent";
   if (!isLocale(locale)) notFound();
   const profile = await requireProfile(locale);
   const [subject, statuses] = await Promise.all([getSubjectTree(subjectId), getMyLessonStatuses(profile.id)]);
@@ -34,6 +37,19 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
   const access = accessOf(subject);
   const canOpen = profile.role === "admin" || (await canOpenCourse(subject));
   const locks = courseLocks(subject, statuses, profile.role === "admin");
+  // Paid course: pricing options and the student's enrollment.
+  const options = await getPricingOptions(subject.id);
+  const isAdmin = profile.role === "admin";
+  const enrollment = options.length && !isAdmin ? await getMyCourseStatus(subject.id, profile.id) : null;
+  const paywall = Boolean(enrollment && !enrollment.enrolled && (access === "public" || access === "private"));
+  const lockedUnitNote = (
+    <p className="unit-locked mt-3 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-sm font-medium text-muted">
+      <LockGlyph className="h-4 w-4" />
+      {dict.enroll.locked}
+    </p>
+  );
+  const enrollBox =
+    paywall && enrollment ? <EnrollBox locale={locale} subjectId={subject.id} options={options} status={enrollment} dict={dict} /> : null;
 
   const sections = parseSections(subject.page_sections, subject.id) ?? defaultSections();
   const hasHero = sections.some((sec) => sec.type === "hero");
@@ -79,7 +95,11 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
               )}
             </h2>
             {unit.lessons.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">{t.empty}</p>
+              paywall && !unit.is_free ? (
+                lockedUnitNote
+              ) : (
+                <p className="mt-3 text-sm text-muted">{t.empty}</p>
+              )
             ) : (
               <ol className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-card">
                 {unit.lessons.map((lesson) => {
@@ -155,6 +175,13 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
           <h1 className="sr-only">{subject.title}</h1>
         </div>
       )}
+      {justSent && enrollment?.lastPayment?.status === "pending" && (
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+          <p role="status" className="enroll-sent rounded-2xl bg-teal-50 px-5 py-4 font-medium text-teal-800">
+            {enrollment.lastPayment.method === "cod" ? dict.enroll.codDone : dict.enroll.pending}
+          </p>
+        </div>
+      )}
       {sections.map((sec) => {
         if (sec.type === "hero") return <div key={sec.id}>{heroBlock}</div>;
         if (sec.type === "banner") {
@@ -185,7 +212,7 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
             </div>
           );
         }
-        if (!canOpen)
+        if (!canOpen && !paywall)
           return (
             <div key={sec.id} className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
               <div className="course-closed flex items-start gap-3 rounded-2xl border border-gold-400 bg-gold-100 px-5 py-4 text-navy-900" data-access={access}>
@@ -207,7 +234,9 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
             </div>
           );
         return (
-          <div key={sec.id} className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+          <div key={sec.id}>
+            {enrollBox}
+            <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
             {subject.units.length === 0 ? (
               <p className="text-center text-muted">{t.empty}</p>
             ) : (
@@ -219,12 +248,13 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
                 grid={
                   <div className="grid gap-12">
                     {subject.units.map((unit, ui) => (
-                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} locks={locks} dict={dict} />
+                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} locks={locks} lockedNote={paywall && !unit.is_free ? lockedUnitNote : null} dict={dict} />
                     ))}
                   </div>
                 }
               />
             )}
+            </div>
           </div>
         );
       })}

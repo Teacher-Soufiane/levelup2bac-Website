@@ -227,6 +227,7 @@ export async function missingSetupFiles() {
     ["7-activity-topics.sql", supabase.from("lessons").select("topic").limit(1)],
     ["8-course-page-layout.sql", supabase.from("subjects").select("page_sections").limit(1)],
     ["10-course-settings.sql", supabase.from("subjects").select("access").limit(1)],
+    ["11-enrollment-and-payments.sql", supabase.from("pricing_options").select("id").limit(1)],
   ];
   const results = await Promise.all(
     checks.map(async ([file, query]) => {
@@ -244,7 +245,6 @@ export async function missingSetupFiles() {
  */
 export async function canOpenCourse(subject: Pick<Subject, "id" | "is_published" | "access">) {
   const access = accessOf(subject);
-  if (access === "public" || access === "private") return true;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("can_open_course", { target_subject: subject.id });
   return error ? access !== "coming_soon" : data === true;

@@ -10,6 +10,9 @@ import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { CopyLink, CourseCardFields } from "@/components/admin/course-settings-fields";
 import { dangerBtn, primaryBtn } from "@/components/admin/controls";
+import { EnrolledStudents, PricingEditor, type EnrolledStudent } from "@/components/admin/pricing-editor";
+import { getPricingOptions } from "@/lib/enrollment";
+import { createClient } from "@/lib/supabase/server";
 import { deleteSubject, updateCourseSettings } from "../../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]/settings">): Promise<Metadata> {
@@ -58,6 +61,18 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
   if (!isLocale(locale)) notFound();
   const subject = await getSubjectTree(subjectId);
   if (!subject) notFound();
+  const supabase = await createClient();
+  const [options, { data: enrolledRows }] = await Promise.all([
+    getPricingOptions(subjectId, { activeOnly: false }),
+    supabase.from("enrollments").select("user_id, source, expires_at, profiles(full_name, email)").eq("subject_id", subjectId).order("created_at", { ascending: false }),
+  ]);
+  const enrolled: EnrolledStudent[] = ((enrolledRows ?? []) as unknown as { user_id: string; source: string; expires_at: string | null; profiles: { full_name: string; email: string } | null }[]).map((e) => ({
+    user_id: e.user_id,
+    source: e.source,
+    expires_at: e.expires_at,
+    full_name: e.profiles?.full_name ?? "",
+    email: e.profiles?.email ?? "",
+  }));
   const dict = getDictionary(locale);
   const t = dict.courseSettings;
   const access = accessOf(subject);
@@ -70,6 +85,8 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
     ["access", t.sections.access],
     ["player", t.sections.player],
     ["navigation", t.sections.navigation],
+    ["pricing", dict.pricing.section],
+    ["students", dict.enrolled.section],
     ["danger", t.sections.danger],
   ] as const;
 
@@ -192,6 +209,26 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
               <button className={`${primaryBtn} save-settings`}>{t.save}</button>
             </div>
           </ActionForm>
+
+          <section id="pricing" className={section}>
+            <div className={sectionHead}>
+              <h2 className="text-lg font-semibold text-navy-900">{dict.pricing.section}</h2>
+              <p className="text-sm text-muted">{dict.pricing.lead}</p>
+            </div>
+            <div className={sectionBody}>
+              <PricingEditor locale={locale} subjectId={subject.id} options={options} dict={dict} />
+            </div>
+          </section>
+
+          <section id="students" className={section}>
+            <div className={sectionHead}>
+              <h2 className="text-lg font-semibold text-navy-900">{dict.enrolled.section}</h2>
+              <p className="text-sm text-muted">{dict.enrolled.lead}</p>
+            </div>
+            <div className={sectionBody}>
+              <EnrolledStudents locale={locale} subjectId={subject.id} students={enrolled} dict={dict} />
+            </div>
+          </section>
 
           <section id="danger" className={`${section} border-crimson-600/30`}>
             <div className={sectionHead}>

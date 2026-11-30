@@ -17,6 +17,7 @@ export function UnitGrid({
   locale,
   statuses,
   locks,
+  lockedNote,
   dict,
 }: {
   unit: UnitWithLessons;
@@ -25,6 +26,8 @@ export function UnitGrid({
   statuses: Map<string, string>;
   /** Activities the student can't open yet (course navigation rule). */
   locks?: Map<string, unknown>;
+  /** Shown instead of "no activities" for a paid unit the student hasn't unlocked. */
+  lockedNote?: React.ReactNode;
   dict: Dictionary;
 }) {
   return (
@@ -39,7 +42,7 @@ export function UnitGrid({
         )}
       </div>
       {unit.lessons.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{dict.courses.empty}</p>
+        (lockedNote ?? <p className="mt-3 text-sm text-muted">{dict.courses.empty}</p>)
       ) : (
         <ul className="mt-5 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {unit.lessons.map((lesson) => {
