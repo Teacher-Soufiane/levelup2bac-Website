@@ -5,6 +5,7 @@ import { dir, isLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { publicSiteUrl } from "@/lib/site-url";
 import "../globals.css";
 
 const readex = Readex_Pro({
@@ -31,8 +32,17 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return {
     title: { default: t.title, template: `%s · ${t.title}` },
     description: t.description,
-    metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+    metadataBase: new URL(publicSiteUrl()),
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
+    openGraph: {
+      type: "website",
+      siteName: "Level UP 2BAC",
+      title: t.title,
+      description: t.description,
+      locale: locale === "ar" ? "ar_MA" : locale === "fr" ? "fr_MA" : "en_US",
+      images: [{ url: "/brand/logo.png", width: 500, height: 500, alt: "Level UP 2BAC" }],
+    },
+    twitter: { card: "summary", title: t.title, description: t.description, images: ["/brand/logo.png"] },
   };
 }
 
@@ -47,8 +57,16 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   return (
     <html lang={locale} dir={dir(locale)} className={`${readex.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <a
+          href="#main"
+          className="sr-only rounded-full bg-navy-800 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50"
+        >
+          {getDictionary(locale).nav.skip}
+        </a>
         <SiteHeader locale={locale} />
-        <main className="flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+          {children}
+        </main>
         <SiteFooter locale={locale} />
       </body>
     </html>

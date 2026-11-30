@@ -39,7 +39,9 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">
-            {t.hello}, {firstName}
+            {t.hello}
+            {locale === "ar" ? "، " : ", "}
+            {firstName}
           </h1>
           <p className="mt-1 text-muted">{t.lead}</p>
         </div>
@@ -113,7 +115,7 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
                   <span className="text-sm text-muted">{dict.progress.overall}</span>
                   <span className="font-display text-3xl font-semibold text-navy-900">{overall}%</span>
                 </div>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={dict.progress.overall} aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}>
                   <div className="h-full rounded-full bg-crimson-600" style={{ width: `${overall}%` }} />
                 </div>
                 <p className="mt-2 text-sm text-muted">

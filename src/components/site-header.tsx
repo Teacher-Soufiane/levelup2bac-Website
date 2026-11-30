@@ -27,9 +27,13 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               {profile.role === "admin" && (
                 <Link
                   href={`/${locale}/admin`}
-                  className="hidden rounded-full px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50 sm:inline-block"
+                  aria-label={t.admin}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-medium text-navy-800 hover:bg-navy-50 sm:h-auto sm:w-auto sm:px-3 sm:py-2"
                 >
-                  {t.admin}
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+                  </svg>
+                  <span className="hidden sm:inline">{t.admin}</span>
                 </Link>
               )}
               <Link
@@ -40,8 +44,14 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               </Link>
               <form action={signOut}>
                 <input type="hidden" name="locale" value={locale} />
-                <button className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-crimson-600 sm:inline-block">
-                  {t.logout}
+                <button
+                  aria-label={t.logout}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-sm text-muted hover:text-crimson-600 sm:h-auto sm:w-auto sm:px-3 sm:py-2"
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 sm:hidden rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M16 17l5-5-5-5M21 12H9" />
+                  </svg>
+                  <span className="hidden sm:inline">{t.logout}</span>
                 </button>
               </form>
             </>

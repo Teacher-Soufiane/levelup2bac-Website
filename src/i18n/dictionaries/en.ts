@@ -6,6 +6,7 @@ const en: Dictionary = {
     description: "Courses, interactive videos and progress tracking to succeed in the second year of the baccalaureate.",
   },
   nav: {
+    skip: "Skip to content",
     home: "Home",
     login: "Sign in",
     signup: "Create account",
@@ -144,6 +145,7 @@ const en: Dictionary = {
     videoUnavailable: "This lesson’s video is not available yet.",
     protectedNote: "This video is for enrolled students only. Please don’t share or record it.",
     content: "Lesson content",
+    lessonEmpty: "This lesson has no content yet. Check back soon.",
     materials: "Downloadable materials",
     download: "Download",
     prev: "Previous lesson",

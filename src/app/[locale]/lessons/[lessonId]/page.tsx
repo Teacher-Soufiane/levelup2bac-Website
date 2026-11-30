@@ -154,11 +154,17 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
                 {dict.activities.kinds[lesson.kind].name}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-3">
-                <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
+                <h1 className="bidi-plain font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{lesson.title}</h1>
               </div>
             </div>
           </div>
-          {lesson.summary && <p className="mt-2 text-lg text-muted">{lesson.summary}</p>}
+          {lesson.summary && <p className="bidi-plain mt-2 text-lg text-muted">{lesson.summary}</p>}
+
+          {!lesson.video_id && !lesson.media_url && !lesson.body && materials.length === 0 && questions.length === 0 && (
+            <p className="lesson-empty mt-8 rounded-[var(--radius-card)] border border-dashed border-line bg-white px-6 py-10 text-center text-muted">
+              {t.lessonEmpty}
+            </p>
+          )}
 
           {lesson.video_id && (
             <section className="mt-6">
@@ -207,8 +213,13 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
             {lesson.body && (
               <article className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
                 <h2 className="mb-3 text-lg font-semibold text-navy-900">{t.content}</h2>
-                <div className="whitespace-pre-line leading-relaxed text-ink" dir="auto">
-                  {lesson.body}
+                {/* Each paragraph picks its own direction, so Arabic and French paragraphs can sit in one lesson. */}
+                <div className="lesson-body space-y-4 whitespace-pre-line leading-relaxed text-ink">
+                  {lesson.body.split(/\n\s*\n/).map((para, i) => (
+                    <p key={i} dir="auto" className="text-start">
+                      {para}
+                    </p>
+                  ))}
                 </div>
               </article>
             )}

@@ -103,7 +103,7 @@ export function CopyLink({ url, labels }: { url: string; labels: { copy: string;
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <input readOnly value={url} dir="ltr" onFocus={(e) => e.currentTarget.select()} className={`${inputClass} course-url min-w-0 flex-1 bg-paper text-sm`} />
+      <input readOnly value={url} aria-label={labels.copy} dir="ltr" onFocus={(e) => e.currentTarget.select()} className={`${inputClass} course-url min-w-0 flex-1 bg-paper text-sm`} />
       <button
         type="button"
         onClick={async () => {

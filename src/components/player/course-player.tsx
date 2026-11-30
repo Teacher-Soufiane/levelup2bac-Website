@@ -69,7 +69,7 @@ export function CoursePlayer({
       <span aria-hidden className="rtl:rotate-180">‹</span> <span className="max-sm:sr-only">{labels.previous}</span>
     </Link>
   ) : (
-    <span className={`${navBtn} text-muted/50`}>
+    <span className={`${navBtn} text-muted`} aria-disabled="true">
       <span aria-hidden className="rtl:rotate-180">‹</span> <span className="max-sm:sr-only">{labels.previous}</span>
     </span>
   );
@@ -78,7 +78,7 @@ export function CoursePlayer({
       <span className="max-sm:sr-only">{labels.next}</span> <span aria-hidden className="rtl:rotate-180">›</span>
     </Link>
   ) : (
-    <span className={`${navBtn} text-muted/50`}>
+    <span className={`${navBtn} text-muted`} aria-disabled="true">
       <span className="max-sm:sr-only">{labels.next}</span> <span aria-hidden className="rtl:rotate-180">›</span>
     </span>
   );
