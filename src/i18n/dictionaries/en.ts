@@ -281,6 +281,16 @@ const en: Dictionary = {
   activities: {
     topic: "Topic (icon and colour)",
     topicAuto: "Automatic",
+    videoSource: {
+      label: "Video",
+      bunny: "Bunny (protected)",
+      wistiaHelp: "Paste the Wistia video ID (like o1iuoi0nle), its link or its embed code.",
+      vimeoHelp: "Paste the Vimeo link (for unlisted videos, the full link with the code after the number) or the embed code.",
+      wistiaInvalid: "Wistia video not recognised. Paste its 10-character ID or its link.",
+      vimeoInvalid: "Vimeo video not recognised. Paste its link or its number.",
+      externalNote:
+        "The video plays from your library with the student's email over it. Questions during the video and automatic completion need a Bunny video, so students click “Mark as complete”. In Wistia/Vimeo, allow your site's domain if the video is restricted.",
+    },
     topicAutoHelp: "Automatic: guessed from the title (“Grammar…”, “Listening…”). A practice with no topic takes the one of the activity before it, and a video with no topic gets the video icon.",
     topics: {
       vocabulary: "Vocabulary",

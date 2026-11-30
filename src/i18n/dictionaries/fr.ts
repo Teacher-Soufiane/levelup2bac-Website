@@ -280,6 +280,16 @@ const fr = {
   activities: {
     topic: "Thème (icône et couleur)",
     topicAuto: "Automatique",
+    videoSource: {
+      label: "Vidéo",
+      bunny: "Bunny (protégée)",
+      wistiaHelp: "Collez l’ID de la vidéo Wistia (comme o1iuoi0nle), son lien ou son code d’intégration.",
+      vimeoHelp: "Collez le lien Vimeo (pour une vidéo non répertoriée, le lien complet avec le code après le numéro) ou le code d’intégration.",
+      wistiaInvalid: "Vidéo Wistia non reconnue. Collez son ID de 10 caractères ou son lien.",
+      vimeoInvalid: "Vidéo Vimeo non reconnue. Collez son lien ou son numéro.",
+      externalNote:
+        "La vidéo est lue depuis votre bibliothèque, avec l’e-mail de l’élève par-dessus. Les questions pendant la vidéo et la validation automatique demandent une vidéo Bunny : les élèves cliquent sur « Marquer comme terminé ». Dans Wistia/Vimeo, autorisez le domaine du site si la vidéo est restreinte.",
+    },
     topicAutoHelp: "Automatique : deviné d’après le titre (« Grammar… », « Listening… »). Un exercice sans thème prend celui de l’activité précédente, et une vidéo sans thème reçoit l’icône vidéo.",
     topics: {
       vocabulary: "Vocabulaire",

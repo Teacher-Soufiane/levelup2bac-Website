@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { ExternalVideo } from "@/components/lesson/external-video";
+import { externalVideoSrc, readExternalVideo } from "@/lib/activities";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -35,6 +37,8 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   const dict = getDictionary(locale);
   const t = dict.courses;
   const playerUrl = lesson.video_id ? signedPlayerUrl(lesson.video_id) : null;
+  // A Wistia/Vimeo video from the teacher's existing library (no Bunny video).
+  const externalVideo = lesson.kind === "video" && !lesson.video_id ? readExternalVideo(lesson.media_url) : null;
 
   await startLesson(lesson.id);
   const questions = await getLessonQuestions(lesson.id);
@@ -138,6 +142,12 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
                   {t.videoUnavailable}
                 </div>
               )}
+            </section>
+          )}
+
+          {externalVideo && (
+            <section className="mt-6">
+              <ExternalVideo src={externalVideoSrc(externalVideo)} host={externalVideo.host} title={lesson.title} watermark={profile.email} />
             </section>
           )}
 
