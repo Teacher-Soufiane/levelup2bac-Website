@@ -37,6 +37,9 @@ const fr = {
     teacherBody: "Teacher Soufiane accompagne les élèves de 2BAC avec des cours structurés et des méthodes concrètes pour l’examen.",
   },
   auth: {
+    continueGoogle: "Continuer avec Google",
+    or: "ou",
+    googleError: "La connexion avec Google n'a pas fonctionné. Réessayez ou utilisez votre e-mail.",
     loginTitle: "Bon retour !",
     loginLead: "Connecte-toi pour retrouver tes cours.",
     signupTitle: "Crée ton compte",

@@ -6,6 +6,8 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentProfile } from "@/lib/auth";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
+import { GoogleButton } from "@/components/google-button";
+import { isGoogleEnabled } from "@/lib/auth-providers";
 import { resendConfirmation, signIn } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/login">): Promise<Metadata> {
@@ -22,12 +24,13 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
 
   return (
     <AuthCard title={t.loginTitle} lead={t.loginLead}>
+      {(await isGoogleEnabled()) && <GoogleButton locale={locale} label={t.continueGoogle} or={t.or} />}
       <AuthForm
         action={signIn}
         locale={locale}
         submitLabel={t.submitLogin}
         pendingLabel={t.pending}
-        initialError={error === "link" ? t.errors.generic : error === "profile" ? t.errors.profile : error === "session" ? t.errors.session : undefined}
+        initialError={error === "link" ? t.errors.generic : error === "google" ? t.googleError : error === "profile" ? t.errors.profile : error === "session" ? t.errors.session : undefined}
         resend={{ action: resendConfirmation, label: t.resend }}
         fields={[
           { name: "email", label: t.email, type: "email", autoComplete: "email" },
