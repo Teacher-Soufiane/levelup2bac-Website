@@ -126,7 +126,7 @@ const ar: Dictionary = {
       progress: "مكتمل",
     },
     viewAs: "طريقة العرض",
-    viewGrid: "صور مصغّرة",
+    viewGrid: "شبكة",
     viewList: "قائمة",
     back: "دروسي",
     units: "وحدات",

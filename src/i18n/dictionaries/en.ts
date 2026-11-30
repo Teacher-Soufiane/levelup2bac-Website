@@ -127,7 +127,7 @@ const en: Dictionary = {
       progress: "complete",
     },
     viewAs: "View as",
-    viewGrid: "Thumbnails",
+    viewGrid: "Grid",
     viewList: "List",
     back: "My courses",
     units: "units",
