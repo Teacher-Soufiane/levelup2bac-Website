@@ -9,7 +9,10 @@ import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import {
   createUploadTicket,
+  deleteBunnyVideo,
   getBunnyVideoStatus,
+  listBunnyVideos,
+  renameBunnyVideo,
   parseVideoId,
   renewUploadTicket,
   type BunnyVideoStatus,
@@ -681,4 +684,34 @@ export async function videoStatus(input: { locale: string; videoId: string }): P
   await adminOnly(input.locale);
   const id = parseVideoId(input.videoId);
   return id ? getBunnyVideoStatus(id) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Video library
+// ---------------------------------------------------------------------------
+
+export async function renameLibraryVideo(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { t } = await adminContext(formData);
+  const id = parseVideoId(str(formData, "id"));
+  const title = str(formData, "title", 200);
+  if (!id) return { error: t.error };
+  if (!title) return { error: t.required };
+  if (!(await renameBunnyVideo(id, title))) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+/** Deletes a video from Bunny; activities that used it lose their video. */
+export async function deleteLibraryVideo(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  const id = parseVideoId(str(formData, "id"));
+  if (!id) return;
+  if (await deleteBunnyVideo(id)) await supabase.from("lessons").update({ video_id: null, video_duration_seconds: null }).eq("video_id", id);
+  refresh();
+}
+
+/** Library videos for the "Choose from the library" picker in the activity editor. */
+export async function libraryVideos(input: { locale: string; search: string; page?: number }) {
+  await adminOnly(input.locale);
+  return listBunnyVideos({ search: input.search.trim(), page: input.page ?? 1, perPage: 30 });
 }

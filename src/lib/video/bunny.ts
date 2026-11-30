@@ -106,7 +106,95 @@ export async function getBunnyVideoStatus(videoId: string): Promise<BunnyVideoSt
   if (res.status === 404) return { state: "missing", progress: 0, seconds: null };
   if (!res.ok) return null;
   const v = (await res.json()) as { status?: number; encodeProgress?: number; length?: number };
+  return { state: videoState(v.status), progress: Math.max(0, Math.min(100, v.encodeProgress ?? 0)), seconds: v.length ? Math.round(v.length) : null };
+}
+
+// ---------------------------------------------------------------------------
+// Video library: every video in the Bunny Stream library, for the admin.
+// ---------------------------------------------------------------------------
+
+/** The library's CDN host (Bunny > Stream > API > CDN hostname), for thumbnails. Optional. */
+const cdnHost = (process.env.BUNNY_STREAM_CDN_HOSTNAME ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+export const hasBunnyThumbnails = /^[\w.-]+$/.test(cdnHost);
+
+export type LibraryVideo = {
+  id: string;
+  title: string;
+  seconds: number | null;
+  bytes: number;
+  state: BunnyVideoStatus["state"];
+  progress: number;
+  uploadedAt: string | null;
+  thumbnail: string | null;
+};
+
+type RawVideo = {
+  guid?: string;
+  title?: string;
+  length?: number;
+  storageSize?: number;
+  status?: number;
+  encodeProgress?: number;
+  dateUploaded?: string;
+  thumbnailFileName?: string;
+};
+
+function videoState(status: number | undefined): BunnyVideoStatus["state"] {
   // Bunny: 0 created, 1 uploaded, 2 processing, 3 transcoding, 4 finished, 5 error, 6 upload failed
-  const state = v.status === 4 ? "ready" : v.status === 5 || v.status === 6 ? "failed" : v.status === 0 ? "uploading" : "processing";
-  return { state, progress: Math.max(0, Math.min(100, v.encodeProgress ?? 0)), seconds: v.length ? Math.round(v.length) : null };
+  return status === 4 ? "ready" : status === 5 || status === 6 ? "failed" : status === 0 ? "uploading" : "processing";
+}
+
+function toLibraryVideo(v: RawVideo): LibraryVideo | null {
+  const id = v.guid ? parseVideoId(v.guid) : null;
+  if (!id) return null;
+  return {
+    id,
+    title: v.title || id,
+    seconds: v.length ? Math.round(v.length) : null,
+    bytes: v.storageSize ?? 0,
+    state: videoState(v.status),
+    progress: Math.max(0, Math.min(100, v.encodeProgress ?? 0)),
+    uploadedAt: v.dateUploaded ?? null,
+    thumbnail: hasBunnyThumbnails && v.status === 4 ? `https://${cdnHost}/${id}/${encodeURIComponent(v.thumbnailFileName || "thumbnail.jpg")}` : null,
+  };
+}
+
+function apiHeaders() {
+  return { AccessKey: bunnyApiKey, Accept: "application/json" };
+}
+
+/** One page of the library, newest first. Null when the API key isn't set or Bunny can't be reached. */
+export async function listBunnyVideos({ page = 1, perPage = 24, search = "" }: { page?: number; perPage?: number; search?: string } = {}) {
+  if (!isBunnyUploadConfigured) return null;
+  const url = new URL(`${apiBase}/library/${bunnyLibraryId}/videos`);
+  url.searchParams.set("page", String(Math.max(1, Math.floor(page))));
+  url.searchParams.set("itemsPerPage", String(perPage));
+  url.searchParams.set("orderBy", "date");
+  if (search) url.searchParams.set("search", search.slice(0, 100));
+  try {
+    const res = await fetch(url, { headers: apiHeaders(), cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { totalItems?: number; items?: RawVideo[] };
+    const items = (data.items ?? []).map(toLibraryVideo).filter((v): v is LibraryVideo => Boolean(v));
+    return { items, total: data.totalItems ?? items.length };
+  } catch {
+    return null;
+  }
+}
+
+export async function renameBunnyVideo(videoId: string, title: string) {
+  if (!isBunnyUploadConfigured) return false;
+  const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos/${videoId}`, {
+    method: "POST",
+    headers: { ...apiHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ title: title.slice(0, 200) }),
+    cache: "no-store",
+  });
+  return res.ok;
+}
+
+export async function deleteBunnyVideo(videoId: string) {
+  if (!isBunnyUploadConfigured) return false;
+  const res = await fetch(`${apiBase}/library/${bunnyLibraryId}/videos/${videoId}`, { method: "DELETE", headers: apiHeaders(), cache: "no-store" });
+  return res.ok || res.status === 404;
 }

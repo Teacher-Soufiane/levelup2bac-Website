@@ -66,7 +66,8 @@ For video, also add (from Bunny, see below):
 ```
 BUNNY_STREAM_LIBRARY_ID=123456
 BUNNY_STREAM_TOKEN_KEY=...
-BUNNY_STREAM_API_KEY=...   # lets the admin upload video files from the activity editor
+BUNNY_STREAM_API_KEY=...   # lets the admin upload video files and use the Video library
+BUNNY_STREAM_CDN_HOSTNAME=vz-xxxx.b-cdn.net   # optional: thumbnails in the Video library
 ```
 
 On Vercel, add the same variables under **Project → Settings → Environment Variables** (with your real domain as `NEXT_PUBLIC_SITE_URL`).
@@ -76,7 +77,7 @@ On Vercel, add the same variables under **Project → Settings → Environment V
 1. Create an account at [bunny.net](https://bunny.net), open **Stream**, and add a **Video Library**.
 2. In the library's **Security** settings: turn on **Embed view token authentication** and copy the **token authentication key**; add `www.levelup2bac.com` and `levelup2bac.com` to **Allowed domains**; turn off direct play / MP4 fallback.
 3. The **Library ID** and the library **API key** are shown in the library's **API** tab.
-4. Put the three values in Vercel's environment variables (`BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_TOKEN_KEY`, `BUNNY_STREAM_API_KEY`) and redeploy. The API key stays on the server: the browser only gets a signed permission to upload one video, valid 24 hours.
+4. Put the three values in Vercel's environment variables (`BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_TOKEN_KEY`, `BUNNY_STREAM_API_KEY`) and redeploy. The API key stays on the server: the browser only gets a signed permission to upload one video, valid 24 hours. Optionally add `BUNNY_STREAM_CDN_HOSTNAME` (Bunny > Stream > API > CDN Hostname) so the Video library (Admin > Videos) shows thumbnails.
 5. In an activity's editor, click **Upload a video file**. The file goes straight from the browser to Bunny with resumable (TUS) uploads, so multi-GB files work, dropped connections retry by themselves, and choosing the same file again after closing the tab continues where it stopped. You can still paste a Bunny video link/ID, or pick **Wistia** / **Vimeo** to play an existing video from those libraries.
 
 ### 4. Make yourself admin

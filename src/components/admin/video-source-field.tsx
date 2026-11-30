@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import type { Dictionary } from "@/i18n/dictionaries/fr";
 import { inputClass } from "./controls";
+import { LibraryPicker } from "./library-picker";
 
 export type VideoSource = "bunny" | "wistia" | "vimeo";
 
@@ -15,6 +17,7 @@ export function VideoSourceField({
   values,
   labels,
   bunnyNotes,
+  library,
 }: {
   initialSource: VideoSource;
   values: Record<VideoSource, string>;
@@ -25,8 +28,13 @@ export function VideoSourceField({
     externalNote: string;
   };
   bunnyNotes?: React.ReactNode;
+  /** Offer "Choose from the library" (Bunny API key set). */
+  library?: { locale: string; labels: Dictionary["videoLibrary"] };
 }) {
   const [source, setSource] = useState<VideoSource>(initialSource);
+  // A video chosen from the library, until the saved value catches up (or an upload replaces it).
+  const [picked, setPicked] = useState<{ id: string; over: string } | null>(null);
+  const vals = picked && picked.over === values.bunny ? { ...values, bunny: picked.id } : values;
   const s = labels.sources[source];
   return (
     <fieldset className="block">
@@ -43,9 +51,9 @@ export function VideoSourceField({
         ))}
       </div>
       <input
-        key={`${source}:${values[source]}`}
+        key={`${source}:${vals[source]}`}
         name="video"
-        defaultValue={values[source]}
+        defaultValue={vals[source]}
         placeholder={s.placeholder}
         dir="ltr"
         className={`${inputClass} mt-3 font-mono text-sm`}
@@ -55,6 +63,9 @@ export function VideoSourceField({
       <span id="video-help" className="mt-1 block text-xs text-muted">
         {s.help}
       </span>
+      {source === "bunny" && library && (
+        <LibraryPicker locale={library.locale} current={vals.bunny} labels={library.labels} onPick={(id) => setPicked({ id, over: values.bunny })} />
+      )}
       {source === "bunny" ? bunnyNotes : <span className="mt-2 block rounded-lg bg-navy-50 px-3 py-2 text-xs text-navy-900">{labels.externalNote}</span>}
     </fieldset>
   );
