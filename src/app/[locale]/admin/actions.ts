@@ -8,7 +8,16 @@ import { getCurrentProfile } from "@/lib/auth";
 import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import { parseVideoId } from "@/lib/video/bunny";
-import { isActivityKind, isTopic, parseEmbedUrl, parseYouTubeId, type ActivityKind } from "@/lib/activities";
+import {
+  encodeExternalVideo,
+  isActivityKind,
+  isTopic,
+  parseEmbedUrl,
+  parseExternalVideo,
+  parseYouTubeId,
+  readExternalVideo,
+  type ActivityKind,
+} from "@/lib/activities";
 import { IMAGE_BUCKET, isCourseImagePath, parseSections, type PageSection } from "@/lib/course-page";
 
 /**
@@ -195,7 +204,7 @@ export async function updateLesson(_prev: AdminFormState, formData: FormData): P
   const title = str(formData, "title", 160);
   if (!title) return { error: t.required };
   const kindInput = str(formData, "kind");
-  const { data: current } = await supabase.from("lessons").select("kind, video_id").eq("id", id).maybeSingle();
+  const { data: current } = await supabase.from("lessons").select("kind, video_id, media_url").eq("id", id).maybeSingle();
   const kind: ActivityKind = isActivityKind(kindInput) ? kindInput : ((current?.kind as ActivityKind) ?? "text");
 
   const update: Record<string, unknown> = {
@@ -210,11 +219,22 @@ export async function updateLesson(_prev: AdminFormState, formData: FormData): P
   }
 
   if (formData.has("video")) {
-    const videoInput = str(formData, "video", 500);
-    const videoId = videoInput ? parseVideoId(videoInput) : null;
-    if (videoInput && !videoId) return { error: t.videoInvalid };
-    update.video_id = videoId;
-    if (videoId !== (current?.video_id ?? null)) update.video_duration_seconds = null;
+    const videoInput = str(formData, "video", 4000);
+    const source = str(formData, "video_source");
+    if (source === "wistia" || source === "vimeo") {
+      // A video from the teacher's Wistia / Vimeo library, kept in media_url.
+      const ext = videoInput ? parseExternalVideo(source, videoInput) : null;
+      if (videoInput && !ext) return { error: source === "wistia" ? ta.videoSource.wistiaInvalid : ta.videoSource.vimeoInvalid };
+      update.video_id = null;
+      update.media_url = ext ? encodeExternalVideo(ext) : "";
+      if (current?.video_id || update.media_url !== (current?.media_url ?? "")) update.video_duration_seconds = null;
+    } else {
+      const videoId = videoInput ? parseVideoId(videoInput) : null;
+      if (videoInput && !videoId) return { error: t.videoInvalid };
+      update.video_id = videoId;
+      if (kind === "video" && readExternalVideo(current?.media_url)) update.media_url = "";
+      if (videoId !== (current?.video_id ?? null)) update.video_duration_seconds = null;
+    }
   }
   if (formData.has("media_url")) {
     const raw = str(formData, "media_url", 4000);

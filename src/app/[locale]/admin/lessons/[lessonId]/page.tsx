@@ -12,7 +12,8 @@ import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn
 import { getQuestionsWithKeys } from "@/lib/quiz";
 import { QuestionsPanel } from "@/components/admin/questions-panel";
 import { ActivityIcon, OutlineIcon } from "@/components/activity-icon";
-import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS, TOPICS, guessTopic } from "@/lib/activities";
+import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS, TOPICS, guessTopic, readExternalVideo } from "@/lib/activities";
+import { VideoSourceField } from "@/components/admin/video-source-field";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
@@ -37,6 +38,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
   const mediaHelp = kind === "youtube" ? ta.youtubeHelp : kind === "audio" ? ta.audioHelp : ta.embedHelp;
   const mediaValue = kind === "youtube" && lesson.media_url ? `https://www.youtube.com/watch?v=${lesson.media_url}` : lesson.media_url;
   const label = "mb-1.5 block text-sm font-medium text-navy-900";
+  const external = readExternalVideo(lesson.media_url);
 
   return (
     <>
@@ -119,24 +121,32 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
               <input name="summary" maxLength={500} defaultValue={lesson.summary} className={inputClass} />
             </label>
             {(kind === "video" || lesson.video_id) && (
-            <label className="block">
-                <span className={label}>{t.video}</span>
-                <input
-                  name="video"
-                  defaultValue={lesson.video_id ?? ""}
-                  placeholder="https://iframe.mediadelivery.net/play/…"
-                  dir="ltr"
-                  className={`${inputClass} font-mono text-sm`}
-                  aria-describedby="video-help"
-                />
-                <span id="video-help" className="mt-1 block text-xs text-muted">
-                  {t.videoHelp}
-                </span>
-                {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
-                {isBunnyConfigured && !isBunnyTokenAuthOn && (
-                  <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
-                )}
-              </label>
+              <VideoSourceField
+                initialSource={external?.host ?? "bunny"}
+                values={{
+                  bunny: lesson.video_id ?? "",
+                  wistia: external?.host === "wistia" ? external.id : "",
+                  vimeo: external?.host === "vimeo" ? `https://vimeo.com/${external.id}${external.hash ? `/${external.hash}` : ""}` : "",
+                }}
+                labels={{
+                  video: ta.videoSource.label,
+                  source: ta.videoSource.label,
+                  sources: {
+                    bunny: { name: ta.videoSource.bunny, help: t.videoHelp, placeholder: "https://iframe.mediadelivery.net/play/…" },
+                    wistia: { name: "Wistia", help: ta.videoSource.wistiaHelp, placeholder: "o1iuoi0nle" },
+                    vimeo: { name: "Vimeo", help: ta.videoSource.vimeoHelp, placeholder: "https://vimeo.com/123456789" },
+                  },
+                  externalNote: ta.videoSource.externalNote,
+                }}
+                bunnyNotes={
+                  <>
+                    {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
+                    {isBunnyConfigured && !isBunnyTokenAuthOn && (
+                      <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
+                    )}
+                  </>
+                }
+              />
             )}
             {(kind === "youtube" || kind === "audio" || kind === "embed") && (
               <label className="block">

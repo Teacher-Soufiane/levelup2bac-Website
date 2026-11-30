@@ -64,6 +64,52 @@ export function parseYouTubeId(input: string): string | null {
   return m ? m[1] : null;
 }
 
+// ---------------------------------------------------------------------------
+// Videos hosted on Wistia or Vimeo (the teacher's existing library). Stored in
+// lessons.media_url as "wistia:<id>" or "vimeo:<id>" / "vimeo:<id>/<hash>".
+// ---------------------------------------------------------------------------
+
+export type VideoHost = "wistia" | "vimeo";
+export type ExternalVideo = { host: VideoHost; id: string; hash?: string };
+
+/** Reads a pasted Wistia/Vimeo link, embed code or ID. */
+export function parseExternalVideo(host: VideoHost, input: string): ExternalVideo | null {
+  const v = input.trim().replace(/&amp;/g, "&");
+  if (host === "wistia") {
+    if (/^[a-z0-9]{10}$/i.test(v)) return { host, id: v.toLowerCase() };
+    const m = v.match(/(?:wistia\.(?:com|net|io)\/(?:medias|embed\/iframe|embed\/medias)\/|wistia_async_|wvideo=|wmediaid=)([a-z0-9]{10})(?![a-z0-9])/i);
+    return m ? { host, id: m[1].toLowerCase() } : null;
+  }
+  if (/^\d{6,12}$/.test(v)) return { host, id: v };
+  const player = v.match(/player\.vimeo\.com\/video\/(\d{6,12})(?:[^"'\s]*?[?&]h=([0-9a-f]{6,20}))?/i);
+  if (player) return { host, id: player[1], ...(player[2] ? { hash: player[2].toLowerCase() } : {}) };
+  const page = v.match(/vimeo\.com\/(?:[^"'\s]*\/)?(\d{6,12})(?:\/([0-9a-f]{6,20}))?(?![\d])/i);
+  return page ? { host, id: page[1], ...(page[2] ? { hash: page[2].toLowerCase() } : {}) } : null;
+}
+
+export function encodeExternalVideo(v: ExternalVideo) {
+  return `${v.host}:${v.id}${v.hash ? `/${v.hash}` : ""}`;
+}
+
+/** Decodes lessons.media_url; null when it isn't a Wistia/Vimeo video. */
+export function readExternalVideo(media: string | null | undefined): ExternalVideo | null {
+  const m = (media ?? "").match(/^(wistia):([a-z0-9]{10})$|^(vimeo):(\d{6,12})(?:\/([0-9a-f]{6,20}))?$/);
+  if (!m) return null;
+  return m[1] ? { host: "wistia", id: m[2] } : { host: "vimeo", id: m[4], ...(m[5] ? { hash: m[5] } : {}) };
+}
+
+/** Player address for an external video. */
+export function externalVideoSrc(v: ExternalVideo) {
+  if (v.host === "wistia") return `https://fast.wistia.net/embed/iframe/${v.id}?seo=false&videoFoam=false&playerColor=1d2b6b`;
+  const url = new URL(`https://player.vimeo.com/video/${v.id}`);
+  if (v.hash) url.searchParams.set("h", v.hash);
+  url.searchParams.set("dnt", "1");
+  url.searchParams.set("title", "0");
+  url.searchParams.set("byline", "0");
+  url.searchParams.set("portrait", "0");
+  return url.toString();
+}
+
 /** An https address from a pasted address or <iframe src="…"> code; null if not https. */
 export function parseEmbedUrl(input: string): string | null {
   const v = input.trim();
