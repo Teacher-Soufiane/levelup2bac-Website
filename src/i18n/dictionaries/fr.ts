@@ -1,8 +1,7 @@
 const fr = {
   meta: {
     title: "Level UP 2BAC",
-    description:
-      "Cours, vidéos interactives et suivi de progression pour réussir la 2ème année du baccalauréat.",
+    description: "Cours, vidéos interactives et suivi de progression pour réussir la 2ème année du baccalauréat.",
   },
   nav: {
     home: "Accueil",
@@ -35,8 +34,7 @@ const fr = {
       },
     ],
     teacherTitle: "Ton professeur",
-    teacherBody:
-      "Teacher Soufiane accompagne les élèves de 2BAC avec des cours structurés et des méthodes concrètes pour l’examen.",
+    teacherBody: "Teacher Soufiane accompagne les élèves de 2BAC avec des cours structurés et des méthodes concrètes pour l’examen.",
   },
   auth: {
     loginTitle: "Bon retour !",
@@ -60,8 +58,7 @@ const fr = {
     forgotSent: "Si un compte existe pour cette adresse, un e-mail vient d’être envoyé.",
     resetTitle: "Choisis un nouveau mot de passe",
     resetDone: "Mot de passe mis à jour.",
-    checkEmail:
-      "Compte créé ! Ouvre l’e-mail de confirmation que nous venons d’envoyer, puis connecte-toi.",
+    checkEmail: "Compte créé ! Ouvre l’e-mail de confirmation que nous venons d’envoyer, puis connecte-toi.",
     backToLogin: "Retour à la connexion",
     resend: "Renvoyer l’e-mail de confirmation",
     resent: "E-mail de confirmation renvoyé. Vérifie ta boîte de réception (et les spams).",
@@ -74,11 +71,12 @@ const fr = {
       missingFields: "Merci de remplir tous les champs.",
       invalidEmail: "Adresse e-mail invalide.",
       rateLimited: "Trop de tentatives. Réessaie dans quelques minutes.",
-      notConfigured:
-        "La connexion n’est pas encore configurée sur ce site (Supabase manquant).",
+      notConfigured: "La connexion n’est pas encore configurée sur ce site (Supabase manquant).",
       generic: "Une erreur est survenue. Réessaie.",
-      profile: "Connexion réussie, mais ton profil est introuvable dans la base de données. Le site doit être mis à jour (voir avec l’administrateur).",
-      session: "Connexion réussie, mais ton navigateur n’a pas gardé la session. Utilise https://www.levelup2bac.com et autorise les cookies, puis réessaie.",
+      profile:
+        "Connexion réussie, mais ton profil est introuvable dans la base de données. Le site doit être mis à jour (voir avec l’administrateur).",
+      session:
+        "Connexion réussie, mais ton navigateur n’a pas gardé la session. Utilise https://www.levelup2bac.com et autorise les cookies, puis réessaie.",
     },
   },
   dashboard: {
@@ -97,7 +95,8 @@ const fr = {
   },
   admin: {
     setupNeeded: "Mise à jour de la base de données nécessaire",
-    setupNeededLead: "Certaines fonctions (activités, quiz, icônes) ne marcheront pas tant que ces fichiers n’ont pas été exécutés dans Supabase (SQL Editor → coller → Run), dans cet ordre :",
+    setupNeededLead:
+      "Certaines fonctions (activités, quiz, icônes) ne marcheront pas tant que ces fichiers n’ont pas été exécutés dans Supabase (SQL Editor → coller → Run), dans cet ordre :",
     nav: { courses: "Cours", students: "Élèves" },
     status: "Statut",
     active: "Actif",
@@ -290,7 +289,8 @@ const fr = {
       externalNote:
         "La vidéo est lue depuis votre bibliothèque, avec l’e-mail de l’élève par-dessus. Les questions pendant la vidéo et la validation automatique demandent une vidéo Bunny : les élèves cliquent sur « Marquer comme terminé ». Dans Wistia/Vimeo, autorisez le domaine du site si la vidéo est restreinte.",
     },
-    topicAutoHelp: "Automatique : deviné d’après le titre (« Grammar… », « Listening… »). Un exercice sans thème prend celui de l’activité précédente, et une vidéo sans thème reçoit l’icône vidéo.",
+    topicAutoHelp:
+      "Automatique : deviné d’après le titre (« Grammar… », « Listening… »). Un exercice sans thème prend celui de l’activité précédente, et une vidéo sans thème reçoit l’icône vidéo.",
     topics: {
       vocabulary: "Vocabulaire",
       functions: "Functions",
@@ -341,7 +341,8 @@ const fr = {
     embedHelp: "Colle l’adresse (https://…) ou le code <iframe> fourni par le site.",
     embedInvalid: "Adresse non valide : elle doit commencer par https://",
     fileHint: "Importe le fichier dans « Supports à télécharger » ci-dessous.",
-    presentationNote: "Les présentations s’affichent avec la visionneuse gratuite de Microsoft. Pour un rendu parfait, importe aussi une version PDF.",
+    presentationNote:
+      "Les présentations s’affichent avec la visionneuse gratuite de Microsoft. Pour un rendu parfait, importe aussi une version PDF.",
     quizHint: "Ajoute les questions de l’exercice plus bas.",
     openFile: "Ouvrir",
     noFileYet: "Le fichier de cette activité n’est pas encore disponible.",
@@ -354,13 +355,16 @@ const fr = {
     lead: "Organisez ce que les élèves voient en ouvrant ce cours : bannière, texte, unités en cartes illustrées.",
     edit: "Modifier la page du cours",
     addSection: "Ajouter une section",
-    types: { banner: "Bannière (image)", hero: "Titre du cours", text: "Texte", units: "Unités et activités" },
+    types: { banner: "Bannière (image)", hero: "Titre du cours", text: "Texte", units: "Unités et activités", spacer: "Espace" },
     hints: {
       banner: "Une grande image en haut de la page.",
       hero: "Le bloc coloré avec le titre et la description du cours.",
       text: "Un titre et un paragraphe.",
       units: "Toutes les unités, en cartes illustrées ou en liste.",
+      spacer: "Un espace vide entre deux sections.",
     },
+    spacerSize: "Hauteur",
+    sizes: { sm: "Petit", md: "Moyen", lg: "Grand" },
     uploadImage: "Choisir une image",
     changeImage: "Changer l’image",
     removeImage: "Retirer l’image",
@@ -410,7 +414,8 @@ const fr = {
     encodeFailed: "Bunny n’a pas pu traiter ce fichier. Envoyez-le à nouveau.",
     missing: "Cette vidéo n’existe plus dans Bunny. Envoyez-la à nouveau.",
     notUploaded: "Le fichier n’a pas fini d’être envoyé.",
-    notConfigured: "Pour envoyer des fichiers ici, ajoutez la clé API Bunny dans Vercel (BUNNY_STREAM_API_KEY). En attendant, collez un ID de vidéo, ou utilisez Wistia ou Vimeo.",
+    notConfigured:
+      "Pour envoyer des fichiers ici, ajoutez la clé API Bunny dans Vercel (BUNNY_STREAM_API_KEY). En attendant, collez un ID de vidéo, ou utilisez Wistia ou Vimeo.",
   },
   footer: {
     rights: "Tous droits réservés.",

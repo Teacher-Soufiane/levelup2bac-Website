@@ -10,7 +10,7 @@ import { OutlineIcon } from "@/components/activity-icon";
 import { ActivityMeta } from "@/components/activity-meta";
 import { UnitGrid } from "@/components/course/unit-grid";
 import { UnitsView } from "@/components/course/units-view";
-import { courseImageUrl, defaultSections, parseSections } from "@/lib/course-page";
+import { SPACER_HEIGHT, courseImageUrl, defaultSections, parseSections } from "@/lib/course-page";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/courses/[subjectId]">): Promise<Metadata> {
   const { subjectId } = await params;
@@ -155,6 +155,7 @@ export default async function SubjectPage({ params }: PageProps<"/[locale]/cours
             </div>
           );
         }
+        if (sec.type === "spacer") return <div key={sec.id} aria-hidden className="course-spacer" style={{ height: SPACER_HEIGHT[sec.size] }} />;
         if (sec.type === "text") {
           if (!sec.title && !sec.body) return null;
           return (

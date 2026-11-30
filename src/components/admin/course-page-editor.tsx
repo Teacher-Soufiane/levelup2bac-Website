@@ -11,6 +11,7 @@ import {
   IMAGE_BUCKET,
   MAX_IMAGE_BYTES,
   SECTION_TYPES,
+  SPACER_HEIGHT,
   addSection,
   courseImageUrl,
   newImagePath,
@@ -35,6 +36,7 @@ const SECTION_ICON: Record<SectionType, string> = {
   hero: "M5 6h14M5 11h9M5 16h12",
   text: "M6 5h12M12 5v14M9 19h6",
   units: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  spacer: "M4 4h16M4 20h16M12 7v10M9 9.5 12 7l3 2.5M9 14.5l3 2.5 3-2.5",
 };
 
 function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
@@ -142,6 +144,22 @@ export function CoursePageEditor({
               <div className="p-4 sm:p-5">
                 {section.type === "banner" && <BannerFields section={section} subjectId={subjectId} labels={labels} onChange={(p) => update(section.id, p)} />}
                 {section.type === "hero" && <p className="text-sm text-muted">{labels.hints.hero}</p>}
+                {section.type === "spacer" && (
+                  <fieldset className="flex flex-wrap items-center gap-2 text-sm">
+                    <legend className="sr-only">{labels.spacerSize}</legend>
+                    <span className="me-1 font-medium text-navy-900">{labels.spacerSize}</span>
+                    {(["sm", "md", "lg"] as const).map((size) => (
+                      <label
+                        key={size}
+                        className={`spacer-size cursor-pointer rounded-full px-4 py-1.5 font-medium ring-1 transition ${section.size === size ? "bg-navy-800 text-white ring-navy-800" : "text-navy-800 ring-line hover:bg-paper"}`}
+                      >
+                        <input type="radio" className="sr-only" name={`spacer-${section.id}`} value={size} checked={section.size === size} onChange={() => update(section.id, { size })} />
+                        {labels.sizes[size]}
+                      </label>
+                    ))}
+                    <span aria-hidden className="ms-2 w-16 rounded border border-dashed border-navy-700/30 bg-paper" style={{ height: SPACER_HEIGHT[section.size] / 2 }} />
+                  </fieldset>
+                )}
                 {section.type === "text" && (
                   <div className="grid gap-3">
                     <label className="grid gap-1 text-sm font-medium text-navy-900">
@@ -188,7 +206,7 @@ export function CoursePageEditor({
 
         <div className="mt-5">
           <p className="text-sm font-semibold text-navy-900">{labels.addSection}</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {SECTION_TYPES.map((type) => (
               <button
                 key={type}

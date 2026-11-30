@@ -9,10 +9,14 @@ export type HeroSection = { id: string; type: "hero" };
 export type BannerSection = { id: string; type: "banner"; image: string | null; alt: string };
 export type TextSection = { id: string; type: "text"; title: string; body: string };
 export type UnitsSection = { id: string; type: "units"; display: "grid" | "list" };
-export type PageSection = HeroSection | BannerSection | TextSection | UnitsSection;
+export type SpacerSection = { id: string; type: "spacer"; size: SpacerSize };
+export type SpacerSize = "sm" | "md" | "lg";
+export type PageSection = HeroSection | BannerSection | TextSection | UnitsSection | SpacerSection;
+/** Empty space a spacer adds, in pixels. */
+export const SPACER_HEIGHT: Record<SpacerSize, number> = { sm: 24, md: 56, lg: 112 };
 export type SectionType = PageSection["type"];
 
-export const SECTION_TYPES: SectionType[] = ["banner", "hero", "text", "units"];
+export const SECTION_TYPES: SectionType[] = ["banner", "hero", "text", "units", "spacer"];
 export const IMAGE_BUCKET = "course-images";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
@@ -29,6 +33,8 @@ export function newSection(type: SectionType): PageSection {
       return { id, type, image: null, alt: "" };
     case "text":
       return { id, type, title: "", body: "" };
+    case "spacer":
+      return { id, type, size: "md" };
     case "units":
       return { id, type, display: "grid" };
     default:
@@ -66,6 +72,7 @@ export function parseSections(raw: unknown, subjectId: string): PageSection[] | 
       out.push({ id, type: "banner", image: isCourseImagePath(image, subjectId) ? image : null, alt: s(r.alt, 200) });
     } else if (r.type === "text") out.push({ id, type: "text", title: s(r.title, 200), body: s(r.body, 5000) });
     else if (r.type === "units") out.push({ id, type: "units", display: r.display === "list" ? "list" : "grid" });
+    else if (r.type === "spacer") out.push({ id, type: "spacer", size: r.size === "sm" || r.size === "lg" ? r.size : "md" });
   }
   return bannersFirst(out);
 }
