@@ -161,6 +161,7 @@ const en: Dictionary = {
     pasteUnit: "Paste unit",
     clearClipboard: "Clear",
     pasteNote: "The copy is added as a draft: publish it when it's ready.",
+    publishAll: "Publish all activities",
     copySuffix: "(copy)",
     tb: {
       drag: "Drag to reorder",

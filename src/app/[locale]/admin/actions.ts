@@ -1178,3 +1178,10 @@ export async function splitUnitAfter(_prev: AdminFormState, formData: FormData):
   refresh();
   return { saved: true };
 }
+
+/** Publish every draft activity of a unit at once. */
+export async function publishUnitLessons(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("lessons").update({ is_published: true }).eq("unit_id", str(formData, "id")).eq("is_published", false);
+  refresh();
+}

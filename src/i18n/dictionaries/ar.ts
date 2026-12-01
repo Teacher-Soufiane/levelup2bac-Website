@@ -161,6 +161,7 @@ const ar: Dictionary = {
     pasteUnit: "لصق الوحدة",
     clearClipboard: "مسح",
     pasteNote: "تُضاف النسخة كمسودة: انشرها عندما تكون جاهزة.",
+    publishAll: "نشر كل الأنشطة",
     copySuffix: "(نسخة)",
     tb: {
       drag: "اسحب لتغيير الترتيب",

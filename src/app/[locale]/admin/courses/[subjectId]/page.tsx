@@ -10,7 +10,7 @@ import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
-import { clearClipboard, copyItem, createUnit, deleteUnit, pasteLesson, pasteUnit, readClipboard, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
+import { clearClipboard, copyItem, publishUnitLessons, createUnit, deleteUnit, pasteLesson, pasteUnit, readClipboard, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
 import { accessOf } from "@/lib/course-settings";
 import { AccessBadge } from "@/components/admin/access-badge";
 import { ActivityDialogs, ActivityToolbar, DragHandle, type ToolbarLabels } from "@/components/admin/activity-toolbar";
@@ -156,6 +156,16 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                 isLast={ui === subject.units.length - 1}
                 labels={moveLabels}
               />
+              {unit.lessons.some((l) => !l.is_published) && (
+                <form action={publishUnitLessons}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={unit.id} />
+                  <button className="publish-all inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-teal-700 px-3 py-1 text-xs font-semibold text-white transition hover:bg-teal-800">
+                    <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
+                    {t.publishAll} ({unit.lessons.filter((l) => !l.is_published).length})
+                  </button>
+                </form>
+              )}
               {copyButton("unit", unit.id)}
               <form action={deleteUnit}>
                 <input type="hidden" name="locale" value={locale} />
