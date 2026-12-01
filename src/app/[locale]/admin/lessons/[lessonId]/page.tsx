@@ -16,6 +16,7 @@ import { ACCEPT, ACTIVITY_CATEGORIES, QUESTION_KINDS, TOPICS, guessTopic, readEx
 import { VideoSourceField } from "@/components/admin/video-source-field";
 import { VideoProcessing, VideoUploader } from "@/components/admin/video-uploader";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
+import { KindFields } from "@/components/admin/kind-fields";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
@@ -35,8 +36,6 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
   const questions = await getQuestionsWithKeys(lesson.id);
   const kind = lesson.kind;
   const showQuestions = QUESTION_KINDS.includes(kind) || questions.length > 0;
-  const mediaLabel = kind === "youtube" ? ta.youtubeUrl : kind === "audio" ? ta.audioUrl : ta.embedUrl;
-  const mediaHelp = kind === "youtube" ? ta.youtubeHelp : kind === "audio" ? ta.audioHelp : ta.embedHelp;
   const mediaValue = kind === "youtube" && lesson.media_url ? `https://www.youtube.com/watch?v=${lesson.media_url}` : lesson.media_url;
   const label = "mb-1.5 block text-sm font-medium text-navy-900";
   const external = readExternalVideo(lesson.media_url);
@@ -121,57 +120,78 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
               <span className={label}>{t.summary}</span>
               <input name="summary" maxLength={500} defaultValue={lesson.summary} className={inputClass} />
             </label>
-            {(kind === "video" || lesson.video_id) && (
-              <VideoSourceField
-                initialSource={external?.host ?? "bunny"}
-                library={isBunnyUploadConfigured ? { locale, labels: dict.videoLibrary } : undefined}
-                values={{
-                  bunny: lesson.video_id ?? "",
-                  wistia: external?.host === "wistia" ? external.id : "",
-                  vimeo: external?.host === "vimeo" ? `https://vimeo.com/${external.id}${external.hash ? `/${external.hash}` : ""}` : "",
-                }}
-                labels={{
-                  video: ta.videoSource.label,
-                  source: ta.videoSource.label,
-                  sources: {
-                    bunny: { name: ta.videoSource.bunny, help: t.videoHelp, placeholder: "https://iframe.mediadelivery.net/play/…" },
-                    wistia: { name: "Wistia", help: ta.videoSource.wistiaHelp, placeholder: "o1iuoi0nle" },
-                    vimeo: { name: "Vimeo", help: ta.videoSource.vimeoHelp, placeholder: "https://vimeo.com/123456789" },
-                  },
-                  externalNote: ta.videoSource.externalNote,
-                }}
-                bunnyNotes={
-                  <>
-                    {isBunnyUploadConfigured ? (
-                      <VideoUploader locale={locale} lessonId={lesson.id} title={lesson.title} labels={dict.videoUpload} />
-                    ) : (
-                      isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{dict.videoUpload.notConfigured}</span>
-                    )}
-                    {isBunnyUploadConfigured && lesson.video_id && <VideoProcessing locale={locale} videoId={lesson.video_id} labels={dict.videoUpload} />}
-                    {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
-                    {isBunnyConfigured && !isBunnyTokenAuthOn && (
-                      <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
-                    )}
-                  </>
-                }
-              />
-            )}
-            {(kind === "youtube" || kind === "audio" || kind === "embed") && (
-              <label className="block">
-                <span className={label}>{mediaLabel}</span>
-                <input name="media_url" defaultValue={mediaValue} dir="ltr" required={kind !== "audio"} className={`${inputClass} font-mono text-sm`} aria-describedby="media-help" />
-                <span id="media-help" className="mt-1 block text-xs text-muted">
-                  {mediaHelp}
-                </span>
-              </label>
-            )}
-            {(kind === "pdf" || kind === "presentation" || kind === "file") && (
-              <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900">
-                {ta.fileHint}
-                {kind === "presentation" && <span className="mt-1 block text-xs text-muted">{ta.presentationNote}</span>}
-              </p>
-            )}
-            {(kind === "quiz" || kind === "exam") && <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900">{ta.quizHint}</p>}
+            <KindFields
+              initialKind={kind}
+              sections={[
+                {
+                  kinds: ["video"],
+                  always: Boolean(lesson.video_id),
+                  node: (
+                    <VideoSourceField
+                      initialSource={external?.host ?? "bunny"}
+                      library={isBunnyUploadConfigured ? { locale, labels: dict.videoLibrary } : undefined}
+                      values={{
+                        bunny: lesson.video_id ?? "",
+                        wistia: external?.host === "wistia" ? external.id : "",
+                        vimeo: external?.host === "vimeo" ? `https://vimeo.com/${external.id}${external.hash ? `/${external.hash}` : ""}` : "",
+                      }}
+                      labels={{
+                        video: ta.videoSource.label,
+                        source: ta.videoSource.label,
+                        sources: {
+                          bunny: { name: ta.videoSource.bunny, help: t.videoHelp, placeholder: "https://iframe.mediadelivery.net/play/…" },
+                          wistia: { name: "Wistia", help: ta.videoSource.wistiaHelp, placeholder: "o1iuoi0nle" },
+                          vimeo: { name: "Vimeo", help: ta.videoSource.vimeoHelp, placeholder: "https://vimeo.com/123456789" },
+                        },
+                        externalNote: ta.videoSource.externalNote,
+                      }}
+                      bunnyNotes={
+                        <>
+                          {isBunnyUploadConfigured ? (
+                            <VideoUploader locale={locale} lessonId={lesson.id} title={lesson.title} labels={dict.videoUpload} />
+                          ) : (
+                            isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{dict.videoUpload.notConfigured}</span>
+                          )}
+                          {isBunnyUploadConfigured && lesson.video_id && <VideoProcessing locale={locale} videoId={lesson.video_id} labels={dict.videoUpload} />}
+                          {!isBunnyConfigured && <span className="mt-2 block rounded-lg bg-gold-100 px-3 py-2 text-xs text-navy-900">{t.videoNotConfigured}</span>}
+                          {isBunnyConfigured && !isBunnyTokenAuthOn && (
+                            <span className="mt-2 block rounded-lg bg-crimson-50 px-3 py-2 text-xs text-crimson-700">{t.videoNoToken}</span>
+                          )}
+                        </>
+                      }
+                    />
+                  ),
+                },
+                ...(["youtube", "audio", "embed"] as const).map((k) => ({
+                  kinds: [k],
+                  node: (
+                    <label className="block">
+                      <span className={label}>{k === "youtube" ? ta.youtubeUrl : k === "audio" ? ta.audioUrl : ta.embedUrl}</span>
+                      <input
+                        name="media_url"
+                        defaultValue={kind === k ? mediaValue : ""}
+                        dir="ltr"
+                        required={k !== "audio"}
+                        className={`${inputClass} font-mono text-sm`}
+                        aria-describedby={`media-help-${k}`}
+                      />
+                      <span id={`media-help-${k}`} className="mt-1 block text-xs text-muted">
+                        {k === "youtube" ? ta.youtubeHelp : k === "audio" ? ta.audioHelp : ta.embedHelp}
+                      </span>
+                    </label>
+                  ),
+                })),
+                {
+                  kinds: ["pdf", "presentation", "file"],
+                  node: <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900">{ta.fileHint}</p>,
+                },
+                {
+                  kinds: ["presentation"],
+                  node: <p className="text-xs text-muted">{ta.presentationNote}</p>,
+                },
+                { kinds: ["quiz", "exam"], node: <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900">{ta.quizHint}</p> },
+              ]}
+            />
             <label className="block">
               <span className={label}>{t.body}</span>
               <textarea name="body" rows={kind === "text" ? 12 : 4} maxLength={50000} defaultValue={lesson.body} className={`${inputClass} leading-relaxed`} />
