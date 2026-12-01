@@ -8,6 +8,7 @@ import { ACTIVITY_CATEGORIES, kindForFile, type ActivityKind } from "@/lib/activ
 import { ActivityIcon } from "@/components/activity-icon";
 import { MAX_UPLOAD_BYTES, uploadMaterial } from "./material-uploader";
 import { inputClass, primaryBtn } from "./controls";
+import { ADD_EVENT, type AddActivityDetail } from "./activity-toolbar";
 
 type Labels = Dictionary["activities"] & { uploading: string; failed: string; tooBig: string };
 
@@ -21,8 +22,21 @@ export function AddActivity({ locale, unitId, labels }: { locale: string; unitId
   const [category, setCategory] = useState(ACTIVITY_CATEGORIES[0].id);
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [afterId, setAfterId] = useState<string | null>(null);
 
-  function open() {
+  // "+" on an activity row opens this unit's picker to add right below that activity.
+  useEffect(() => {
+    const onAdd = (e: Event) => {
+      const d = (e as CustomEvent<AddActivityDetail>).detail;
+      if (d.unitId !== unitId) return;
+      open(d.afterId);
+    };
+    window.addEventListener(ADD_EVENT, onAdd);
+    return () => window.removeEventListener(ADD_EVENT, onAdd);
+  });
+
+  function open(after: string | null = null) {
+    setAfterId(after);
     setQuery("");
     setChosen(null);
     dialogRef.current?.showModal();
@@ -58,7 +72,7 @@ export function AddActivity({ locale, unitId, labels }: { locale: string; unitId
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <button type="button" onClick={open} className={`${primaryBtn} add-activity`}>
+      <button type="button" onClick={() => open()} className={`${primaryBtn} add-activity`}>
         + {labels.add}
       </button>
       <span className="text-sm text-muted">·</span>
@@ -118,7 +132,7 @@ export function AddActivity({ locale, unitId, labels }: { locale: string; unitId
         </div>
 
         {chosen ? (
-          <CreateStep key={chosen} locale={locale} unitId={unitId} kind={chosen} labels={labels} onBack={() => setChosen(null)} />
+          <CreateStep key={chosen} locale={locale} unitId={unitId} afterId={afterId} kind={chosen} labels={labels} onBack={() => setChosen(null)} />
         ) : (
           <div className="grid max-h-[70vh] sm:grid-cols-[13rem_1fr]">
             <nav className="hidden border-e border-line bg-paper/60 p-3 sm:block" aria-label={labels.pickerTitle}>
@@ -174,12 +188,14 @@ export function AddActivity({ locale, unitId, labels }: { locale: string; unitId
 function CreateStep({
   locale,
   unitId,
+  afterId,
   kind,
   labels,
   onBack,
 }: {
   locale: string;
   unitId: string;
+  afterId: string | null;
   kind: ActivityKind;
   labels: Labels;
   onBack: () => void;
@@ -200,6 +216,7 @@ function CreateStep({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="unit_id" value={unitId} />
       <input type="hidden" name="kind" value={kind} />
+      {afterId && <input type="hidden" name="after_id" value={afterId} />}
       <div className="flex items-center gap-4 rounded-2xl bg-paper p-3">
         <ActivityIcon kind={kind} tile />
         <p className="text-sm text-muted">{labels.kinds[kind].desc}</p>
