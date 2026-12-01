@@ -343,6 +343,8 @@ export async function createActivity(_prev: AdminFormState, formData: FormData):
     .select("id")
     .single();
   if (error || !data) return { error: t.error };
+  const afterId = str(formData, "after_id");
+  if (afterId) await placeAfter(supabase, unitId, data.id as string, afterId);
   refresh();
   redirect(`/${locale}/admin/lessons/${data.id}`);
 }
@@ -1064,6 +1066,115 @@ export async function pasteUnit(_prev: AdminFormState, formData: FormData): Prom
   if (error || !unit) return { error: t.error };
   const { data: lessons } = await supabase.from("lessons").select("id").eq("unit_id", src.id).order("position");
   for (const l of lessons ?? []) await duplicateLesson(supabase, l.id as string, unit.id as string, subjectId, { draft: false });
+  refresh();
+  return { saved: true };
+}
+
+// ---------------------------------------------------------------------------
+// Quick actions on one activity (course outline toolbar)
+// ---------------------------------------------------------------------------
+
+async function lessonIdsOf(supabase: Db, unitId: string) {
+  const { data } = await supabase.from("lessons").select("id").eq("unit_id", unitId).order("position").order("created_at");
+  return (data ?? []).map((l) => l.id as string);
+}
+
+/** Give the activities of a unit the positions 0..n-1 in this order (and move any into it). */
+async function writeLessonOrder(supabase: Db, unitId: string, ids: string[]) {
+  await Promise.all(ids.map((id, position) => supabase.from("lessons").update({ unit_id: unitId, position }).eq("id", id)));
+}
+
+/** Put an activity (already in the unit) right after another one. */
+async function placeAfter(supabase: Db, unitId: string, id: string, afterId: string) {
+  const ids = (await lessonIdsOf(supabase, unitId)).filter((x) => x !== id);
+  const at = ids.indexOf(afterId);
+  if (at < 0) return;
+  ids.splice(at + 1, 0, id);
+  await writeLessonOrder(supabase, unitId, ids);
+}
+
+/** Drag and drop: put an activity at a given place in a unit (the same unit or another one). */
+export async function placeLesson(input: { locale: string; lessonId: string; unitId: string; index: number }) {
+  const fd = new FormData();
+  fd.set("locale", input.locale);
+  const { supabase } = await adminContext(fd);
+  const { data: unit } = await supabase.from("units").select("id").eq("id", input.unitId).maybeSingle();
+  const { data: lesson } = await supabase.from("lessons").select("id, unit_id").eq("id", input.lessonId).maybeSingle();
+  if (!unit || !lesson) return { error: true as const };
+  const ids = (await lessonIdsOf(supabase, input.unitId)).filter((x) => x !== input.lessonId);
+  const index = Math.max(0, Math.min(ids.length, Math.floor(Number(input.index) || 0)));
+  ids.splice(index, 0, input.lessonId);
+  await writeLessonOrder(supabase, input.unitId, ids);
+  if (lesson.unit_id !== input.unitId) await writeLessonOrder(supabase, lesson.unit_id as string, await lessonIdsOf(supabase, lesson.unit_id as string));
+  refresh();
+  return { ok: true as const };
+}
+
+/** "Move to": send an activity to the end of another unit, in this course or another one. */
+export async function moveLessonTo(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, t } = await adminContext(formData);
+  const lessonId = str(formData, "lesson_id");
+  const unitId = str(formData, "unit_id");
+  if (!lessonId || !unitId) return { error: t.required };
+  const res = await placeLesson({ locale, lessonId, unitId, index: Number.MAX_SAFE_INTEGER });
+  return "error" in res ? { error: t.error } : { saved: true };
+}
+
+/** Duplicate an activity right below itself, as a draft. */
+export async function duplicateLessonBelow(formData: FormData) {
+  const { supabase, t } = await adminContext(formData);
+  const id = str(formData, "id");
+  const { data: src } = await supabase.from("lessons").select("unit_id, title, units(subject_id)").eq("id", id).maybeSingle();
+  if (!src) return;
+  const subjectId = (src.units as unknown as { subject_id: string } | null)?.subject_id ?? "";
+  const newId = await duplicateLesson(supabase, id, src.unit_id as string, subjectId, { draft: true });
+  if (!newId) return;
+  await supabase.from("lessons").update({ title: `${src.title} ${t.copySuffix}`.slice(0, 160) }).eq("id", newId);
+  await placeAfter(supabase, src.unit_id as string, newId, id);
+  refresh();
+}
+
+/** Paste the copied activity right below this one, as a draft. */
+export async function pasteLessonBelow(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  const clip = await readClipboard();
+  const afterId = str(formData, "id");
+  if (!clip || clip.type !== "lesson") return;
+  const { data: after } = await supabase.from("lessons").select("unit_id, units(subject_id)").eq("id", afterId).maybeSingle();
+  if (!after) return;
+  const subjectId = (after.units as unknown as { subject_id: string } | null)?.subject_id ?? "";
+  const newId = await duplicateLesson(supabase, clip.id, after.unit_id as string, subjectId, { draft: true });
+  if (newId) await placeAfter(supabase, after.unit_id as string, newId, afterId);
+  refresh();
+}
+
+/**
+ * "New unit below": start a new unit right after this activity's unit. The
+ * activities after this one move into it, so the outline reads the same, split
+ * in two. The new unit keeps the published and free settings of the old one.
+ */
+export async function splitUnitAfter(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const lessonId = str(formData, "lesson_id");
+  const title = str(formData, "title", 160);
+  if (!title) return { error: t.required };
+  const { data: lesson } = await supabase.from("lessons").select("unit_id").eq("id", lessonId).maybeSingle();
+  if (!lesson) return { error: t.error };
+  const { data: unit } = await supabase.from("units").select("id, subject_id, is_published, is_free").eq("id", lesson.unit_id).maybeSingle();
+  if (!unit) return { error: t.error };
+  const { data: created, error } = await supabase
+    .from("units")
+    .insert({ subject_id: unit.subject_id, title, is_published: unit.is_published, is_free: unit.is_free, position: await nextPosition(supabase, "units", unit.subject_id as string) })
+    .select("id")
+    .single();
+  if (error || !created) return { error: t.error };
+  const { data: units } = await supabase.from("units").select("id").eq("subject_id", unit.subject_id).order("position").order("created_at");
+  const order = (units ?? []).map((u) => u.id as string).filter((x) => x !== created.id);
+  order.splice(order.indexOf(unit.id as string) + 1, 0, created.id as string);
+  await Promise.all(order.map((id, position) => supabase.from("units").update({ position }).eq("id", id)));
+  const ids = await lessonIdsOf(supabase, unit.id as string);
+  const rest = ids.slice(ids.indexOf(lessonId) + 1);
+  if (rest.length) await writeLessonOrder(supabase, created.id as string, rest);
   refresh();
   return { saved: true };
 }

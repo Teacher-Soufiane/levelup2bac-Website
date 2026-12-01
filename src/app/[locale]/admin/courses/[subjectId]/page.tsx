@@ -13,6 +13,8 @@ import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn
 import { clearClipboard, copyItem, createUnit, deleteUnit, pasteLesson, pasteUnit, readClipboard, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
 import { accessOf } from "@/lib/course-settings";
 import { AccessBadge } from "@/components/admin/access-badge";
+import { ActivityDialogs, ActivityToolbar, DragHandle, type ToolbarLabels } from "@/components/admin/activity-toolbar";
+import { createClient } from "@/lib/supabase/server";
 
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]">): Promise<Metadata> {
@@ -39,6 +41,14 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
   const ts = dict.courseSettings;
   const access = accessOf(subject);
   const clip = await readClipboard();
+  const tb: ToolbarLabels = { ...t.tb, moveUp: t.moveUp, moveDown: t.moveDown, unitTitle: t.unitTitle };
+  // Every course and unit, for "Move to another unit or course".
+  const { data: allCourses } = await (await createClient()).from("subjects").select("id, title, position, units(id, title, position)").order("position");
+  const destinations = (allCourses ?? []).map((c) => ({
+    id: c.id as string,
+    title: c.title as string,
+    units: [...((c.units ?? []) as { id: string; title: string; position: number }[])].sort((a, b) => a.position - b.position).map(({ id, title }) => ({ id, title })),
+  }));
   const copyIcon = (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
       <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -156,10 +166,16 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
               </form>
             </div>
 
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line" data-unit-list={unit.id}>
               {unit.lessons.length === 0 && <li className="px-5 py-4 text-sm text-muted">{t.noLessons}</li>}
               {unit.lessons.map((lesson, li) => (
-                <li key={lesson.id} data-activity={lesson.kind} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                <li
+                  key={lesson.id}
+                  data-activity={lesson.kind}
+                  data-lesson-id={lesson.id}
+                  className="activity-row group/row flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
+                >
+                  <DragHandle label={tb.drag} />
                   <OutlineIcon kind={lesson.kind} topic={lesson.shownTopic} />
                   <Link href={`/${locale}/admin/lessons/${lesson.id}`} className="group min-w-0 flex-1">
                     <span className="block truncate font-medium text-navy-900 group-hover:underline">
@@ -189,15 +205,16 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                     </form>
                   )}
                   <PublishToggle table="lessons" id={lesson.id} locale={locale} published={lesson.is_published} labels={toggleLabels} />
-                  <MoveButtons
-                    table="lessons"
-                    id={lesson.id}
+                  <ActivityToolbar
                     locale={locale}
+                    lessonId={lesson.id}
+                    unitId={unit.id}
+                    title={lesson.title}
                     isFirst={li === 0}
                     isLast={li === unit.lessons.length - 1}
-                    labels={moveLabels}
+                    canPaste={clip?.type === "lesson"}
+                    labels={tb}
                   />
-                  {copyButton("lesson", lesson.id)}
                 </li>
               ))}
             </ul>
@@ -227,6 +244,8 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
           </li>
         ))}
       </ol>
+
+      <ActivityDialogs locale={locale} destinations={destinations} labels={tb} />
 
       {clip?.type === "unit" && (
         <ActionForm action={pasteUnit} savedLabel={t.saved} className="paste-unit mt-6 flex flex-wrap items-center gap-2">
