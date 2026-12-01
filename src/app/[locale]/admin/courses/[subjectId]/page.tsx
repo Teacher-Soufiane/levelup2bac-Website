@@ -10,7 +10,7 @@ import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
-import { createUnit, deleteUnit, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
+import { clearClipboard, copyItem, createUnit, deleteUnit, pasteLesson, pasteUnit, readClipboard, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
 import { accessOf } from "@/lib/course-settings";
 import { AccessBadge } from "@/components/admin/access-badge";
 
@@ -38,6 +38,29 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
   const moveLabels = { up: t.moveUp, down: t.moveDown };
   const ts = dict.courseSettings;
   const access = accessOf(subject);
+  const clip = await readClipboard();
+  const copyIcon = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </svg>
+  );
+  const copyButton = (type: "lesson" | "unit", id: string) => (
+    <form action={copyItem}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="type" value={type} />
+      <input type="hidden" name="id" value={id} />
+      <button
+        title={type === "unit" ? t.copyUnit : t.copyActivity}
+        aria-label={type === "unit" ? t.copyUnit : t.copyActivity}
+        className={`copy-${type} inline-flex h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-line transition hover:text-navy-800 hover:ring-navy-700 ${
+          clip?.id === id ? "bg-navy-800 text-white ring-navy-800 hover:text-white" : ""
+        }`}
+      >
+        {copyIcon}
+      </button>
+    </form>
+  );
 
   return (
     <>
@@ -66,6 +89,20 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
           {t.preview}
         </Link>
       </div>
+
+      {clip && (
+        <div className="clipboard-bar mt-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-navy-700/20 bg-navy-50 px-4 py-3 text-sm text-navy-900">
+          {copyIcon}
+          <span>
+            {t.copied}: <strong className="bidi-plain">{clip.title}</strong>
+            <span className="ms-2 text-xs text-muted">{t.pasteNote}</span>
+          </span>
+          <form action={clearClipboard} className="ms-auto">
+            <input type="hidden" name="locale" value={locale} />
+            <button className="rounded-full px-3 py-1 text-xs font-semibold text-muted ring-1 ring-line hover:text-navy-800">{t.clearClipboard}</button>
+          </form>
+        </div>
+      )}
 
       {/* Units and lessons */}
       <h2 className="mt-10 text-xl font-semibold text-navy-900">{t.units}</h2>
@@ -109,6 +146,7 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                 isLast={ui === subject.units.length - 1}
                 labels={moveLabels}
               />
+              {copyButton("unit", unit.id)}
               <form action={deleteUnit}>
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="id" value={unit.id} />
@@ -159,11 +197,22 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                     isLast={li === unit.lessons.length - 1}
                     labels={moveLabels}
                   />
+                  {copyButton("lesson", lesson.id)}
                 </li>
               ))}
             </ul>
 
             <div className="border-t border-line bg-paper/60 px-4 py-3 sm:px-5">
+              {clip?.type === "lesson" && (
+                <ActionForm action={pasteLesson} savedLabel={t.saved} className="paste-lesson mb-3 flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="unit_id" value={unit.id} />
+                  <button className={`${ghostBtn} gap-2 border-dashed`}>
+                    {copyIcon}
+                    {t.pasteHere}: <span className="bidi-plain max-w-[16rem] truncate">{clip.title}</span>
+                  </button>
+                </ActionForm>
+              )}
               <AddActivity
                 locale={locale}
                 unitId={unit.id}
@@ -178,6 +227,16 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
           </li>
         ))}
       </ol>
+
+      {clip?.type === "unit" && (
+        <ActionForm action={pasteUnit} savedLabel={t.saved} className="paste-unit mt-6 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="subject_id" value={subject.id} />
+          <button className={`${primaryBtn} gap-2`}>
+            {t.pasteUnit}: <span className="bidi-plain max-w-[20rem] truncate">{clip.title}</span>
+          </button>
+        </ActionForm>
+      )}
 
       <section className="mt-6 rounded-[var(--radius-card)] border border-dashed border-navy-700/30 bg-white/60 p-5">
         <h3 className="font-semibold text-navy-900">{t.newUnit}</h3>

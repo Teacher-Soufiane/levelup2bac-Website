@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -895,4 +896,174 @@ export async function revokeCertificate(formData: FormData) {
   const code = str(formData, "code", 20);
   if (code) await supabase.from("certificates").delete().eq("code", code);
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// Copy and paste: an activity into any unit, a unit into any course
+// ---------------------------------------------------------------------------
+
+const CLIP_COOKIE = "lu_admin_clip";
+
+export type Clipboard = { type: "lesson" | "unit"; id: string; title: string };
+
+/** What the teacher last copied (kept for a week in this browser). */
+export async function readClipboard(): Promise<Clipboard | null> {
+  const raw = (await cookies()).get(CLIP_COOKIE)?.value;
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Clipboard;
+    return (v.type === "lesson" || v.type === "unit") && typeof v.id === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function copyItem(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  const type = str(formData, "type") === "unit" ? "unit" : "lesson";
+  const id = str(formData, "id");
+  const { data } = await supabase.from(type === "unit" ? "units" : "lessons").select("title").eq("id", id).maybeSingle();
+  if (!data) return;
+  (await cookies()).set(CLIP_COOKIE, JSON.stringify({ type, id, title: String(data.title).slice(0, 160) }), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 7 * 24 * 3600,
+  });
+  refresh();
+}
+
+export async function clearClipboard(formData: FormData) {
+  await adminContext(formData);
+  (await cookies()).delete(CLIP_COOKIE);
+  refresh();
+}
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+
+/** Last part of a storage path, safe to reuse in a new path. */
+function baseName(path: string) {
+  return (path.split("/").pop() || "file").replace(/[^\w.-]/g, "_");
+}
+
+/**
+ * Copy one activity into a unit: its settings, text, video, quiz questions with
+ * their answers, picture and downloadable files (files are copied, so deleting
+ * one copy never breaks the other). Returns the new activity's id.
+ */
+async function duplicateLesson(supabase: Db, sourceId: string, unitId: string, subjectId: string, opts: { draft: boolean }) {
+  const { data: src } = await supabase.from("lessons").select("*").eq("id", sourceId).maybeSingle();
+  if (!src) return null;
+  const { data: created, error } = await supabase
+    .from("lessons")
+    .insert({
+      unit_id: unitId,
+      title: src.title,
+      summary: src.summary,
+      body: src.body,
+      kind: src.kind,
+      topic: src.topic,
+      video_id: src.video_id,
+      video_duration_seconds: src.video_duration_seconds,
+      media_url: src.media_url,
+      is_prerequisite: src.is_prerequisite,
+      is_published: opts.draft ? false : src.is_published,
+      position: await nextPosition(supabase, "lessons", unitId),
+    })
+    .select("id")
+    .single();
+  if (error || !created) return null;
+  const newId = created.id as string;
+
+  // Picture: copied into the target course's image folder.
+  if (src.thumbnail_path) {
+    const to = `${subjectId}/copy-${crypto.randomUUID()}-${baseName(src.thumbnail_path)}`;
+    const { error: e } = await supabase.storage.from(IMAGE_BUCKET).copy(src.thumbnail_path, to);
+    if (!e) await supabase.from("lessons").update({ thumbnail_path: to }).eq("id", newId);
+  }
+
+  // Quiz and in-video questions, with their answer keys.
+  const { data: questions } = await supabase.from("questions").select("*").eq("lesson_id", sourceId).order("position");
+  if (questions?.length) {
+    const { data: keys } = await supabase.from("question_keys").select("question_id, correct").in("question_id", questions.map((q) => q.id));
+    const keyOf = new Map((keys ?? []).map((k) => [k.question_id as string, k.correct]));
+    for (const q of questions) {
+      const { data: nq } = await supabase
+        .from("questions")
+        .insert({
+          lesson_id: newId,
+          placement: q.placement,
+          at_seconds: q.at_seconds,
+          position: q.position,
+          type: q.type,
+          prompt: q.prompt,
+          options: q.options,
+          explanation: q.explanation,
+          points: q.points,
+        })
+        .select("id")
+        .single();
+      if (nq && keyOf.has(q.id)) await supabase.from("question_keys").insert({ question_id: nq.id, correct: keyOf.get(q.id) });
+    }
+  }
+
+  // Downloadable files.
+  const { data: materials } = await supabase.from("lesson_materials").select("*").eq("lesson_id", sourceId).order("position");
+  for (const m of materials ?? []) {
+    const to = `${newId}/${crypto.randomUUID()}-${baseName(m.storage_path)}`;
+    const { error: e } = await supabase.storage.from("materials").copy(m.storage_path, to);
+    if (e) continue;
+    await supabase.from("lesson_materials").insert({
+      lesson_id: newId,
+      file_name: m.file_name,
+      storage_path: to,
+      size_bytes: m.size_bytes,
+      mime_type: m.mime_type,
+      position: m.position,
+    });
+  }
+  return newId;
+}
+
+/** Paste the copied activity at the end of a unit, as a draft. */
+export async function pasteLesson(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const clip = await readClipboard();
+  const unitId = str(formData, "unit_id");
+  if (!clip || clip.type !== "lesson") return { error: t.error };
+  const { data: unit } = await supabase.from("units").select("subject_id").eq("id", unitId).maybeSingle();
+  if (!unit) return { error: t.error };
+  const id = await duplicateLesson(supabase, clip.id, unitId, unit.subject_id as string, { draft: true });
+  if (!id) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+/** Paste the copied unit, with all its activities, at the end of a course, as a draft. */
+export async function pasteUnit(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const clip = await readClipboard();
+  const subjectId = str(formData, "subject_id");
+  if (!clip || clip.type !== "unit") return { error: t.error };
+  const { data: src } = await supabase.from("units").select("*").eq("id", clip.id).maybeSingle();
+  const { data: subject } = await supabase.from("subjects").select("id").eq("id", subjectId).maybeSingle();
+  if (!src || !subject) return { error: t.error };
+  const { data: unit, error } = await supabase
+    .from("units")
+    .insert({
+      subject_id: subjectId,
+      title: src.title,
+      description: src.description,
+      is_free: src.is_free,
+      is_published: false,
+      position: await nextPosition(supabase, "units", subjectId),
+    })
+    .select("id")
+    .single();
+  if (error || !unit) return { error: t.error };
+  const { data: lessons } = await supabase.from("lessons").select("id").eq("unit_id", src.id).order("position");
+  for (const l of lessons ?? []) await duplicateLesson(supabase, l.id as string, unit.id as string, subjectId, { draft: false });
+  refresh();
+  return { saved: true };
 }
