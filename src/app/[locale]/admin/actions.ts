@@ -317,6 +317,11 @@ export async function updateLesson(_prev: AdminFormState, formData: FormData): P
     update.media_url = media;
   }
 
+  // Switching away from a YouTube / audio / embed activity: forget its old link.
+  if (!("media_url" in update) && current && current.kind !== kind && ["youtube", "audio", "embed"].includes(current.kind)) {
+    update.media_url = "";
+  }
+
   const { error } = await supabase.from("lessons").update(update).eq("id", id);
   if (error) return { error: t.error };
   refresh();
