@@ -3,6 +3,7 @@ import type { Dictionary } from "@/i18n/dictionaries/fr";
 import type { UnitWithLessons } from "@/lib/courses";
 import { ACTIVITY_ICON, TOPIC_ICON, TOPIC_STYLE, formatClock } from "@/lib/activities";
 import { courseImageUrl } from "@/lib/course-page";
+import { bunnyFrameUrl } from "@/lib/video/bunny";
 import { Glyph, LockGlyph } from "@/components/activity-icon";
 
 type Status = "completed" | "in_progress" | undefined;
@@ -48,7 +49,7 @@ export function UnitGrid({
           {unit.lessons.map((lesson) => {
             const status = statuses.get(lesson.id) as Status;
             const locked = Boolean(locks?.has(lesson.id));
-            const url = courseImageUrl(lesson.thumbnail_path);
+            const url = courseImageUrl(lesson.thumbnail_path) ?? (lesson.kind === "video" ? bunnyFrameUrl(lesson.video_id) : null);
             const topic = lesson.shownTopic;
             return (
               <li key={lesson.id} data-activity={lesson.kind}>

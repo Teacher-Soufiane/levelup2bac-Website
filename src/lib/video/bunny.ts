@@ -120,6 +120,11 @@ export async function getBunnyVideoStatus(videoId: string): Promise<BunnyVideoSt
 const cdnHost = env("BUNNY_STREAM_CDN_HOSTNAME").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 export const hasBunnyThumbnails = /^[\w.-]+$/.test(cdnHost);
 
+/** The video's own preview image on Bunny, used when the teacher hasn't added a picture. */
+export function bunnyFrameUrl(videoId: string | null | undefined): string | null {
+  return hasBunnyThumbnails && videoId && /^[0-9a-f-]{36}$/i.test(videoId) ? `https://${cdnHost}/${videoId}/thumbnail.jpg` : null;
+}
+
 export type LibraryVideo = {
   id: string;
   title: string;

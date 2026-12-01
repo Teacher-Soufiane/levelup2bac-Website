@@ -17,6 +17,10 @@ import { VideoSourceField } from "@/components/admin/video-source-field";
 import { VideoProcessing, VideoUploader } from "@/components/admin/video-uploader";
 import { deleteLesson, deleteMaterial, updateLesson } from "../../actions";
 import { KindFields } from "@/components/admin/kind-fields";
+import { LessonPicture } from "@/components/admin/lesson-picture";
+import { courseImageUrl } from "@/lib/course-page";
+import { bunnyFrameUrl } from "@/lib/video/bunny";
+import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
@@ -39,6 +43,8 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
   const mediaValue = kind === "youtube" && lesson.media_url ? `https://www.youtube.com/watch?v=${lesson.media_url}` : lesson.media_url;
   const label = "mb-1.5 block text-sm font-medium text-navy-900";
   const external = readExternalVideo(lesson.media_url);
+  const { data: thumb } = await (await createClient()).from("lessons").select("thumbnail_path").eq("id", lesson.id).maybeSingle();
+  const tp = dict.coursePage;
 
   return (
     <>
@@ -201,6 +207,24 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
         </section>
 
         <div className="space-y-6">
+          <LessonPicture
+            locale={locale}
+            subjectId={subject.id}
+            lessonId={lesson.id}
+            url={courseImageUrl((thumb?.thumbnail_path as string | null | undefined) ?? null)}
+            fallbackUrl={kind === "video" ? bunnyFrameUrl(lesson.video_id) : null}
+            labels={{
+              title: tp.picture,
+              lead: tp.pictureLead,
+              add: tp.addPicture,
+              change: tp.changePicture,
+              remove: tp.removePicture,
+              uploading: t.uploading,
+              failed: t.uploadFailed,
+              tooBig: t.fileTooBig,
+              fromVideo: tp.fromVideo,
+            }}
+          />
           <section className="rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
             <h2 className="mb-4 text-lg font-semibold text-navy-900">{t.materials}</h2>
             {materials.length === 0 ? (
