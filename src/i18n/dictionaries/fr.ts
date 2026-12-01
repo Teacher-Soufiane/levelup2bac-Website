@@ -161,6 +161,7 @@ const fr = {
     pasteUnit: "Coller l'unité",
     clearClipboard: "Effacer",
     pasteNote: "La copie est ajoutée en brouillon : publiez-la quand elle est prête.",
+    publishAll: "Publier toutes les activités",
     copySuffix: "(copie)",
     tb: {
       drag: "Glisser pour réordonner",
