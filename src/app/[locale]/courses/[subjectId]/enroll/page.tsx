@@ -124,6 +124,7 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
           labels={t}
           summary={summary}
           suggestedCoupon={suggestedCoupon}
+          codNote={settings.codNote}
         />
       </div>
     </div>

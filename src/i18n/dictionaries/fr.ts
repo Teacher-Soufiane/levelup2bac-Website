@@ -854,6 +854,9 @@ const fr = {
     payment: "payé",
   },
   payments: {
+    codNote: "Note jaune au-dessus du formulaire de livraison",
+    codNoteLead: "Affichée en jaune aux élèves qui choisissent le paiement à la livraison. Laissez vide pour garder la note par défaut du site (affichée en gris dans la case).",
+    codNoteSetup: "Exécutez le fichier 16-cod-note.sql dans Supabase pour enregistrer la note jaune. Le reste est enregistré.",
     cod: "Paiement à la livraison",
     codDetails: "Ce que lisent les élèves avant de commander : villes livrées, délai, frais de livraison…",
     offered: "Moyens de paiement proposés aux élèves",

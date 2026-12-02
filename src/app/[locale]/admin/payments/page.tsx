@@ -177,6 +177,11 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
               <span className={label}>{t.cod}</span>
               <textarea name="cod" rows={5} maxLength={2000} defaultValue={settings.cod} placeholder={t.codDetails} className={`${inputClass} text-sm`} dir="auto" />
             </label>
+            <label className="block md:col-span-3">
+              <span className={label}>{t.codNote}</span>
+              <span className="mb-1.5 block text-xs text-muted">{t.codNoteLead}</span>
+              <textarea name="cod_note" rows={3} maxLength={1000} defaultValue={settings.codNote} placeholder={dict.enroll.codHint} className={`${inputClass} cod-note-input bg-gold-100/60 text-sm`} dir="auto" />
+            </label>
           </div>
           <div>
             <button className={`${primaryBtn} save-payment-settings`}>{t.save}</button>

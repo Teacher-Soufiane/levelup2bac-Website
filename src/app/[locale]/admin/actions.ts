@@ -854,7 +854,7 @@ export async function deleteCoupon(formData: FormData) {
 }
 
 export async function savePaymentSettings(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
-  const { supabase, t } = await adminContext(formData);
+  const { locale, supabase, t } = await adminContext(formData);
   const { error } = await supabase
     .from("payment_settings")
     .update({
@@ -866,6 +866,10 @@ export async function savePaymentSettings(_prev: AdminFormState, formData: FormD
     })
     .eq("id", true);
   if (error) return { error: t.error };
+  // Saved separately so the rest still saves before setup file 16 is run.
+  const note = str(formData, "cod_note", 1000);
+  const { error: noteError } = await supabase.from("payment_settings").update({ cod_note: note }).eq("id", true);
+  if (noteError && note) return { error: getDictionary(locale).payments.codNoteSetup };
   refresh();
   return { saved: true };
 }
