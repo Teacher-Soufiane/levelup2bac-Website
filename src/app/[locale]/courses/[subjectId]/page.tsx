@@ -66,9 +66,23 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
       {certSettings?.enabled && completion && completion.total > 0 && (
         <CertificateBox locale={locale} subjectId={subject.id} code={certCode} done={completion.done} total={completion.total} t={dict.certificates} />
       )}
-      <UnitBadges badges={badges} t={dict.badges} />
     </>
   );
+  const badgePanel = badges.length ? (
+    <aside className="badge-panel mb-8 lg:sticky lg:top-24 lg:mb-0 lg:self-start">
+      <UnitBadges badges={badges} t={dict.badges} />
+    </aside>
+  ) : null;
+  /** The units, with the badge panel beside them on wide screens. */
+  const withBadges = (content: React.ReactNode) =>
+    badgePanel ? (
+      <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8">
+        {badgePanel}
+        <div className="min-w-0">{content}</div>
+      </div>
+    ) : (
+      content
+    );
 
   const sections = parseSections(subject.page_sections, subject.id) ?? defaultSections();
   const hasHero = sections.some((sec) => sec.type === "hero");
@@ -259,7 +273,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
             {rewards}
             {subject.units.length === 0 ? (
               <p className="text-center text-muted">{t.empty}</p>
-            ) : (
+            ) : withBadges(
               <UnitsView
                 initial={sec.display}
                 storageKey={`lu2b-units-view-${subject.id}`}
@@ -272,7 +286,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
                     ))}
                   </div>
                 }
-              />
+              />,
             )}
             </div>
           </div>
