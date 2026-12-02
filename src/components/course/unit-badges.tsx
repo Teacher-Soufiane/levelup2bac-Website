@@ -19,7 +19,7 @@ export function unitBadges(units: UnitWithLessons[], statuses: Map<string, Lesso
     });
 }
 
-function Medal({ n, earned, className = "h-16 w-14" }: { n: number; earned: boolean; className?: string }) {
+export function Medal({ n, earned, className = "h-16 w-14" }: { n: number; earned: boolean; className?: string }) {
   const c = COLORS[(n - 1) % COLORS.length];
   return (
     <svg viewBox="0 0 64 72" className={`${className} shrink-0 drop-shadow-sm`} aria-hidden>

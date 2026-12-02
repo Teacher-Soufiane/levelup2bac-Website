@@ -1185,3 +1185,62 @@ export async function publishUnitLessons(formData: FormData) {
   await supabase.from("lessons").update({ is_published: true }).eq("unit_id", str(formData, "id")).eq("is_published", false);
   refresh();
 }
+
+// ---------------------------------------------------------------------------
+// Student profile (admin): name, enrolment, private tags and notes
+// ---------------------------------------------------------------------------
+
+export async function updateStudent(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const name = str(formData, "full_name", 120);
+  if (!name) return { error: t.required };
+  const { data, error } = await supabase.from("profiles").update({ full_name: name }).eq("id", str(formData, "id")).select("id");
+  if (error || !data?.length) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function enrollStudent(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const subjectId = str(formData, "subject_id");
+  if (!subjectId) return { error: t.required };
+  const { error } = await supabase
+    .from("enrollments")
+    .upsert({ user_id: str(formData, "user_id"), subject_id: subjectId, source: "manual", expires_at: null }, { onConflict: "user_id,subject_id" });
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function addStudentTag(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const tag = str(formData, "tag", 40).replace(/\s+/g, " ");
+  if (!tag) return { error: t.required };
+  const { error } = await supabase.from("student_tags").upsert({ student_id: str(formData, "student_id"), tag }, { onConflict: "student_id,tag" });
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function removeStudentTag(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("student_tags").delete().eq("student_id", str(formData, "student_id")).eq("tag", str(formData, "tag", 40));
+  refresh();
+}
+
+export async function addStudentNote(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const body = str(formData, "body", 2000);
+  if (!body) return { error: t.required };
+  const me = await getCurrentProfile();
+  const { error } = await supabase.from("student_notes").insert({ student_id: str(formData, "student_id"), author_id: me?.id ?? null, body });
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function deleteStudentNote(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  await supabase.from("student_notes").delete().eq("id", str(formData, "id"));
+  refresh();
+}
