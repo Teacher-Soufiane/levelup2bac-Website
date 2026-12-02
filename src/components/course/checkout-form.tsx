@@ -23,6 +23,7 @@ export function CheckoutForm({
   summary,
   suggestedCoupon,
   codNote,
+  defaultName,
 }: {
   locale: string;
   userId: string;
@@ -34,6 +35,7 @@ export function CheckoutForm({
   summary: React.ReactNode;
   suggestedCoupon?: string | null;
   codNote?: string;
+  defaultName?: string;
 }) {
   const router = useRouter();
   const [coupon, setCoupon] = useState("");
@@ -42,7 +44,7 @@ export function CheckoutForm({
   const [method, setMethod] = useState<PaymentMethod>(methods[0] ?? "bank");
   const [reference, setReference] = useState("");
   const [receipt, setReceipt] = useState<{ path: string; name: string } | null>(null);
-  const [delivery, setDelivery] = useState({ phone: "", city: "", address: "" });
+  const [delivery, setDelivery] = useState({ name: defaultName ?? "", phone: "", track: "", city: "", address: "" });
   const [busy, setBusy] = useState<"upload" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -246,8 +248,21 @@ export function CheckoutForm({
                 </p>
               )}
               <label className="block text-sm font-medium text-navy-900">
+                {labels.fullName}
+                <input name="full_name" required maxLength={120} dir="auto" autoComplete="name" value={delivery.name} onChange={(e) => setDelivery({ ...delivery, name: e.target.value })} className={`${field} mt-1`} />
+              </label>
+              <label className="block text-sm font-medium text-navy-900">
                 {labels.phone}
                 <input name="phone" type="tel" required minLength={6} maxLength={40} dir="ltr" value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} className={`${field} mt-1`} />
+              </label>
+              <label className="block text-sm font-medium text-navy-900">
+                {labels.track}
+                <input name="bac_track" required maxLength={120} dir="auto" list="bac-tracks" placeholder={labels.trackPlaceholder} value={delivery.track} onChange={(e) => setDelivery({ ...delivery, track: e.target.value })} className={`${field} mt-1`} />
+                <datalist id="bac-tracks">
+                  {labels.tracks.map((tr) => (
+                    <option key={tr} value={tr} />
+                  ))}
+                </datalist>
               </label>
               <label className="block text-sm font-medium text-navy-900">
                 {labels.city}

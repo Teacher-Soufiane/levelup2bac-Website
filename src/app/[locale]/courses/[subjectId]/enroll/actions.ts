@@ -31,10 +31,14 @@ export async function requestEnrollment(input: {
   phone: string;
   city: string;
   address: string;
+  name: string;
+  track: string;
 }): Promise<EnrollResult> {
   if (!UUID_RE.test(input.optionId) || !PAYMENT_METHODS.includes(input.method)) return { error: "generic" };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("request_enrollment", {
+  const cod = input.method === "cod";
+  if (cod && (!clip(input.name, 120) || !clip(input.track, 120))) return { error: "delivery" };
+  const base = {
     option_id: input.optionId,
     coupon: clip(input.coupon, 40),
     pay_method: input.method,
@@ -42,8 +46,19 @@ export async function requestEnrollment(input: {
     receipt: input.receipt ? clip(input.receipt, 300) : null,
     delivery_phone: clip(input.phone, 40),
     delivery_city: clip(input.city, 80),
+  };
+  let { error } = await supabase.rpc("request_enrollment", {
+    ...base,
     delivery_address: clip(input.address, 500),
+    delivery_name: clip(input.name, 120),
+    bac_track: clip(input.track, 120),
   });
+  // Before setup file 17 the function has no name/track arguments: keep
+  // orders working by putting them at the top of the address.
+  if (error?.code === "PGRST202") {
+    const extra = cod ? `${clip(input.name, 120)} · ${clip(input.track, 120)}\n` : "";
+    ({ error } = await supabase.rpc("request_enrollment", { ...base, delivery_address: clip(extra + input.address, 500) }));
+  }
   if (error) {
     if (error.code === "23505") return { error: "pending" };
     if (error.message.includes("coupon")) return { error: "coupon" };

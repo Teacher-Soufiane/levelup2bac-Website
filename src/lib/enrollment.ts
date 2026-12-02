@@ -15,6 +15,9 @@ export type Payment = {
   phone: string;
   city: string;
   address: string;
+  /** Cash on delivery, from setup file 17. */
+  full_name?: string;
+  bac_track?: string;
   reference: string;
   receipt_path: string | null;
   status: "pending" | "approved" | "rejected";
