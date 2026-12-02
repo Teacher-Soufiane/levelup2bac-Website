@@ -8,6 +8,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentProfile } from "@/lib/auth";
 import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
+import { siteOrigin } from "@/lib/site-url";
 import {
   createUploadTicket,
   deleteBunnyVideo,
@@ -1243,4 +1244,51 @@ export async function deleteStudentNote(formData: FormData) {
   const { supabase } = await adminContext(formData);
   await supabase.from("student_notes").delete().eq("id", str(formData, "id"));
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// "Manage user": reset password email, anonymize, delete
+// ---------------------------------------------------------------------------
+
+/** Sends the student the usual "choose a new password" email, in their language. */
+export async function sendStudentPasswordReset(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const { data: student } = await supabase.from("profiles").select("email, locale").eq("id", str(formData, "id")).maybeSingle();
+  if (!student) return { error: t.error };
+  const { error } = await supabase.auth.resetPasswordForEmail(student.email as string, {
+    redirectTo: `${await siteOrigin()}/auth/callback?next=/${student.locale}/reset-password`,
+  });
+  if (error) return { error: t.error };
+  return { saved: true };
+}
+
+/** Checks the typed confirmation against the student's email before anything irreversible. */
+async function confirmedStudent(formData: FormData) {
+  const { locale, supabase, t } = await adminContext(formData);
+  const id = str(formData, "id");
+  const { data: student } = await supabase.from("profiles").select("email, role").eq("id", id).maybeSingle();
+  const typed = str(formData, "confirm", 320).toLowerCase();
+  const ok = Boolean(student && student.role !== "admin" && typed && typed === String(student.email).toLowerCase());
+  return { locale, supabase, t, id, ok, tm: getDictionary(locale).studentProfile.manage };
+}
+
+export async function anonymizeStudent(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, id, ok, tm, t } = await confirmedStudent(formData);
+  if (!ok) return { error: tm.confirmMismatch };
+  const { error } = await supabase.rpc("anonymize_student", { target: id });
+  if (error) return { error: /function|schema cache/i.test(error.message) ? tm.setupNeeded : t.error };
+  refresh();
+  return { saved: true };
+}
+
+export async function deleteStudent(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, id, ok, tm, t } = await confirmedStudent(formData);
+  if (!ok) return { error: tm.confirmMismatch };
+  // Payment receipts live in storage: remove them first, then the account.
+  const { data: files } = await supabase.storage.from("receipts").list(id, { limit: 1000 });
+  if (files?.length) await supabase.storage.from("receipts").remove(files.map((f) => `${id}/${f.name}`));
+  const { error } = await supabase.rpc("delete_student", { target: id });
+  if (error) return { error: /function|schema cache/i.test(error.message) ? tm.setupNeeded : t.error };
+  refresh();
+  redirect(`/${locale}/admin/students`);
 }

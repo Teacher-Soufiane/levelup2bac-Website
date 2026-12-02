@@ -11,13 +11,18 @@ import { Medal } from "@/components/course/unit-badges";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { DialogButton } from "@/components/admin/dialog-button";
+import { Modal } from "@/components/admin/modal";
+import { ManageMenu, TypeToConfirm, type ManageGroup } from "@/components/admin/manage-menu";
 import { ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
 import {
   addStudentNote,
   addStudentTag,
+  anonymizeStudent,
+  deleteStudent,
   deleteStudentNote,
   enrollStudent,
   removeStudentTag,
+  sendStudentPasswordReset,
   setAccountActive,
   unenroll,
   updateStudent,
@@ -138,6 +143,31 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
   } as const;
   const activityLabel = { opened: t.opened, completed: t.completed, quiz: t.quiz, certificate: t.certificate };
 
+  const tm = t.manage;
+  // Admin accounts (and your own) are never suspended, anonymized or deleted from here.
+  const removable = student.role !== "admin" && student.id !== me.id;
+  const anonymized = student.email.endsWith("@deleted.invalid");
+  const manageGroups: ManageGroup[] = [
+    {
+      title: tm.profile,
+      items: [
+        ...(anonymized ? [] : [{ kind: "dialog" as const, target: "dlg-reset", label: tm.resetPassword, className: "reset-password" }]),
+        ...(anonymized ? [] : [{ kind: "link" as const, href: `mailto:${student.email}`, label: tm.sendEmail, className: "send-email" }]),
+      ],
+    },
+    { title: tm.products, items: [{ kind: "dialog", target: "dlg-enroll", label: tm.enroll, className: "enroll-student" }] },
+    removable
+      ? {
+          title: tm.remove,
+          items: [
+            { kind: "submit", form: "suspend-form", label: student.is_active ? tm.suspend : tm.unsuspend, className: "suspend-user" },
+            ...(anonymized ? [] : [{ kind: "dialog" as const, target: "dlg-anonymize", label: tm.anonymize, className: "anonymize-user", danger: true }]),
+            { kind: "dialog", target: "dlg-delete", label: tm.delete, className: "delete-user", danger: true },
+          ],
+        }
+      : { title: tm.remove, items: [], note: tm.adminNote },
+  ];
+
   return (
     <>
       <Link href={`/${locale}/admin/students`} className="text-sm text-muted hover:text-navy-800">
@@ -178,40 +208,65 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
             <button className={primaryBtn}>{t.save}</button>
           </ActionForm>
         </DialogButton>
-        <DialogButton label={t.enroll} title={t.enroll} closeLabel={closeLabel} className={`${ghostBtn} enroll-student`}>
-          <ActionForm action={enrollStudent} savedLabel={t.saved} className="space-y-4">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="user_id" value={student.id} />
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-navy-900">{t.course}</span>
-              <select name="subject_id" required defaultValue="" className={inputClass}>
-                <option value="" disabled>
-                  …
+        <ManageMenu label={tm.button} groups={manageGroups} />
+      </div>
+
+      {/* What the "Manage user" menu opens */}
+      <Modal id="dlg-reset" title={tm.resetPassword} closeLabel={closeLabel}>
+        <ActionForm action={sendStudentPasswordReset} savedLabel={tm.resetSent} className="space-y-4">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="id" value={student.id} />
+          <p className="text-sm text-muted">
+            <span dir="ltr">{student.email}</span>
+          </p>
+          <button className={`${primaryBtn} send-reset`}>{tm.resetPassword}</button>
+        </ActionForm>
+      </Modal>
+      <Modal id="dlg-enroll" title={t.enroll} closeLabel={closeLabel}>
+        <ActionForm action={enrollStudent} savedLabel={t.saved} className="space-y-4">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="user_id" value={student.id} />
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-navy-900">{t.course}</span>
+            <select name="subject_id" required defaultValue="" className={inputClass}>
+              <option value="" disabled>
+                …
+              </option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
                 </option>
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className={primaryBtn}>{t.enrollBtn}</button>
-          </ActionForm>
-        </DialogButton>
-        <a href={`mailto:${student.email}`} className={`${ghostBtn} send-email`}>
-          {t.sendEmail}
-        </a>
-        {student.id !== me.id && (
-          <form action={setAccountActive} className="ms-auto">
+              ))}
+            </select>
+          </label>
+          <button className={primaryBtn}>{t.enrollBtn}</button>
+        </ActionForm>
+      </Modal>
+      {removable && (
+        <>
+          <form id="suspend-form" action={setAccountActive} className="hidden">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={student.id} />
             <input type="hidden" name="value" value={String(!student.is_active)} />
-            <button className="rounded-full px-3 py-2 text-sm font-medium text-muted ring-1 ring-line hover:text-navy-800">
-              {student.is_active ? dict.admin.deactivate : dict.admin.activate}
-            </button>
           </form>
-        )}
-      </div>
+          <Modal id="dlg-anonymize" title={tm.anonymizeTitle} closeLabel={closeLabel}>
+            <ActionForm action={anonymizeStudent} savedLabel={tm.done} className="anonymize-form">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={student.id} />
+              <p className="mb-4 text-sm text-muted">{tm.anonymizeLead}</p>
+              <TypeToConfirm expected={student.email} label={tm.typeEmail} button={tm.anonymize} />
+            </ActionForm>
+          </Modal>
+          <Modal id="dlg-delete" title={tm.deleteTitle} closeLabel={closeLabel}>
+            <ActionForm action={deleteStudent} className="delete-form">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={student.id} />
+              <p className="mb-4 text-sm text-muted">{tm.deleteLead}</p>
+              <TypeToConfirm expected={student.email} label={tm.typeEmail} button={tm.delete} />
+            </ActionForm>
+          </Modal>
+        </>
+      )}
 
       {/* Tabs */}
       <nav className="student-tabs mt-6 flex gap-1 overflow-x-auto border-b border-line" aria-label={t.tabs.overview}>
