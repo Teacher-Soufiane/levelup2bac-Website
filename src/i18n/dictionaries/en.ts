@@ -853,6 +853,9 @@ const en: Dictionary = {
     payment: "paid",
   },
   payments: {
+    codNote: "Yellow note above the delivery form",
+    codNoteLead: "Shown in yellow to students who choose cash on delivery. Leave it empty to keep the site's default note (shown greyed out in the box).",
+    codNoteSetup: "Run setup file 16-cod-note.sql in Supabase to save the yellow note. The rest was saved.",
     cod: "Cash on delivery",
     codDetails: "What students read before ordering: delivery cities, delay, delivery fee…",
     offered: "Ways to pay offered to students",

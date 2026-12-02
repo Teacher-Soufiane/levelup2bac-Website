@@ -22,6 +22,7 @@ export function CheckoutForm({
   labels,
   summary,
   suggestedCoupon,
+  codNote,
 }: {
   locale: string;
   userId: string;
@@ -32,6 +33,7 @@ export function CheckoutForm({
   labels: Labels;
   summary: React.ReactNode;
   suggestedCoupon?: string | null;
+  codNote?: string;
 }) {
   const router = useRouter();
   const [coupon, setCoupon] = useState("");
@@ -235,7 +237,9 @@ export function CheckoutForm({
           <h2 className="text-lg font-semibold text-navy-900">{method === "cod" ? labels.deliveryTitle : labels.detailsTitle}</h2>
           {method === "cod" ? (
             <div className="mt-3 grid gap-3">
-              <p className="rounded-xl bg-gold-100 px-4 py-3 text-sm text-navy-900">{labels.codHint}</p>
+              <p className="cod-note whitespace-pre-line rounded-xl bg-gold-100 px-4 py-3 text-sm text-navy-900" dir="auto">
+                {codNote || labels.codHint}
+              </p>
               {details.cod && (
                 <p className="whitespace-pre-line rounded-xl bg-paper px-4 py-3 text-sm text-ink" dir="auto">
                   {details.cod}

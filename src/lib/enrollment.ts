@@ -79,12 +79,17 @@ export async function getMyEnrollments(userId: string) {
 
 export async function getPaymentSettings() {
   const supabase = await createClient();
-  const { data } = await supabase.from("payment_settings").select("bank_details, cashplus_details, cod_details, methods").maybeSingle();
+  // cod_note comes with setup file 16; older databases fall back to the rest.
+  const full = await supabase.from("payment_settings").select("bank_details, cashplus_details, cod_details, cod_note, methods").maybeSingle();
+  const data: Record<string, unknown> | null = full.error
+    ? (await supabase.from("payment_settings").select("bank_details, cashplus_details, cod_details, methods").maybeSingle()).data
+    : full.data;
   const methods = ((data?.methods as string[] | null) ?? PAYMENT_METHODS).filter((m): m is PaymentMethod => (PAYMENT_METHODS as string[]).includes(m));
   return {
     bank: (data?.bank_details as string) ?? "",
     cashplus: (data?.cashplus_details as string) ?? "",
     cod: (data?.cod_details as string) ?? "",
+    codNote: (data?.cod_note as string) ?? "",
     methods,
   };
 }
