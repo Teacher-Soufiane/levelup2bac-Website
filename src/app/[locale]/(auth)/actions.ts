@@ -159,7 +159,8 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
   if (password.length < MIN_PASSWORD) return { error: t.weakPassword };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password });
+  // needs_password marks an account the teacher created by invitation.
+  const { error } = await supabase.auth.updateUser({ password, data: { needs_password: null } });
   if (error) return { error: t[errorKeyFor(error.code)] };
 
   redirect(`/${locale}/dashboard`);

@@ -41,5 +41,14 @@ export async function GET(request: NextRequest) {
       await supabase.from("profiles").update({ locale }).eq("id", u.id);
     }
   }
+  // Invited by the teacher ("Add user"): the account has no password yet, so
+  // the first sign-in goes to "choose your password" whatever the link said.
+  if (ok) {
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.user_metadata?.needs_password) {
+      const lang = isLocale(data.user.user_metadata.locale) ? data.user.user_metadata.locale : isLocale(locale) ? locale : defaultLocale;
+      return NextResponse.redirect(new URL(`/${lang}/reset-password`, origin));
+    }
+  }
   return NextResponse.redirect(new URL(ok ? next : `/${locale}/login?error=link`, origin));
 }
