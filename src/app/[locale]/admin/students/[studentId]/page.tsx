@@ -54,6 +54,7 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
   const me = await requireAdmin(locale);
   const sp = await searchParams;
   const tab: Tab = TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "overview";
+  const added = sp.added === "partial" ? "partial" : sp.added === "1" ? "ok" : null;
   const dict = getDictionary(locale);
   const t = dict.studentProfile;
   const supabase = await createClient();
@@ -177,6 +178,11 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
         {t.back}
       </Link>
 
+      {added && (
+        <p role="status" className={`added-notice mt-4 rounded-2xl px-4 py-3 text-sm font-medium ${added === "partial" ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-800"}`}>
+          {added === "partial" ? dict.addUser.partial : dict.addUser.added}
+        </p>
+      )}
       {/* Header: who, and what the admin can do */}
       <div className="student-header mt-4 flex flex-wrap items-center gap-4">
         <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full font-display text-3xl font-semibold text-white shadow-card ${avatar}`} aria-hidden>

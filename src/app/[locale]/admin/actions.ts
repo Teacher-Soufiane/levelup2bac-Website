@@ -7,7 +7,9 @@ import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentProfile } from "@/lib/auth";
 import { SUBJECT_COLORS, type SubjectColor } from "@/lib/courses";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import { siteOrigin } from "@/lib/site-url";
 import {
   createUploadTicket,
@@ -1291,4 +1293,87 @@ export async function deleteStudent(_prev: AdminFormState, formData: FormData): 
   if (error) return { error: /function|schema cache/i.test(error.message) ? tm.setupNeeded : t.error };
   refresh();
   redirect(`/${locale}/admin/students`);
+}
+
+// ---------------------------------------------------------------------------
+// "Add user": create a student account by invitation, with optional extras
+// ---------------------------------------------------------------------------
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Creates the account by sending a one-time sign-in link (no secret key
+ * needed). A separate client with no cookies is used so the admin's own
+ * session is never touched. The student lands on "choose your password".
+ */
+export async function addUser(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { locale, supabase, t } = await adminContext(formData);
+  const tu = getDictionary(locale).addUser;
+
+  const first = str(formData, "first_name", 60);
+  const last = str(formData, "last_name", 60);
+  const email = str(formData, "email", 320).toLowerCase();
+  const lang = isLocale(str(formData, "language")) ? str(formData, "language") : locale;
+  if (!first) return { error: tu.needName };
+  if (!EMAIL_RE.test(email)) return { error: tu.badEmail };
+
+  const subjects = [...new Set(formData.getAll("subjects").filter((v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)))].slice(0, 50);
+  let expiresAt: string | null = null;
+  if (formData.get("set_expiry") === "on") {
+    const d = str(formData, "expires_at");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || new Date(`${d}T23:59:59Z`).getTime() < Date.now()) return { error: tu.badDate };
+    expiresAt = `${d}T23:59:59Z`;
+  }
+  const withPayment = formData.get("payment") === "on" && subjects.length > 0;
+  const amount = withPayment ? parsePrice(str(formData, "amount", 20)) : 0;
+  const method = str(formData, "method");
+  if (withPayment && (amount === null || !PAYMENT_METHODS.includes(method as (typeof PAYMENT_METHODS)[number]))) return { error: tu.badAmount };
+
+  const { data: existing } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (existing) return { error: tu.exists };
+
+  const inviter = createPlainClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit" },
+  });
+  const { error: inviteError } = await inviter.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=/${lang}/reset-password`,
+      data: { full_name: `${first} ${last}`.trim(), locale: lang, needs_password: true },
+    },
+  });
+  if (inviteError) return { error: inviteError.status === 429 ? tu.rateLimit : tu.inviteFailed };
+
+  const { data: created } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (!created) return { error: t.error };
+  const id = created.id as string;
+  let partial = false;
+
+  const tags = [...new Set(str(formData, "tags", 400).split(/[,،]/).map((s) => s.trim().replace(/\s+/g, " ").slice(0, 40)).filter(Boolean))].slice(0, 20);
+  if (tags.length) {
+    const { error } = await supabase.from("student_tags").insert(tags.map((tag) => ({ student_id: id, tag })));
+    if (error) partial = true;
+  }
+  for (const subjectId of subjects) {
+    const { error } = await supabase.from("enrollments").upsert({ user_id: id, subject_id: subjectId, source: "manual", expires_at: expiresAt }, { onConflict: "user_id,subject_id" });
+    if (error) partial = true;
+    if (withPayment) {
+      const { error: payError } = await supabase.rpc("admin_record_payment", { target: id, target_subject: subjectId, amount, pay_method: method, note: "" });
+      if (payError) partial = true;
+    }
+    if (formData.get("complete") === "on") {
+      const { error: doneError } = await supabase.rpc("admin_complete_course", { target: id, target_subject: subjectId });
+      if (doneError) partial = true;
+    }
+  }
+  const note = str(formData, "note", 2000);
+  if (note) {
+    const me = await getCurrentProfile();
+    const { error } = await supabase.from("student_notes").insert({ student_id: id, author_id: me?.id, body: note });
+    if (error) partial = true;
+  }
+
+  refresh();
+  redirect(`/${locale}/admin/students/${id}?added=${partial ? "partial" : "1"}`);
 }
