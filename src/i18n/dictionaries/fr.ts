@@ -854,6 +854,7 @@ const fr = {
     payment: "payé",
   },
   payments: {
+    track: "Filière et option du bac",
     codNote: "Note jaune au-dessus du formulaire de livraison",
     codNoteLead: "Affichée en jaune aux élèves qui choisissent le paiement à la livraison. Laissez vide pour garder la note par défaut du site (affichée en gris dans la case).",
     codNoteSetup: "Exécutez le fichier 16-cod-note.sql dans Supabase pour enregistrer la note jaune. Le reste est enregistré.",
@@ -912,6 +913,10 @@ const fr = {
     couponsEmpty: "Pas encore de coupon.",
   },
   enroll: {
+    fullName: "Nom complet",
+    track: "Filière et option du bac",
+    trackPlaceholder: "ex. Sciences Physiques (PC)",
+    tracks: ["Sciences Physiques (PC)", "Sciences de la Vie et de la Terre (SVT)", "Sciences Mathématiques A", "Sciences Mathématiques B", "Sciences Agronomiques", "Sciences Économiques", "Sciences de Gestion Comptable", "Lettres", "Sciences Humaines", "Sciences et Technologies Électriques", "Sciences et Technologies Mécaniques", "Arts Appliqués"],
     incUnit: "1 unité",
     incLesson: "1 activité",
     incVideo: "1 vidéo",

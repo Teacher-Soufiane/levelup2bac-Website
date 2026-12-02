@@ -125,6 +125,7 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
           summary={summary}
           suggestedCoupon={suggestedCoupon}
           codNote={settings.codNote}
+          defaultName={profile.full_name}
         />
       </div>
     </div>

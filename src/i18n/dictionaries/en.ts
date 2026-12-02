@@ -853,6 +853,7 @@ const en: Dictionary = {
     payment: "paid",
   },
   payments: {
+    track: "Bac stream and track",
     codNote: "Yellow note above the delivery form",
     codNoteLead: "Shown in yellow to students who choose cash on delivery. Leave it empty to keep the site's default note (shown greyed out in the box).",
     codNoteSetup: "Run setup file 16-cod-note.sql in Supabase to save the yellow note. The rest was saved.",
@@ -911,6 +912,10 @@ const en: Dictionary = {
     couponsEmpty: "No coupons yet.",
   },
   enroll: {
+    fullName: "Full name",
+    track: "Bac stream and track",
+    trackPlaceholder: "e.g. Physical Sciences (PC)",
+    tracks: ["Sciences Physiques (PC)", "Sciences de la Vie et de la Terre (SVT)", "Sciences Mathématiques A", "Sciences Mathématiques B", "Sciences Agronomiques", "Sciences Économiques", "Sciences de Gestion Comptable", "Lettres", "Sciences Humaines", "Sciences et Technologies Électriques", "Sciences et Technologies Mécaniques", "Arts Appliqués"],
     incUnit: "1 unit",
     incLesson: "1 activity",
     incVideo: "1 video",

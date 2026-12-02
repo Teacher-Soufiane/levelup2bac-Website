@@ -98,12 +98,26 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
                     <>
                       <dt className="text-muted">{t.delivery}</dt>
                       <dd className="payment-delivery whitespace-pre-line text-navy-900" dir="auto">
+                        {p.full_name && (
+                          <>
+                            <span className="font-semibold">{p.full_name}</span>
+                            {"\n"}
+                          </>
+                        )}
                         <bdi dir="ltr">{p.phone}</bdi>
                         {"\n"}
                         {p.city}
                         {"\n"}
                         {p.address}
                       </dd>
+                      {p.bac_track && (
+                        <>
+                          <dt className="text-muted">{t.track}</dt>
+                          <dd className="payment-track text-navy-900" dir="auto">
+                            {p.bac_track}
+                          </dd>
+                        </>
+                      )}
                     </>
                   ) : (
                     <>
