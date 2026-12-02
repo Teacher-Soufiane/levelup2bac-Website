@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 export function AdminNav({ items }: { locale: string; items: { href: string; label: string }[] }) {
   const pathname = usePathname() ?? "";
   return (
-    <nav className="flex rounded-full border border-line bg-white p-1 text-sm">
+    <nav className="admin-nav flex max-w-full overflow-x-auto whitespace-nowrap rounded-full border border-line bg-white p-1 text-sm">
       {items.map((item) => {
-        const active = pathname.startsWith(item.href) || (item.href.endsWith("/courses") && pathname.includes("/admin/lessons/"));
+        const active = item.href.endsWith("/admin") ? pathname === item.href : pathname.startsWith(item.href) || (item.href.endsWith("/courses") && pathname.includes("/admin/lessons/"));
         return (
           <Link
             key={item.href}

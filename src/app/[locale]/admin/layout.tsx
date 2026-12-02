@@ -19,6 +19,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
         <AdminNav
           locale={locale}
           items={[
+            { href: `/${locale}/admin`, label: t.nav.dashboard },
             { href: `/${locale}/admin/courses`, label: t.nav.courses },
             { href: `/${locale}/admin/videos`, label: t.nav.videos },
             { href: `/${locale}/admin/payments`, label: t.nav.payments },
