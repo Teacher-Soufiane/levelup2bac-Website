@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "./supabase/server";
 import { isMissingSchema } from "./courses";
-import { PAYMENT_METHODS, type PaymentMethod, type PricingOption } from "./pricing";
+import { BANK_CHOICES, LEGACY_CHOICES, type PaymentMethod, type PricingOption } from "./pricing";
 
 export type Payment = {
   id: string;
@@ -82,17 +82,36 @@ export async function getMyEnrollments(userId: string) {
 
 export async function getPaymentSettings() {
   const supabase = await createClient();
-  // cod_note comes with setup file 16; older databases fall back to the rest.
-  const full = await supabase.from("payment_settings").select("bank_details, cashplus_details, cod_details, cod_note, methods").maybeSingle();
-  const data: Record<string, unknown> | null = full.error
-    ? (await supabase.from("payment_settings").select("bank_details, cashplus_details, cod_details, methods").maybeSingle()).data
-    : full.data;
-  const methods = ((data?.methods as string[] | null) ?? PAYMENT_METHODS).filter((m): m is PaymentMethod => (PAYMENT_METHODS as string[]).includes(m));
+  // cih/attijari come with setup file 18 and cod_note with 16; older databases fall back to the rest.
+  const base = "bank_details, cashplus_details, cod_details, methods";
+  let data: Record<string, unknown> | null = null;
+  for (const cols of [`${base}, cod_note, cih_details, attijari_details`, `${base}, cod_note`, base]) {
+    const res = await supabase.from("payment_settings").select(cols).maybeSingle();
+    if (!res.error) {
+      data = res.data as Record<string, unknown> | null;
+      break;
+    }
+  }
+  const banks = data ? "cih_details" in data : false;
+  const choices = banks ? BANK_CHOICES : LEGACY_CHOICES;
+  const methods = ((data?.methods as string[] | null) ?? choices).filter((m): m is PaymentMethod => (choices as string[]).includes(m));
+  const text = (k: string) => (data?.[k] as string | undefined) ?? "";
+  const details: Record<PaymentMethod, string> = {
+    cih: text("cih_details"),
+    attijari: text("attijari_details"),
+    bank: text("bank_details"),
+    cashplus: text("cashplus_details"),
+    cod: text("cod_details"),
+  };
   return {
-    bank: (data?.bank_details as string) ?? "",
-    cashplus: (data?.cashplus_details as string) ?? "",
-    cod: (data?.cod_details as string) ?? "",
-    codNote: (data?.cod_note as string) ?? "",
+    bank: details.bank,
+    cashplus: details.cashplus,
+    cod: details.cod,
+    codNote: text("cod_note"),
+    details,
+    /** True once setup file 18 is run: one checkout choice per bank. */
+    banks,
+    choices,
     methods,
   };
 }

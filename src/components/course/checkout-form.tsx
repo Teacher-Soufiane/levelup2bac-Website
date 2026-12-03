@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/dictionaries/fr";
 import { createClient } from "@/lib/supabase/client";
-import { discounted, formatMoney, type PaymentMethod } from "@/lib/pricing";
+import { METHOD_LOGO, discounted, formatMoney, type PaymentMethod } from "@/lib/pricing";
 import { checkCoupon, requestEnrollment } from "@/app/[locale]/courses/[subjectId]/enroll/actions";
 
 type Labels = Dictionary["enroll"];
@@ -98,11 +98,13 @@ export function CheckoutForm({
   const before = option.compare_at_cents ?? (applied ? option.price_cents : null);
   const savedPct = before && before > total ? Math.round(((before - total) / before) * 100) : 0;
   const ICON: Record<PaymentMethod, string> = {
+    cih: "",
+    attijari: "",
     bank: "M3 10 12 4l9 6M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18",
     cashplus: "M3 7h18v10H3zM3 10h18M7 14h4",
     cod: "M3 7h11v9H3zM14 10h4l3 3v3h-7M6.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
   };
-  const sub: Record<PaymentMethod, string> = { bank: labels.bankSub, cashplus: labels.cashplusSub, cod: labels.codSub };
+  const sub: Record<PaymentMethod, string> = { cih: labels.cihSub, attijari: labels.attijariSub, bank: labels.bankSub, cashplus: labels.cashplusSub, cod: labels.codSub };
   const card = "rounded-[var(--radius-card)] border border-line bg-white shadow-card";
 
   const priceBox = (
@@ -218,11 +220,18 @@ export function CheckoutForm({
                 }`}
               >
                 <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="sr-only" />
-                <span className={`row-span-2 flex h-10 w-10 items-center justify-center rounded-xl ${method === m ? "bg-navy-800 text-white" : "bg-paper text-navy-800"}`}>
-                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d={ICON[m]} />
-                  </svg>
-                </span>
+                {METHOD_LOGO[m] ? (
+                  <span className="row-span-2 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-line">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={METHOD_LOGO[m]} alt="" width={40} height={40} className="h-full w-full object-contain" />
+                  </span>
+                ) : (
+                  <span className={`row-span-2 flex h-10 w-10 items-center justify-center rounded-xl ${method === m ? "bg-navy-800 text-white" : "bg-paper text-navy-800"}`}>
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d={ICON[m]} />
+                    </svg>
+                  </span>
+                )}
                 <span className="text-sm font-bold text-navy-900">{labels.methods[m]}</span>
                 <span className="text-xs text-muted">{sub[m]}</span>
                 {method === m && (

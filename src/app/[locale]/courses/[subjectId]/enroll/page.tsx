@@ -120,7 +120,7 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
           subjectId={subjectId}
           option={{ id: option.id, price_cents: option.price_cents, compare_at_cents: option.compare_at_cents, currency: option.currency }}
           methods={settings.methods}
-          details={{ bank: settings.bank, cashplus: settings.cashplus, cod: settings.cod }}
+          details={settings.details}
           labels={t}
           summary={summary}
           suggestedCoupon={suggestedCoupon}

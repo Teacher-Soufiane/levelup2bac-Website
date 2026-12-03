@@ -16,8 +16,14 @@ export type PricingOption = {
   position: number;
 };
 
-export type PaymentMethod = "bank" | "cashplus" | "cod";
-export const PAYMENT_METHODS: PaymentMethod[] = ["bank", "cashplus", "cod"];
+export type PaymentMethod = "cih" | "attijari" | "bank" | "cashplus" | "cod";
+/** Every method a payment can carry ("bank" and "cashplus" are from before setup file 18). */
+export const PAYMENT_METHODS: PaymentMethod[] = ["cih", "attijari", "bank", "cashplus", "cod"];
+/** The choices offered at checkout: one per bank once setup file 18 is run, the older pair before. */
+export const BANK_CHOICES: PaymentMethod[] = ["cih", "attijari", "cashplus", "cod"];
+export const LEGACY_CHOICES: PaymentMethod[] = ["bank", "cashplus", "cod"];
+/** Bank logos shown on the checkout cards. */
+export const METHOD_LOGO: Partial<Record<PaymentMethod, string>> = { cih: "/banks/cih.png", attijari: "/banks/attijariwafa.png" };
 
 export function formatMoney(cents: number, currency: string, locale: string) {
   const tag = locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-US";
