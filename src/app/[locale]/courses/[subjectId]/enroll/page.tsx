@@ -10,7 +10,7 @@ import { getMyCourseStatus, getPaymentSettings, getPricingOptions } from "@/lib/
 import { CheckoutForm } from "@/components/course/checkout-form";
 import { courseImageUrl } from "@/lib/course-page";
 import { getCertificateSettings } from "@/lib/certificates";
-import { checkCoupon } from "./actions";
+import { includedItems, offerCoupon } from "@/lib/offer";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/courses/[subjectId]/enroll">): Promise<Metadata> {
   const { locale } = await params;
@@ -35,29 +35,12 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
   const dict = getDictionary(locale);
   const t = dict.enroll;
 
-  // A coupon code the teacher wrote in the offer text ("use coupon BAC2027")
-  // becomes a one-tap button, but only if it really works for this course.
-  const candidates = [...new Set(`${option.title} ${option.description ?? ""}`.match(/\b[A-Z][A-Z0-9]{3,19}\b/g) ?? [])].slice(0, 3);
-  let suggestedCoupon: string | null = null;
-  for (const c of candidates) {
-    if ((await checkCoupon({ subjectId, code: c })) !== null) {
-      suggestedCoupon = c;
-      break;
-    }
-  }
-
-  const certificate = await getCertificateSettings(subjectId);
-  const units = subject.units.filter((u) => u.is_published);
-  const lessons = units.flatMap((u) => u.lessons.filter((l) => l.is_published));
-  const count = (n: number, one: string, many: string) => (n > 0 ? (n === 1 ? one : many).replace("{n}", String(n)) : null);
-  const included = [
-    count(units.length, t.incUnit, t.incUnits),
-    count(lessons.length, t.incLesson, t.incLessons),
-    count(lessons.filter((l) => l.video_id).length, t.incVideo, t.incVideos),
-    count(lessons.filter((l) => l.quizCount > 0).length, t.incQuiz, t.incQuizzes),
-    certificate?.enabled ? t.incCertificate : null,
-    option.access_days ? t.incDays.replace("{n}", String(option.access_days)) : t.incForever,
-  ].filter((x): x is string => Boolean(x));
+  // A coupon code from the offer text becomes a one-tap button; the course page's
+  // Enroll button sends it along (?coupon=) so it is already applied here.
+  const [deal, certificate] = await Promise.all([offerCoupon(subjectId, option), getCertificateSettings(subjectId)]);
+  const suggestedCoupon = deal?.code ?? null;
+  const autoApply = deal && typeof sp.coupon === "string" && sp.coupon.toUpperCase() === deal.code ? deal : null;
+  const included = includedItems(subject, option, Boolean(certificate?.enabled), t);
   const image = courseImageUrl(subject.card_image);
 
   const summary = (
@@ -124,6 +107,7 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
           labels={t}
           summary={summary}
           suggestedCoupon={suggestedCoupon}
+          initialCoupon={autoApply}
           codNote={settings.codNote}
           defaultName={profile.full_name}
         />

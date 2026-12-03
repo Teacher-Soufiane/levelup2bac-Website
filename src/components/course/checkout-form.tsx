@@ -22,6 +22,7 @@ export function CheckoutForm({
   labels,
   summary,
   suggestedCoupon,
+  initialCoupon,
   codNote,
   defaultName,
 }: {
@@ -34,12 +35,14 @@ export function CheckoutForm({
   labels: Labels;
   summary: React.ReactNode;
   suggestedCoupon?: string | null;
+  /** A coupon already checked on the server, applied from the start. */
+  initialCoupon?: { code: string; percent: number } | null;
   codNote?: string;
   defaultName?: string;
 }) {
   const router = useRouter();
-  const [coupon, setCoupon] = useState("");
-  const [applied, setApplied] = useState<{ code: string; percent: number } | null>(null);
+  const [coupon, setCoupon] = useState(initialCoupon?.code ?? "");
+  const [applied, setApplied] = useState<{ code: string; percent: number } | null>(initialCoupon ?? null);
   const [couponError, setCouponError] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>(methods[0] ?? "bank");
   const [reference, setReference] = useState("");

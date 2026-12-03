@@ -6,7 +6,8 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
 import { canOpenCourse, courseLocks, getSubjectTree, subjectStyles } from "@/lib/courses";
 import { accessOf } from "@/lib/course-settings";
-import { getMyCourseStatus, getPricingOptions } from "@/lib/enrollment";
+import { getMyCourseStatus, getPaymentSettings, getPricingOptions } from "@/lib/enrollment";
+import { includedItems, offerCoupon } from "@/lib/offer";
 import { EnrollBox } from "@/components/course/enroll-box";
 import { CertificateBox } from "@/components/course/certificate-box";
 import { UnitBadges, unitBadges } from "@/components/course/unit-badges";
@@ -51,8 +52,26 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
       {dict.enroll.locked}
     </p>
   );
-  const enrollBox =
-    paywall && enrollment ? <EnrollBox locale={locale} subjectId={subject.id} options={options} status={enrollment} dict={dict} /> : null;
+  let enrollBox: React.ReactNode = null;
+  if (paywall && enrollment) {
+    const [dealList, certificate, paySettings] = await Promise.all([
+      Promise.all(options.map((o) => offerCoupon(subject.id, o))),
+      getCertificateSettings(subject.id),
+      getPaymentSettings(),
+    ]);
+    enrollBox = (
+      <EnrollBox
+        locale={locale}
+        subjectId={subject.id}
+        options={options}
+        deals={Object.fromEntries(options.map((o, i) => [o.id, dealList[i]]))}
+        included={includedItems(subject, options[0], Boolean(certificate?.enabled), dict.enroll)}
+        methods={paySettings.methods}
+        status={enrollment}
+        dict={dict}
+      />
+    );
+  }
 
   // Unit badges and the end-of-course certificate.
   const showProgress = canOpen && !paywall;
