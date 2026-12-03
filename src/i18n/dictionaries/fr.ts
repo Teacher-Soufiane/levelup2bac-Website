@@ -970,6 +970,8 @@ const fr = {
     cashplusSub: "Dans n'importe quelle agence CashPlus",
     cihSub: "Virement sur notre compte CIH Bank",
     attijariSub: "Virement sur notre compte Attijariwafa",
+    gateTitle: "Cette leçon est réservée aux inscrits",
+    gateBody: "Vous devez vous inscrire à ce cours pour ouvrir cette leçon.",
     offerBadge: "Offre spéciale",
     youSave: "Vous économisez {amount}",
     couponCode: "Code promo",

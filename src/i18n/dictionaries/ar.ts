@@ -969,6 +969,8 @@ const ar: Dictionary = {
     cashplusSub: "من أي وكالة كاش بلوس",
     cihSub: "تحويل إلى حسابنا في CIH بنك",
     attijariSub: "تحويل إلى حسابنا في التجاري وفا بنك",
+    gateTitle: "هذا الدرس خاص بالمسجّلين",
+    gateBody: "يجب عليك التسجيل في هذه الدورة لفتح هذا الدرس.",
     offerBadge: "عرض خاص",
     youSave: "توفّر {amount}",
     couponCode: "كوبون",

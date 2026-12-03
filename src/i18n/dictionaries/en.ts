@@ -969,6 +969,8 @@ const en: Dictionary = {
     cashplusSub: "At any CashPlus agency",
     cihSub: "Transfer to our CIH Bank account",
     attijariSub: "Transfer to our Attijariwafa account",
+    gateTitle: "This lesson is for enrolled students",
+    gateBody: "You need to enroll in this course to open this lesson.",
     offerBadge: "Special offer",
     youSave: "You save {amount}",
     couponCode: "Coupon",
