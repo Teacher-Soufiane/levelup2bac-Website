@@ -956,7 +956,7 @@ const en: Dictionary = {
     incQuizzes: "{n} quizzes",
     incCertificate: "Certificate of completion",
     incDays: "Access for {n} days",
-    incForever: "Access with no end date",
+    incForever: "Access for the whole school year",
     save: "Save {p}%",
     haveCoupon: "Have a coupon code?",
     tapApply: "Tap to apply",

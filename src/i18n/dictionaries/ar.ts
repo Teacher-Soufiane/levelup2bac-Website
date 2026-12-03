@@ -956,7 +956,7 @@ const ar: Dictionary = {
     incQuizzes: "الاختبارات: {n}",
     incCertificate: "شهادة إتمام",
     incDays: "مدة الولوج: {n} يوماً",
-    incForever: "ولوج بدون تاريخ نهاية",
+    incForever: "ولوج طوال السنة الدراسية",
     save: "وفّر {p}%",
     haveCoupon: "لديك كود تخفيض؟",
     tapApply: "اضغط لتطبيقه",

@@ -957,7 +957,7 @@ const fr = {
     incQuizzes: "{n} quiz",
     incCertificate: "Certificat de réussite",
     incDays: "Accès pendant {n} jours",
-    incForever: "Accès sans date de fin",
+    incForever: "Accès pendant toute l’année scolaire",
     save: "−{p} %",
     haveCoupon: "Vous avez un code promo ?",
     tapApply: "Appuyez pour l'appliquer",
