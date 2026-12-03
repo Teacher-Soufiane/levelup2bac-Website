@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { addUser } from "@/app/[locale]/admin/actions";
 import { ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
 import type { getDictionary } from "@/i18n/get-dictionary";
@@ -29,14 +30,21 @@ export function AddUserPanel({
   methods,
   closeLabel,
   courses,
+  openOnLoad = false,
 }: {
   locale: string;
   t: Dict["addUser"];
   methods: Record<"bank" | "cashplus" | "cod", string>;
   closeLabel: string;
   courses: { id: string; title: string }[];
+  /** Opens the panel right away (the sidebar's "Add user" link). */
+  openOnLoad?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
+  useEffect(() => {
+    if (openOnLoad && !ref.current?.open) ref.current?.showModal();
+  }, [openOnLoad]);
   const [tab, setTab] = useState<"details" | "enroll">("details");
   const [expiry, setExpiry] = useState(false);
   const [payment, setPayment] = useState(false);
@@ -65,6 +73,14 @@ export function AddUserPanel({
       <dialog
         ref={ref}
         aria-label={t.title}
+        onClose={() => {
+          // Drop ?add=1 so the sidebar link can open the panel again.
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("add")) {
+            url.searchParams.delete("add");
+            router.replace(url.pathname + url.search, { scroll: false });
+          }
+        }}
         className="add-user-panel m-0 ms-auto h-dvh max-h-none w-full max-w-3xl border-s border-line bg-white p-0 text-ink shadow-2xl backdrop:bg-navy-950/60 backdrop:backdrop-blur-sm"
         onClick={(e) => {
           if (e.target === ref.current) ref.current?.close();

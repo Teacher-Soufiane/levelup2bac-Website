@@ -58,7 +58,7 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
       <p className="mt-1 max-w-2xl text-muted">{t.lead}</p>
 
       {/* Waiting for approval */}
-      <section className="mt-8">
+      <section id="pending" className="mt-8 scroll-mt-24">
         <h2 className="flex items-center gap-2 text-xl font-semibold text-navy-900">
           {t.pending}
           {pending.length > 0 && <span className="rounded-full bg-crimson-600 px-2.5 py-0.5 text-sm text-white">{pending.length}</span>}
@@ -160,7 +160,7 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
       </section>
 
       {/* Payment details shown to students */}
-      <section className={`mt-10 ${card}`}>
+      <section id="settings" className={`mt-10 scroll-mt-24 ${card}`}>
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold text-navy-900">{t.details}</h2>
           <p className="text-sm text-muted">{t.detailsLead}</p>
@@ -204,7 +204,7 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
       </section>
 
       {/* Coupons */}
-      <section className={`mt-10 ${card}`}>
+      <section id="coupons" className={`mt-10 scroll-mt-24 ${card}`}>
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold text-navy-900">{t.coupons}</h2>
           <p className="text-sm text-muted">{t.couponsLead}</p>
@@ -289,7 +289,7 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
       </section>
 
       {/* Recent decisions */}
-      <section className="mt-10">
+      <section id="history" className="mt-10 scroll-mt-24">
         <h2 className="text-xl font-semibold text-navy-900">{t.history}</h2>
         {history.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t.historyEmpty}</p>
