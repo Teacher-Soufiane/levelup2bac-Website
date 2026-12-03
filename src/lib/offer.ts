@@ -29,7 +29,7 @@ export function includedItems(subject: Subject, option: Pick<PricingOption, "acc
   return [
     count(units.length, t.incUnit, t.incUnits),
     count(lessons.length, t.incLesson, t.incLessons),
-    count(lessons.filter((l) => l.video_id).length, t.incVideo, t.incVideos),
+    count(lessons.filter((l) => l.video_id || l.kind === "video" || l.kind === "youtube").length, t.incVideo, t.incVideos),
     count(lessons.filter((l) => l.quizCount > 0).length, t.incQuiz, t.incQuizzes),
     certificate ? t.incCertificate : null,
     option.access_days ? t.incDays.replace("{n}", String(option.access_days)) : t.incForever,
