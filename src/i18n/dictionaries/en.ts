@@ -954,6 +954,8 @@ const en: Dictionary = {
     incLessons: "{n} activities",
     incVideos: "{n} videos",
     incQuizzes: "{n} interactive quizzes",
+    incListening: "1 listening lesson",
+    incListenings: "{n} listening lessons",
     incCertificate: "Certificate of completion",
     incDays: "Access for {n} days",
     incForever: "Access for the whole school year",

@@ -955,6 +955,8 @@ const fr = {
     incLessons: "{n} activités",
     incVideos: "{n} vidéos",
     incQuizzes: "{n} quiz interactifs",
+    incListening: "1 leçon d’écoute",
+    incListenings: "{n} leçons d’écoute",
     incCertificate: "Certificat de réussite",
     incDays: "Accès pendant {n} jours",
     incForever: "Accès pendant toute l’année scolaire",

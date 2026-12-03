@@ -954,6 +954,8 @@ const ar: Dictionary = {
     incLessons: "الأنشطة: {n}",
     incVideos: "الفيديوهات: {n}",
     incQuizzes: "الاختبارات التفاعلية: {n}",
+    incListening: "درس استماع واحد",
+    incListenings: "دروس الاستماع: {n}",
     incCertificate: "شهادة إتمام",
     incDays: "مدة الولوج: {n} يوماً",
     incForever: "ولوج طوال السنة الدراسية",
