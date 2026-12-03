@@ -7,6 +7,7 @@ import { getCurrentProfile, type Profile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { setAccountActive } from "../actions";
 import { AddUserPanel } from "@/components/admin/add-user-panel";
+import { getPaymentSettings } from "@/lib/enrollment";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/students">): Promise<Metadata> {
   const { locale } = await params;
@@ -35,7 +36,7 @@ export default async function StudentsPage({ params, searchParams }: PageProps<"
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`email.ilike.%${q}%,full_name.ilike.%${q}%`);
-  const [{ data, count }, { data: subjectRows }] = await Promise.all([query, supabase.from("subjects").select("id, title").order("position")]);
+  const [{ data, count }, { data: subjectRows }, paySettings] = await Promise.all([query, supabase.from("subjects").select("id, title").order("position"), getPaymentSettings()]);
   const accounts = (data ?? []) as Profile[];
   const total = count ?? accounts.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -58,6 +59,7 @@ export default async function StudentsPage({ params, searchParams }: PageProps<"
           locale={locale}
           t={dict.addUser}
           methods={dict.studentProfile.methods}
+          methodChoices={paySettings.choices}
           closeLabel={dict.activities.close}
           courses={(subjectRows ?? []) as { id: string; title: string }[]}
           openOnLoad={sp.add === "1"}

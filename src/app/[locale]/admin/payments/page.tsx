@@ -4,7 +4,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { getPaymentSettings, type Payment } from "@/lib/enrollment";
-import { PAYMENT_METHODS, formatMoney } from "@/lib/pricing";
+import { METHOD_LOGO, formatMoney } from "@/lib/pricing";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { inputClass, primaryBtn } from "@/components/admin/controls";
@@ -50,7 +50,7 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
   );
   const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   const day = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-GB", { dateStyle: "medium" });
-  const methodName = (m: string) => (m === "cod" ? t.cod : m === "cashplus" ? t.cashplus : t.bank);
+  const methodName = (m: string) => ({ cod: t.cod, cashplus: t.cashplus, cih: t.cih, attijari: t.attijari })[m] ?? t.bank;
 
   return (
     <>
@@ -167,10 +167,11 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
         </div>
         <ActionForm action={savePaymentSettings} savedLabel={t.saved} className="grid gap-4 p-5">
           <input type="hidden" name="locale" value={locale} />
+          {!settings.banks && <p className="banks-setup rounded-xl bg-gold-100 px-4 py-3 text-sm text-navy-900">{t.banksSetup}</p>}
           <fieldset>
             <legend className={label}>{t.offered}</legend>
             <div className="flex flex-wrap gap-4">
-              {PAYMENT_METHODS.map((m) => (
+              {settings.choices.map((m) => (
                 <label key={m} className="flex items-center gap-2 text-sm font-medium text-navy-900">
                   <input type="checkbox" name={`method_${m}`} defaultChecked={settings.methods.includes(m)} className="h-4 w-4 accent-navy-800" />
                   {methodName(m)}
@@ -178,20 +179,34 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
               ))}
             </div>
           </fieldset>
-          <div className="grid gap-4 md:grid-cols-3">
-            <label className="block">
-              <span className={label}>{t.bank}</span>
-              <textarea name="bank" rows={5} maxLength={2000} defaultValue={settings.bank} className={`${inputClass} text-sm`} dir="auto" placeholder="Nom · Banque · RIB 000 000 0000000000000000 00" />
-            </label>
-            <label className="block">
-              <span className={label}>{t.cashplus}</span>
-              <textarea name="cashplus" rows={5} maxLength={2000} defaultValue={settings.cashplus} className={`${inputClass} text-sm`} dir="auto" />
-            </label>
+          <div className={`grid gap-4 ${settings.banks ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+            {settings.choices
+              .filter((m) => m !== "cod")
+              .map((m) => (
+                <label key={m} className={`block details-${m}`}>
+                  <span className={`${label} flex items-center gap-2`}>
+                    {METHOD_LOGO[m] && (
+                      // eslint-disable-next-line @next/next/no-img-element -- small static logo
+                      <img src={METHOD_LOGO[m]} alt="" width={22} height={22} className="h-[22px] w-[22px] rounded object-contain" />
+                    )}
+                    {methodName(m)}
+                  </span>
+                  <textarea
+                    name={m}
+                    rows={5}
+                    maxLength={2000}
+                    defaultValue={settings.details[m]}
+                    className={`${inputClass} text-sm`}
+                    dir="auto"
+                    placeholder={m === "cashplus" ? undefined : t.bankPlaceholder}
+                  />
+                </label>
+              ))}
             <label className="block">
               <span className={label}>{t.cod}</span>
               <textarea name="cod" rows={5} maxLength={2000} defaultValue={settings.cod} placeholder={t.codDetails} className={`${inputClass} text-sm`} dir="auto" />
             </label>
-            <label className="block md:col-span-3">
+            <label className="block md:col-span-full">
               <span className={label}>{t.codNote}</span>
               <span className="mb-1.5 block text-xs text-muted">{t.codNoteLead}</span>
               <textarea name="cod_note" rows={3} maxLength={1000} defaultValue={settings.codNote} placeholder={dict.enroll.codHint} className={`${inputClass} cod-note-input bg-gold-100/60 text-sm`} dir="auto" />

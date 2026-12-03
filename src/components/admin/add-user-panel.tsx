@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { addUser } from "@/app/[locale]/admin/actions";
 import { ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
 import type { getDictionary } from "@/i18n/get-dictionary";
+import type { PaymentMethod } from "@/lib/pricing";
 
 type Dict = ReturnType<typeof getDictionary>;
 
@@ -28,13 +29,16 @@ export function AddUserPanel({
   locale,
   t,
   methods,
+  methodChoices,
   closeLabel,
   courses,
   openOnLoad = false,
 }: {
   locale: string;
   t: Dict["addUser"];
-  methods: Record<"bank" | "cashplus" | "cod", string>;
+  methods: Record<PaymentMethod, string>;
+  /** Methods to offer, in order (one per bank after setup file 18). */
+  methodChoices: PaymentMethod[];
   closeLabel: string;
   courses: { id: string; title: string }[];
   /** Opens the panel right away (the sidebar's "Add user" link). */
@@ -188,8 +192,8 @@ export function AddUserPanel({
                     </label>
                     <label className="block">
                       <span className="mb-1.5 block text-sm font-medium text-navy-900">{t.method}</span>
-                      <select name="method" defaultValue="bank" className={inputClass}>
-                        {(["bank", "cashplus", "cod"] as const).map((m) => (
+                      <select name="method" defaultValue={methodChoices[0]} className={inputClass}>
+                        {methodChoices.map((m) => (
                           <option key={m} value={m}>
                             {methods[m]}
                           </option>

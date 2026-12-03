@@ -858,8 +858,10 @@ export async function savePaymentSettings(_prev: AdminFormState, formData: FormD
   const { error } = await supabase
     .from("payment_settings")
     .update({
-      bank_details: str(formData, "bank", 2000),
-      cashplus_details: str(formData, "cashplus", 2000),
+      // One box per bank after setup file 18, the older bank/CashPlus pair before.
+      ...(formData.has("cih")
+        ? { cih_details: str(formData, "cih", 2000), attijari_details: str(formData, "attijari", 2000) }
+        : { bank_details: str(formData, "bank", 2000), cashplus_details: str(formData, "cashplus", 2000) }),
       cod_details: str(formData, "cod", 2000),
       methods: PAYMENT_METHODS.filter((m) => formData.get(`method_${m}`) === "on"),
       updated_at: new Date().toISOString(),
