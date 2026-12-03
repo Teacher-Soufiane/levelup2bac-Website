@@ -60,6 +60,7 @@ export default async function StudentsPage({ params, searchParams }: PageProps<"
           methods={dict.studentProfile.methods}
           closeLabel={dict.activities.close}
           courses={(subjectRows ?? []) as { id: string; title: string }[]}
+          openOnLoad={sp.add === "1"}
         />
       </div>
       <p className="mt-1 text-muted">{t.lead}</p>

@@ -28,7 +28,7 @@ export default async function AdminCoursesPage({ params }: PageProps<"/[locale]/
       <h1 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">{t.title}</h1>
       <p className="mt-1 max-w-2xl text-muted">{t.lead}</p>
 
-      <section className="mt-8 rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
+      <section id="new-course" className="mt-8 scroll-mt-24 rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card sm:p-6">
         <h2 className="text-lg font-semibold text-navy-900">{t.newSubject}</h2>
         <ActionForm action={createSubject} className="mt-4 grid gap-4 md:grid-cols-[2fr_3fr_auto] md:items-end">
           <input type="hidden" name="locale" value={locale} />
