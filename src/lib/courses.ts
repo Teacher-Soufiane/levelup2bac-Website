@@ -261,3 +261,44 @@ export function courseLocks(subject: { navigation?: Navigation; units: UnitWithL
     (id) => statuses.get(id) === "completed",
   );
 }
+
+/**
+ * Activities of the units a student hasn't unlocked yet: title, type, topic,
+ * picture and length only (setup file 19), shown with a lock on the course
+ * page. Empty on databases where that file hasn't been run.
+ */
+export async function getLessonPreviews(subjectId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("course_lesson_previews", { target_subject: subjectId });
+  const byUnit = new Map<string, OutlineLesson[]>();
+  if (error || !Array.isArray(data)) return byUnit;
+  type Row = { id: string; unit_id: string; title: string; kind: string | null; topic: string | null; thumbnail_path: string | null; video_duration_seconds: number | null; position: number };
+  const grouped = new Map<string, Row[]>();
+  for (const r of data as Row[]) grouped.set(r.unit_id, [...(grouped.get(r.unit_id) ?? []), r]);
+  for (const [unitId, rows] of grouped) {
+    const sorted = rows
+      .map((r) => withLessonDefaults({ ...r, summary: "", video_id: null, is_published: true, is_prerequisite: false }))
+      .sort((a, b) => a.position - b.position);
+    const topics = effectiveTopics(sorted);
+    byUnit.set(
+      unitId,
+      sorted.map((l) => ({
+        id: l.id,
+        title: l.title,
+        summary: "",
+        video_id: null,
+        position: l.position,
+        is_published: true,
+        kind: l.kind,
+        topic: l.topic,
+        video_duration_seconds: l.video_duration_seconds,
+        thumbnail_path: l.thumbnail_path,
+        is_prerequisite: false,
+        shownTopic: topics.get(l.id) ?? null,
+        fileCount: 0,
+        quizCount: 0,
+      })),
+    );
+  }
+  return byUnit;
+}

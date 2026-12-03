@@ -19,6 +19,7 @@ export function UnitGrid({
   statuses,
   locks,
   lockedNote,
+  gated,
   dict,
 }: {
   unit: UnitWithLessons;
@@ -29,6 +30,8 @@ export function UnitGrid({
   locks?: Map<string, unknown>;
   /** Shown instead of "no activities" for a paid unit the student hasn't unlocked. */
   lockedNote?: React.ReactNode;
+  /** Activities shown with a lock until the student enrolls (clicking asks them to enroll). */
+  gated?: Set<string>;
   dict: Dictionary;
 }) {
   return (
@@ -48,13 +51,15 @@ export function UnitGrid({
         <ul className="mt-5 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {unit.lessons.map((lesson) => {
             const status = statuses.get(lesson.id) as Status;
-            const locked = Boolean(locks?.has(lesson.id));
+            const isGated = Boolean(gated?.has(lesson.id));
+            const locked = isGated || Boolean(locks?.has(lesson.id));
             const url = courseImageUrl(lesson.thumbnail_path) ?? (lesson.kind === "video" ? bunnyFrameUrl(lesson.video_id) : null);
             const topic = lesson.shownTopic;
             return (
               <li key={lesson.id} data-activity={lesson.kind}>
                 <Link
-                  href={`/${locale}/lessons/${lesson.id}`}
+                  href={isGated ? "#enroll-title" : `/${locale}/lessons/${lesson.id}`}
+                  data-enroll-gate={isGated ? "" : undefined}
                   className="activity-card group relative block aspect-video overflow-hidden rounded-2xl bg-navy-900 shadow-card ring-1 ring-navy-950/10 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400"
                 >
                   {url ? (
@@ -74,6 +79,13 @@ export function UnitGrid({
                       <bdi dir="ltr">{formatClock(lesson.video_duration_seconds)}</bdi>
                     </span>
                   ) : null}
+                  {isGated && (
+                    <span className="gated-overlay absolute inset-0 flex items-center justify-center bg-navy-950/45 transition group-hover:bg-navy-950/55">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-navy-900 shadow-lg ring-4 ring-white/30 transition group-hover:scale-110">
+                        <LockGlyph className="h-5 w-5" />
+                      </span>
+                    </span>
+                  )}
                   <span className="absolute inset-x-0 bottom-0 flex items-end gap-2 bg-gradient-to-t from-navy-950/90 via-navy-950/60 to-transparent px-3 pb-2.5 pt-10 text-white">
                     {status === "completed" ? (
                       <span className="mb-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-500" data-done="true" title={dict.progress.completed}>

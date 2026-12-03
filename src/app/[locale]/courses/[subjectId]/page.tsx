@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
-import { canOpenCourse, courseLocks, getSubjectTree, subjectStyles } from "@/lib/courses";
+import { canOpenCourse, courseLocks, getLessonPreviews, getSubjectTree, subjectStyles } from "@/lib/courses";
+import { EnrollGate } from "@/components/course/enroll-gate";
 import { accessOf } from "@/lib/course-settings";
 import { getMyCourseStatus, getPaymentSettings, getPricingOptions } from "@/lib/enrollment";
 import { includedItems, offerCoupon } from "@/lib/offer";
@@ -35,7 +36,6 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
   if (!subject) notFound();
   const dict = getDictionary(locale);
   const t = dict.courses;
-  const lessonCount = subject.units.reduce((n, u) => n + u.lessons.length, 0);
   const style = subjectStyles[subject.color];
   const ts = dict.courseSettings;
   const access = accessOf(subject);
@@ -46,13 +46,25 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
   const isAdmin = profile.role === "admin";
   const enrollment = options.length && !isAdmin ? await getMyCourseStatus(subject.id, profile.id) : null;
   const paywall = Boolean(enrollment && !enrollment.enrolled && (access === "public" || access === "private"));
+  // Locked units still show their activities (title, picture) with a lock.
+  const gated = new Set<string>();
+  if (paywall) {
+    const previews = await getLessonPreviews(subject.id);
+    for (const unit of subject.units) {
+      if (unit.is_free || unit.lessons.length > 0) continue;
+      unit.lessons = previews.get(unit.id) ?? [];
+      for (const l of unit.lessons) gated.add(l.id);
+    }
+  }
   const lockedUnitNote = (
     <p className="unit-locked mt-3 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-sm font-medium text-muted">
       <LockGlyph className="h-4 w-4" />
       {dict.enroll.locked}
     </p>
   );
+  const lessonCount = subject.units.reduce((n, u) => n + u.lessons.length, 0);
   let enrollBox: React.ReactNode = null;
+  let gate: React.ReactNode = null;
   if (paywall && enrollment) {
     const [dealList, certificate, paySettings] = await Promise.all([
       Promise.all(options.map((o) => offerCoupon(subject.id, o))),
@@ -69,6 +81,16 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
         methods={paySettings.methods}
         status={enrollment}
         dict={dict}
+      />
+    );
+    const deal = dealList[0];
+    gate = (
+      <EnrollGate
+        title={dict.enroll.gateTitle}
+        body={enrollment.lastPayment?.status === "pending" ? (enrollment.lastPayment.method === "cod" ? dict.enroll.pendingCod : dict.enroll.pending) : dict.enroll.gateBody}
+        cta={enrollment.lastPayment?.status === "pending" ? null : dict.enroll.enrollNow}
+        href={`/${locale}/courses/${subject.id}/enroll?option=${options[0].id}${deal ? `&coupon=${encodeURIComponent(deal.code)}` : ""}`}
+        closeLabel={dict.activities.close}
       />
     );
   }
@@ -156,10 +178,15 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
               <ol className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-card">
                 {unit.lessons.map((lesson) => {
                   const status = statuses.get(lesson.id);
-                  const lock = locks.get(lesson.id);
+                  const lock = locks.get(lesson.id) || gated.has(lesson.id);
+                  const isGated = gated.has(lesson.id);
                   return (
                     <li key={lesson.id} className="border-b border-line last:border-0" data-activity={lesson.kind}>
-                      <Link href={`/${locale}/lessons/${lesson.id}`} className="group flex items-center gap-4 px-5 py-3.5 transition hover:bg-paper">
+                      <Link
+                        href={isGated ? "#enroll-title" : `/${locale}/lessons/${lesson.id}`}
+                        data-enroll-gate={isGated ? "" : undefined}
+                        className={`group flex items-center gap-4 px-5 py-3.5 transition hover:bg-paper ${isGated ? "gated-lesson" : ""}`}
+                      >
                         <span className="transition group-hover:scale-105">
                           <OutlineIcon kind={lesson.kind} topic={lesson.shownTopic} />
                         </span>
@@ -288,6 +315,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
         return (
           <div key={sec.id}>
             {enrollBox}
+            {gate}
             <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
             {rewards}
             {subject.units.length === 0 ? (
@@ -301,7 +329,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
                 grid={
                   <div className="grid gap-12">
                     {subject.units.map((unit, ui) => (
-                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} locks={locks} lockedNote={paywall && !unit.is_free ? lockedUnitNote : null} dict={dict} />
+                      <UnitGrid key={unit.id} unit={unit} index={ui} locale={locale} statuses={statuses} locks={locks} lockedNote={paywall && !unit.is_free ? lockedUnitNote : null} gated={gated} dict={dict} />
                     ))}
                   </div>
                 }
