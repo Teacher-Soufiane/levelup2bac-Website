@@ -256,6 +256,8 @@ const fr = {
     sending: "Envoi…",
     error: "Une erreur est survenue. Réessaie.",
     questionsInVideo: "questions dans la vidéo",
+    fullscreen: "Plein écran",
+    exitFullscreen: "Quitter le plein écran",
   },
   progress: {
     title: "Ma progression",

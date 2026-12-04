@@ -6,6 +6,7 @@ import type { Player } from "player.js";
 import type { Dictionary } from "@/i18n/dictionaries/fr";
 import { answerVideoQuestion, recordVideoProgress, type VideoAnswerResult } from "@/app/[locale]/lessons/actions";
 import { QuestionInput, describeAnswer, type QuestionView } from "./question-input";
+import { ProtectedFrame, type WatermarkInfo } from "./protected-frame";
 
 export type Checkpoint = QuestionView & { at: number };
 
@@ -13,7 +14,7 @@ type Props = {
   lessonId: string;
   src: string;
   title: string;
-  watermark: string;
+  watermark: WatermarkInfo;
   checkpoints: Checkpoint[];
   answeredIds: string[];
   resumeAt: number;
@@ -36,8 +37,8 @@ function clock(seconds: number) {
  * skipping ahead brings them back to the question. Watch time is sent to the
  * server every few seconds (the server caps it by real elapsed time).
  *
- * The student's email drifts over the video as a watermark. It discourages
- * sharing recordings but cannot prevent screen recording.
+ * The student's name, email and ID jump around the video as a watermark (see
+ * ProtectedFrame). It discourages sharing recordings but cannot prevent them.
  */
 export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints, answeredIds, resumeAt, completed, autoNextHref, labels }: Props) {
   const router = useRouter();
@@ -54,7 +55,6 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
   const [feedback, setFeedback] = useState<VideoAnswerResult | null>(null);
   const [sending, setSending] = useState(false);
   const [duration, setDuration] = useState(0);
-  const [corner, setCorner] = useState(0);
 
   // Mutable mirrors read inside player callbacks.
   const answeredRef = useRef(new Set(answeredIds));
@@ -91,7 +91,6 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     setActive(q);
     setDraft([]);
     setFeedback(null);
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   }, []);
 
@@ -174,10 +173,6 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib, flush, openQuestion]);
 
-  useEffect(() => {
-    const timer = setInterval(() => setCorner((c) => (c + 1) % 4), 20000);
-    return () => clearInterval(timer);
-  }, []);
 
   async function check() {
     if (!active) return;
@@ -199,34 +194,25 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     playerRef.current?.play();
   }
 
-  const position_ = ["top-3 start-3", "top-3 end-3", "bottom-14 end-3", "bottom-14 start-3"][corner];
   const canCheck = draft.some((v) => v.trim() !== "");
   const result = feedback && !("error" in feedback) ? feedback : null;
 
   return (
     <div className="relative">
-      <div className="relative overflow-hidden rounded-2xl bg-navy-950 shadow-card" style={{ aspectRatio: "16 / 9" }}>
+      <ProtectedFrame watermark={watermark} exitFullscreen={Boolean(active)} labels={labels}>
         {lib && (
           <iframe
             ref={iframeRef}
             src={frameSrc}
             title={title}
             className="absolute inset-0 h-full w-full border-0"
-            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
+            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
           />
         )}
-        <span
-          aria-hidden
-          dir="ltr"
-          className={`pointer-events-none absolute ${position_} select-none rounded bg-black/20 px-2 py-0.5 font-mono text-[11px] text-white/45 transition-all duration-1000`}
-        >
-          {watermark}
-        </span>
         {/* Blocks the player on phones, where the question shows under the video. */}
-        {active && <div className="absolute inset-0 bg-navy-950/70 backdrop-blur-[2px] md:hidden" aria-hidden />}
-      </div>
+        {active && <div className="absolute inset-0 z-30 bg-navy-950/70 backdrop-blur-[2px] md:hidden" aria-hidden />}
+      </ProtectedFrame>
 
       {active && (
         <div

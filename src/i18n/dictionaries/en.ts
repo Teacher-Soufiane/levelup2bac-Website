@@ -256,6 +256,8 @@ const en: Dictionary = {
     sending: "Sending…",
     error: "Something went wrong. Try again.",
     questionsInVideo: "questions in the video",
+    fullscreen: "Full screen",
+    exitFullscreen: "Exit full screen",
   },
   progress: {
     title: "My progress",
