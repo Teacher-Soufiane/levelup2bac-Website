@@ -32,6 +32,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   const { locale, lessonId } = await params;
   if (!isLocale(locale)) notFound();
   const profile = await requireProfile(locale);
+  const watermark = { email: profile.email, name: profile.full_name, id: profile.id };
   const page = await getLessonPage(lessonId);
   if (!page) notFound();
   const { lesson, subject, materials, prev, next } = page;
@@ -174,7 +175,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
                     lessonId={lesson.id}
                     src={playerUrl}
                     title={lesson.title}
-                    watermark={profile.email}
+                    watermark={watermark}
                     checkpoints={checkpoints}
                     answeredIds={state.answeredVideoIds}
                     resumeAt={state.progress?.completed_at ? 0 : (state.progress?.video_position_seconds ?? 0)}
@@ -199,7 +200,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
 
           {externalVideo && (
             <section className="mt-6">
-              <ExternalVideo src={externalVideoSrc(externalVideo)} host={externalVideo.host} title={lesson.title} watermark={profile.email} />
+              <ExternalVideo src={externalVideoSrc(externalVideo)} host={externalVideo.host} title={lesson.title} watermark={watermark} labels={dict.quiz} />
             </section>
           )}
 

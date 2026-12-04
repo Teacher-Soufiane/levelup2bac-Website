@@ -256,6 +256,8 @@ const ar: Dictionary = {
     sending: "جارٍ الإرسال…",
     error: "حدث خطأ. أعد المحاولة.",
     questionsInVideo: "أسئلة في الفيديو",
+    fullscreen: "ملء الشاشة",
+    exitFullscreen: "الخروج من ملء الشاشة",
   },
   progress: {
     title: "تقدّمي",
