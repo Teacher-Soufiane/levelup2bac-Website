@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
-import { canOpenCourse, courseLocks, getLessonPreviews, getSubjectTree, subjectStyles } from "@/lib/courses";
+import { canOpenCourse, courseLocks, addLockedPreviews, getSubjectTree, subjectStyles } from "@/lib/courses";
 import { EnrollGate } from "@/components/course/enroll-gate";
 import { accessOf } from "@/lib/course-settings";
 import { getMyCourseStatus, getPaymentSettings, getPricingOptions } from "@/lib/enrollment";
@@ -47,15 +47,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
   const enrollment = options.length && !isAdmin ? await getMyCourseStatus(subject.id, profile.id) : null;
   const paywall = Boolean(enrollment && !enrollment.enrolled && (access === "public" || access === "private"));
   // Locked units still show their activities (title, picture) with a lock.
-  const gated = new Set<string>();
-  if (paywall) {
-    const previews = await getLessonPreviews(subject.id);
-    for (const unit of subject.units) {
-      if (unit.is_free || unit.lessons.length > 0) continue;
-      unit.lessons = previews.get(unit.id) ?? [];
-      for (const l of unit.lessons) gated.add(l.id);
-    }
-  }
+  const gated = paywall ? await addLockedPreviews(subject) : new Set<string>();
   const lockedUnitNote = (
     <p className="unit-locked mt-3 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-sm font-medium text-muted">
       <LockGlyph className="h-4 w-4" />

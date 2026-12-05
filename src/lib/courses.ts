@@ -302,3 +302,19 @@ export async function getLessonPreviews(subjectId: string) {
   }
   return byUnit;
 }
+
+/**
+ * Fills the units a student can't open yet with their activity previews
+ * (title, picture…), so every page counts and shows the whole course.
+ * Returns the ids of the activities that were added (shown locked).
+ */
+export async function addLockedPreviews(subject: { id: string; units: UnitWithLessons[] }) {
+  const gated = new Set<string>();
+  const previews = await getLessonPreviews(subject.id);
+  for (const unit of subject.units) {
+    if (unit.is_free || unit.lessons.length > 0) continue;
+    unit.lessons = previews.get(unit.id) ?? [];
+    for (const l of unit.lessons) gated.add(l.id);
+  }
+  return gated;
+}
