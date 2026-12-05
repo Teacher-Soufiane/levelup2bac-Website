@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireProfile } from "@/lib/auth";
-import { getSubjectTree } from "@/lib/courses";
+import { addLockedPreviews, getSubjectTree } from "@/lib/courses";
 import { accessOf } from "@/lib/course-settings";
 import { getMyCourseStatus, getPaymentSettings, getPricingOptions } from "@/lib/enrollment";
 import { CheckoutForm } from "@/components/course/checkout-form";
@@ -31,6 +31,8 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
   if (!option || (access !== "public" && access !== "private")) redirect(back);
   const status = await getMyCourseStatus(subjectId, profile.id);
   if (status.enrolled || status.lastPayment?.status === "pending") redirect(back);
+  // Count the locked units too, like the course page's offer box.
+  await addLockedPreviews(subject);
   const settings = await getPaymentSettings();
   const dict = getDictionary(locale);
   const t = dict.enroll;
