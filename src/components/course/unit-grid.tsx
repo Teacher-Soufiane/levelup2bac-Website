@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StorageImage } from "@/components/storage-image";
 import type { Dictionary } from "@/i18n/dictionaries/fr";
 import type { UnitWithLessons } from "@/lib/courses";
 import { ACTIVITY_ICON, TOPIC_ICON, TOPIC_STYLE, formatClock } from "@/lib/activities";
@@ -63,8 +64,13 @@ export function UnitGrid({
                   className="activity-card group relative block aspect-video overflow-hidden rounded-2xl bg-navy-900 shadow-card ring-1 ring-navy-950/10 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400"
                 >
                   {url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- teacher-uploaded image served by storage
-                    <img src={url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                    <StorageImage
+                      src={url}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1280px) 290px, (min-width: 1024px) 33vw, (min-width: 480px) 50vw, 100vw"
+                      className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
                   ) : (
                     <span aria-hidden className={`absolute inset-0 ${topic ? TOPIC_STYLE[topic].solid : "bg-navy-800"}`} data-topic={topic ?? "none"}>
                       <span className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(255,255,255,0.28),transparent_55%)]" />
