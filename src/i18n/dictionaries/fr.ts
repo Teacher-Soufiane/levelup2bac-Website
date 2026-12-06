@@ -974,7 +974,7 @@ const fr = {
     attijariSub: "Virement sur notre compte Attijariwafa",
     gateTitle: "Cette leçon est réservée aux inscrits",
     gateBody: "Vous devez vous inscrire à ce cours pour ouvrir cette leçon.",
-    offerBadge: "Offre spéciale",
+    offerToggle: "Découvrir les avantages de l'offre",
     youSave: "Vous économisez {amount}",
     couponCode: "Code promo",
     autoApplied: "Appliqué automatiquement à l’inscription",

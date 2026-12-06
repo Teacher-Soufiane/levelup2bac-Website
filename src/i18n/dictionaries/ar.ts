@@ -973,7 +973,7 @@ const ar: Dictionary = {
     attijariSub: "تحويل إلى حسابنا في التجاري وفا بنك",
     gateTitle: "هذا الدرس خاص بالمسجّلين",
     gateBody: "يجب عليك التسجيل في هذه الدورة لفتح هذا الدرس.",
-    offerBadge: "عرض خاص",
+    offerToggle: "تعرّف على مميزات العرض",
     youSave: "توفّر {amount}",
     couponCode: "كوبون",
     autoApplied: "يُطبَّق تلقائياً عند التسجيل",
