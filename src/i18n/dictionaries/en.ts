@@ -973,7 +973,7 @@ const en: Dictionary = {
     attijariSub: "Transfer to our Attijariwafa account",
     gateTitle: "This lesson is for enrolled students",
     gateBody: "You need to enroll in this course to open this lesson.",
-    offerBadge: "Special offer",
+    offerToggle: "Discover what the offer includes",
     youSave: "You save {amount}",
     couponCode: "Coupon",
     autoApplied: "Applied automatically when you enroll",

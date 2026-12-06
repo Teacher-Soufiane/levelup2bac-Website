@@ -7,7 +7,7 @@ type Deal = { code: string; percent: number } | null;
 const CHECK = "M5 12.5 10 17l9-10";
 
 /**
- * The paid course's offer: a bold navy card with the final price after the
+ * The paid course's offer, folded behind a small "discover the offer" bar: a bold navy card with the final price after the
  * teacher's coupon, what's included and a big Enroll button; or the student's
  * payment state.
  */
@@ -47,66 +47,70 @@ export function EnrollBox({
     );
 
   const single = options.length === 1;
-  const anyDeal = options.some((o) => deals[o.id] || (o.compare_at_cents && o.compare_at_cents > o.price_cents));
 
   return (
     <section className="enroll-box mx-auto max-w-6xl px-4 pt-8 sm:px-6" aria-labelledby="enroll-title">
-      <div className="enroll-offer relative overflow-hidden rounded-3xl bg-navy-900 text-white shadow-[0_24px_48px_-20px_rgba(10,20,60,0.55)] bg-[radial-gradient(circle_at_92%_8%,color-mix(in_oklab,var(--color-crimson-600)_70%,transparent)_0,transparent_42%),radial-gradient(circle_at_0%_100%,var(--color-navy-700),transparent_55%)]">
-        {/* gold edge along the top */}
-        <div className="h-1.5 bg-gradient-to-r from-gold-400 via-gold-300 to-crimson-500" aria-hidden />
-        <div className={`grid gap-6 p-5 sm:p-7 ${single ? "lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-center lg:gap-10" : ""}`}>
-          <div className="min-w-0">
-            {anyDeal && (
-              <span className="offer-badge inline-flex items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-navy-950">
-                <span aria-hidden>★</span>
-                {t.offerBadge}
-              </span>
-            )}
-            <h2 id="enroll-title" className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">
-              {t.title}
-            </h2>
-            {single && <OptionText option={options[0]} />}
-            {status.expired && <p className="mt-4 rounded-xl bg-white/10 px-4 py-3 text-sm ring-1 ring-white/20">{t.expired}</p>}
-            {status.lastPayment?.status === "rejected" && (
-              <p className="enroll-rejected mt-4 rounded-xl bg-crimson-600/25 px-4 py-3 text-sm ring-1 ring-crimson-500/50">
-                {t.rejected}
-                {status.lastPayment.admin_note && (
-                  <span className="mt-1 block font-medium" dir="auto">
-                    “{status.lastPayment.admin_note}”
-                  </span>
-                )}
-              </p>
-            )}
-            {included.length > 0 && (
-              <ul className="enroll-included mt-5 grid gap-2 text-sm sm:grid-cols-2">
-                {included.map((x) => (
-                  <li key={x} className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold-400 text-navy-950" aria-hidden>
-                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-                        <path d={CHECK} />
-                      </svg>
+      <details className="enroll-toggle group" open={status.expired || status.lastPayment?.status === "rejected" || undefined}>
+        <summary className="offer-summary flex cursor-pointer list-none items-center gap-3 rounded-2xl bg-navy-900 px-4 py-3 text-white shadow-card ring-1 ring-gold-400/40 transition hover:bg-navy-800 sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-400 text-navy-950" aria-hidden>
+            ★
+          </span>
+          <span className="min-w-0 flex-1 font-display text-base font-semibold sm:text-lg">{t.offerToggle}</span>
+          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-gold-300 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div className="enroll-offer relative mt-3 overflow-hidden rounded-3xl bg-navy-900 text-white shadow-[0_24px_48px_-20px_rgba(10,20,60,0.55)] bg-[radial-gradient(circle_at_92%_8%,color-mix(in_oklab,var(--color-crimson-600)_70%,transparent)_0,transparent_42%),radial-gradient(circle_at_0%_100%,var(--color-navy-700),transparent_55%)]">
+          {/* gold edge along the top */}
+          <div className="h-1.5 bg-gradient-to-r from-gold-400 via-gold-300 to-crimson-500" aria-hidden />
+          <div className={`grid gap-6 p-5 sm:p-7 ${single ? "lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-center lg:gap-10" : ""}`}>
+            <div className="min-w-0">
+              <h2 id="enroll-title" className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
+                {t.title}
+              </h2>
+              {single && <OptionText option={options[0]} />}
+              {status.expired && <p className="mt-4 rounded-xl bg-white/10 px-4 py-3 text-sm ring-1 ring-white/20">{t.expired}</p>}
+              {status.lastPayment?.status === "rejected" && (
+                <p className="enroll-rejected mt-4 rounded-xl bg-crimson-600/25 px-4 py-3 text-sm ring-1 ring-crimson-500/50">
+                  {t.rejected}
+                  {status.lastPayment.admin_note && (
+                    <span className="mt-1 block font-medium" dir="auto">
+                      “{status.lastPayment.admin_note}”
                     </span>
-                    <span className="font-medium text-white/90">{x}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                  )}
+                </p>
+              )}
+              {included.length > 0 && (
+                <ul className="enroll-included mt-5 grid gap-2 text-sm sm:grid-cols-2">
+                  {included.map((x) => (
+                    <li key={x} className="flex items-center gap-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold-400 text-navy-950" aria-hidden>
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                          <path d={CHECK} />
+                        </svg>
+                      </span>
+                      <span className="font-medium text-white/90">{x}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
-          <ul className={`grid gap-4 ${single ? "" : "md:grid-cols-2"}`}>
-            {options.map((o) => (
-              <li key={o.id}>
-                {!single && (
-                  <div className="mb-2">
-                    <OptionText option={o} compact />
-                  </div>
-                )}
-                <PriceCard option={o} deal={deals[o.id] ?? null} methods={methods} locale={locale} subjectId={subjectId} dict={dict} />
-              </li>
-            ))}
-          </ul>
+            <ul className={`grid gap-4 ${single ? "" : "md:grid-cols-2"}`}>
+              {options.map((o) => (
+                <li key={o.id}>
+                  {!single && (
+                    <div className="mb-2">
+                      <OptionText option={o} compact />
+                    </div>
+                  )}
+                  <PriceCard option={o} deal={deals[o.id] ?? null} methods={methods} locale={locale} subjectId={subjectId} dict={dict} />
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }
