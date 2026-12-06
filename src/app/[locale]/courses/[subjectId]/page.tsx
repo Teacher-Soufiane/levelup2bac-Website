@@ -1,3 +1,4 @@
+import { StorageImage } from "@/components/storage-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -260,8 +261,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
           if (!url) return null;
           return (
             <div key={sec.id} className="course-banner mx-auto max-w-6xl px-4 pt-8 sm:px-6">
-              {/* eslint-disable-next-line @next/next/no-img-element -- teacher-uploaded banner of any size */}
-              <img src={url} alt={sec.alt} className="block w-full rounded-3xl shadow-card" />
+              <StorageImage src={url} alt={sec.alt} width={1600} height={500} sizes="(min-width: 1200px) 1152px, 100vw" priority className="block h-auto w-full rounded-3xl shadow-card" />
             </div>
           );
         }

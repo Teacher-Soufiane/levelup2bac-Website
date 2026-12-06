@@ -4,6 +4,16 @@ const nextConfig: NextConfig = {
   // Video thumbnails are sent through a server action (shrunk in the browser first).
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
   poweredByHeader: false,
+  // Teacher pictures (Supabase storage) and Bunny video frames are resized and turned
+  // into WebP by Vercel, then cached for a month (their names never change).
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+      { protocol: "https", hostname: "*.b-cdn.net" },
+    ],
+    formats: ["image/webp"],
+    minimumCacheTTL: 2678400,
+  },
   // Basic protection headers on every page: no framing by other sites (clickjacking),
   // HTTPS only, no MIME sniffing, and no camera/microphone/location access.
   async headers() {

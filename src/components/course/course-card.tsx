@@ -1,3 +1,4 @@
+import { StorageImage } from "@/components/storage-image";
 import type { SubjectColor } from "@/lib/courses";
 
 const BODY: Record<SubjectColor, string> = {
@@ -30,8 +31,14 @@ export function CourseCard({
   return (
     <span className={`course-card relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] shadow-card ${BODY[color]}`}>
       {imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- teacher-uploaded image served by storage
-        <img src={imageUrl} alt="" loading="lazy" className="course-card-image block aspect-video w-full bg-paper-deep object-cover" />
+        <StorageImage
+          src={imageUrl}
+          alt=""
+          width={640}
+          height={360}
+          sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+          className="course-card-image block aspect-video w-full bg-paper-deep object-cover"
+        />
       )}
       {badge && (
         <span className="course-badge absolute end-3 top-3 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-navy-950 shadow-sm ring-1 ring-navy-950/10">{badge}</span>

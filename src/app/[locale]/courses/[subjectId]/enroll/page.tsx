@@ -1,3 +1,4 @@
+import { StorageImage } from "@/components/storage-image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -49,8 +50,7 @@ export default async function EnrollPage({ params, searchParams }: PageProps<"/[
     <>
       <div className="relative">
         {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="aspect-[16/9] w-full object-cover" />
+          <StorageImage src={image} alt="" width={800} height={450} sizes="(min-width: 1024px) 420px, 100vw" priority className="aspect-[16/9] w-full object-cover" />
         ) : (
           <div className="flex aspect-[16/7] w-full items-end bg-[radial-gradient(circle_at_85%_15%,var(--color-crimson-600)_0,transparent_45%),radial-gradient(circle_at_20%_0%,var(--color-navy-700),var(--color-navy-950))] p-5">
             <p className="font-display text-3xl font-semibold text-white" dir="auto">

@@ -1,5 +1,6 @@
 "use client";
 
+import { shrinkImage } from "@/lib/shrink-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -47,9 +48,12 @@ function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   );
 }
 
-export async function uploadImage(subjectId: string, prefix: string, file: File) {
+export async function uploadImage(subjectId: string, prefix: string, original: File) {
+  // Banners fill the page width; cards are small, so they get a smaller copy.
+  const file = prefix === "banner" ? await shrinkImage(original, 2400, 2400) : await shrinkImage(original, 1280, 1280);
   const path = newImagePath(subjectId, prefix, file);
-  const { error } = await createClient().storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  // Every upload gets a new random name, so browsers may keep it for a year.
+  const { error } = await createClient().storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type, upsert: false, cacheControl: "31536000" });
   if (error) throw error;
   return path;
 }
