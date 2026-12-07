@@ -209,6 +209,7 @@ const en: Dictionary = {
     units: "Units",
     newUnit: "New unit",
     unitTitle: "Unit title",
+    activityTitle: "Activity title",
     noUnits: "No units yet. Add the first one below.",
     newLesson: "New lesson",
     lessonTitle: "Lesson title",

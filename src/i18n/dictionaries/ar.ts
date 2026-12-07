@@ -209,6 +209,7 @@ const ar: Dictionary = {
     units: "الوحدات",
     newUnit: "وحدة جديدة",
     unitTitle: "عنوان الوحدة",
+    activityTitle: "عنوان النشاط",
     noUnits: "لا توجد وحدات بعد. أضف أول وحدة أدناه.",
     newLesson: "درس جديد",
     lessonTitle: "عنوان الدرس",

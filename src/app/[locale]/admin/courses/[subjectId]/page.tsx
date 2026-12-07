@@ -5,12 +5,13 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSubjectTree, subjectStyles } from "@/lib/courses";
 import { ActivityMeta } from "@/components/activity-meta";
+import { InlineTitle } from "@/components/admin/inline-title";
 import { LockGlyph, OutlineIcon } from "@/components/activity-icon";
 import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { MoveButtons, PublishToggle, dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
-import { clearClipboard, copyItem, publishUnitLessons, createUnit, deleteUnit, pasteLesson, pasteUnit, readClipboard, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
+import { clearClipboard, copyItem, publishUnitLessons, createUnit, deleteUnit, pasteLesson, pasteUnit, readClipboard, renameLesson, renameUnit, setPrerequisite, setUnitFree } from "../../actions";
 import { accessOf } from "@/lib/course-settings";
 import { AccessBadge } from "@/components/admin/access-badge";
 import { ActivityDialogs, ActivityToolbar, DragHandle, type ToolbarLabels } from "@/components/admin/activity-toolbar";
@@ -125,11 +126,9 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
               <ActionForm action={renameUnit} className="min-w-0 flex-1">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="id" value={unit.id} />
-                <input
-                  name="title"
+                <InlineTitle
                   defaultValue={unit.title}
-                  maxLength={160}
-                  aria-label={t.unitTitle}
+                  label={t.unitTitle}
                   className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-navy-900 outline-none hover:border-line focus:border-navy-700 focus:bg-white"
                 />
               </ActionForm>
@@ -187,16 +186,23 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                 >
                   <DragHandle label={tb.drag} />
                   <OutlineIcon kind={lesson.kind} topic={lesson.shownTopic} />
-                  <Link href={`/${locale}/admin/lessons/${lesson.id}`} className="group min-w-0 flex-1">
-                    <span className="block truncate font-medium text-navy-900 group-hover:underline">
-                      {lesson.title}
+                  <div className="min-w-0 flex-1">
+                    {/* The title is edited right here; Settings opens the full editor. */}
+                    <ActionForm action={renameLesson} className="flex min-w-0 items-center">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="id" value={lesson.id} />
+                      <InlineTitle
+                        defaultValue={lesson.title}
+                        label={t.activityTitle}
+                        className="activity-title -ms-2 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 py-0.5 font-medium text-navy-900 outline-none hover:border-line focus:border-navy-700 focus:bg-white"
+                      />
                       <ActivityMeta lesson={lesson} ta={ta} />
-                    </span>
-                    <span className="block truncate text-xs text-muted">
+                    </ActionForm>
+                    <Link href={`/${locale}/admin/lessons/${lesson.id}`} className="block truncate text-xs text-muted hover:underline">
                       {lesson.shownTopic ? `${ta.topics[lesson.shownTopic]} · ` : ""}
                       {ta.kinds[lesson.kind].name}
-                    </span>
-                  </Link>
+                    </Link>
+                  </div>
                   {subject.navigation === "prerequisites" && (
                     <form action={setPrerequisite}>
                       <input type="hidden" name="locale" value={locale} />

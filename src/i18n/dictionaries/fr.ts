@@ -209,6 +209,7 @@ const fr = {
     units: "Unités",
     newUnit: "Nouvelle unité",
     unitTitle: "Titre de l’unité",
+    activityTitle: "Titre de l’activité",
     noUnits: "Aucune unité. Ajoute la première ci-dessous.",
     newLesson: "Nouvelle leçon",
     lessonTitle: "Titre de la leçon",
