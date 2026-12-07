@@ -974,6 +974,8 @@ const ar: Dictionary = {
     gateTitle: "هذا الدرس خاص بالمسجّلين",
     gateBody: "يجب عليك التسجيل في هذه الدورة لفتح هذا الدرس.",
     offerToggle: "تعرّف على مميزات العرض",
+    offerHook: "ما تضيّعش الوقت وانطلق معنا من دابا",
+    offerBac: "باك 2027",
     youSave: "توفّر {amount}",
     couponCode: "كوبون",
     autoApplied: "يُطبَّق تلقائياً عند التسجيل",

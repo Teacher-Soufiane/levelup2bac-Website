@@ -974,6 +974,8 @@ const en: Dictionary = {
     gateTitle: "This lesson is for enrolled students",
     gateBody: "You need to enroll in this course to open this lesson.",
     offerToggle: "Discover what the offer includes",
+    offerHook: "Don't waste time, start with us right now",
+    offerBac: "Bac 2027",
     youSave: "You save {amount}",
     couponCode: "Coupon",
     autoApplied: "Applied automatically when you enroll",

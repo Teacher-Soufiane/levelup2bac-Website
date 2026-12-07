@@ -176,3 +176,43 @@ body:has(.course-player) {
 body[data-saving] {
   cursor: progress;
 }
+
+/* Course page: the folded "discover the offer" bar draws the eye. */
+@media (prefers-reduced-motion: no-preference) {
+  .offer-shine {
+    animation: offer-shine 3.2s ease-in-out infinite;
+  }
+  .offer-pulse {
+    animation: offer-pulse 1.8s ease-in-out infinite;
+  }
+  .offer-bac {
+    animation: offer-wiggle 3.2s ease-in-out infinite;
+  }
+  .enroll-toggle:not([open]) .offer-chevron {
+    animation: offer-bounce 1.4s ease-in-out infinite;
+  }
+}
+@keyframes offer-shine {
+  0% { transform: translateX(0); }
+  60%, 100% { transform: translateX(450%); }
+}
+[dir="rtl"] .offer-shine { animation-name: offer-shine-rtl; }
+@keyframes offer-shine-rtl {
+  0% { transform: translateX(0); }
+  60%, 100% { transform: translateX(-450%); }
+}
+@keyframes offer-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(244 196 48 / 0.65); transform: scale(1); }
+  50% { box-shadow: 0 0 0 10px rgb(244 196 48 / 0); transform: scale(1.08); }
+}
+@keyframes offer-wiggle {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(-6deg) scale(1.08); }
+  80% { transform: rotate(6deg) scale(1.08); }
+  85% { transform: rotate(-3deg); }
+  90% { transform: rotate(0); }
+}
+@keyframes offer-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}

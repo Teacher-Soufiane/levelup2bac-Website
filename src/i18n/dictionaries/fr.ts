@@ -975,6 +975,8 @@ const fr = {
     gateTitle: "Cette leçon est réservée aux inscrits",
     gateBody: "Vous devez vous inscrire à ce cours pour ouvrir cette leçon.",
     offerToggle: "Découvrir les avantages de l'offre",
+    offerHook: "Ne perds pas de temps, lance-toi avec nous dès maintenant",
+    offerBac: "Bac 2027",
     youSave: "Vous économisez {amount}",
     couponCode: "Code promo",
     autoApplied: "Appliqué automatiquement à l’inscription",
