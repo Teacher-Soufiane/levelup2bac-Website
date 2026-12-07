@@ -118,12 +118,8 @@ export function CheckoutForm({
         </datalist>
       </label>
       <label className="block text-sm font-medium text-navy-900">
-        {labels.city}
-        <input name="city" required maxLength={80} dir="auto" value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} className={`${field} mt-1`} />
-      </label>
-      <label className="block text-sm font-medium text-navy-900">
         {labels.address}
-        <textarea name="address" required rows={2} maxLength={500} dir="auto" value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={`${field} mt-1`} />
+        <input name="address" required maxLength={500} dir="auto" autoComplete="street-address" placeholder={labels.addressPlaceholder} value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={`${field} mt-1`} />
       </label>
     </>
   );
