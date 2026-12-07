@@ -106,8 +106,13 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
                         )}
                         <bdi dir="ltr">{p.phone}</bdi>
                         {"\n"}
-                        {p.city}
-                        {"\n"}
+                        {/* New orders type city and neighbourhood in one box: don't show the city twice. */}
+                        {p.city && !p.address.includes(p.city) && (
+                          <>
+                            {p.city}
+                            {"\n"}
+                          </>
+                        )}
                         {p.address}
                       </dd>
                       {p.bac_track && (

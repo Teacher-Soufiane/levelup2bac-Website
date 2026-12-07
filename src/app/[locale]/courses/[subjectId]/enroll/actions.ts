@@ -38,8 +38,10 @@ export async function requestEnrollment(input: {
   const supabase = await createClient();
   const cod = input.method === "cod";
   // Every method asks who is paying (name, phone, bac track, city, address).
-  if (!clip(input.name, 120) || !clip(input.track, 120) || clip(input.phone, 40).length < 6 || !clip(input.city, 80) || !clip(input.address, 500))
+  if (!clip(input.name, 120) || !clip(input.track, 120) || clip(input.phone, 40).length < 6 || !clip(input.address, 500))
     return { error: "delivery" };
+  // One "address" box holds city and neighbourhood ("Casablanca, Maarif"); the city column keeps its first part.
+  const city = clip(input.city, 80) || clip(input.address.split(/[,،\n]/)[0] ?? "", 80) || clip(input.address, 80);
   const base = {
     option_id: input.optionId,
     coupon: clip(input.coupon, 40),
@@ -47,7 +49,7 @@ export async function requestEnrollment(input: {
     pay_reference: clip(input.reference, 200),
     receipt: input.receipt ? clip(input.receipt, 300) : null,
     delivery_phone: clip(input.phone, 40),
-    delivery_city: clip(input.city, 80),
+    delivery_city: city,
   };
   let { error } = await supabase.rpc("request_enrollment", {
     ...base,
