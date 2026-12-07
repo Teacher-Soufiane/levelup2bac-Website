@@ -10,7 +10,6 @@ import { accessOf, isListed } from "@/lib/course-settings";
 import { courseImageUrl } from "@/lib/course-page";
 import { CourseCard } from "@/components/course/course-card";
 import { getMyEnrollments, getStartingPrices } from "@/lib/enrollment";
-import { formatMoney } from "@/lib/pricing";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const { locale } = await params;
@@ -74,16 +73,8 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
                       badge={accessOf(s) === "coming_soon" || accessOf(s) === "closed" ? dict.courseSettings.badges[accessOf(s)] : null}
                     >
                       <span className="mt-6 flex items-center gap-2 text-xs font-medium">
-                        {prices.get(s.id) && !enrolledIn.has(s.id) && profile.role !== "admin" ? (
-                          <span className="card-price flex items-baseline gap-2 rounded-full bg-white px-3 py-1 text-sm font-bold text-navy-950">
-                            <span dir="ltr">{formatMoney(prices.get(s.id)!.price_cents, prices.get(s.id)!.currency, locale)}</span>
-                            {prices.get(s.id)!.compare_at_cents && (
-                              <s className="text-xs font-medium text-muted" dir="ltr">
-                                {formatMoney(prices.get(s.id)!.compare_at_cents!, prices.get(s.id)!.currency, locale)}
-                              </s>
-                            )}
-                          </span>
-                        ) : accessOf(s) !== "coming_soon" && (
+                        {/* No price on the card: the student opens the course and sees the offer there. */}
+                        {prices.get(s.id) && !enrolledIn.has(s.id) && profile.role !== "admin" ? null : accessOf(s) !== "coming_soon" && (
                           <>
                             <span className={`rounded-full px-2.5 py-1 ${subjectStyles[s.color].chip}`}>
                               {s.unitCount} {t.units}
