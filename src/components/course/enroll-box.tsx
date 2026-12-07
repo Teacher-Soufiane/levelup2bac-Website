@@ -51,12 +51,18 @@ export function EnrollBox({
   return (
     <section className="enroll-box mx-auto max-w-6xl px-4 pt-8 sm:px-6" aria-labelledby="enroll-title">
       <details className="enroll-toggle group" open={status.expired || status.lastPayment?.status === "rejected" || undefined}>
-        <summary className="offer-summary flex cursor-pointer list-none items-center gap-3 rounded-2xl bg-navy-900 px-4 py-3 text-white shadow-card ring-1 ring-gold-400/40 transition hover:bg-navy-800 sm:px-5 [&::-webkit-details-marker]:hidden">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-400 text-navy-950" aria-hidden>
-            ★
+        <summary className="offer-summary relative flex cursor-pointer list-none items-center gap-3 overflow-hidden rounded-2xl bg-navy-900 bg-[radial-gradient(circle_at_95%_0%,color-mix(in_oklab,var(--color-crimson-600)_55%,transparent),transparent_45%)] px-4 py-3 text-white shadow-card ring-2 ring-gold-400/60 transition hover:bg-navy-800 sm:px-5 [&::-webkit-details-marker]:hidden">
+          {/* light sweeping across the bar */}
+          <span className="offer-shine pointer-events-none absolute inset-y-0 -start-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" aria-hidden />
+          <span className="offer-pulse relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-400 text-lg text-navy-950" aria-hidden>
+            🚀
           </span>
-          <span className="min-w-0 flex-1 font-display text-base font-semibold sm:text-lg">{t.offerToggle}</span>
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-gold-300 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <span className="relative min-w-0 flex-1">
+            <span className="block font-display text-base font-bold leading-snug sm:text-xl">{t.offerHook}</span>
+            <span className="mt-0.5 block text-xs font-medium text-gold-300 sm:text-sm">{t.offerToggle}</span>
+          </span>
+          <span className="offer-bac relative inline-block shrink-0 rounded-full bg-crimson-600 px-2.5 py-1 text-xs font-extrabold text-white shadow-md sm:px-3 sm:text-sm">{t.offerBac}</span>
+          <svg viewBox="0 0 24 24" className="offer-chevron relative h-6 w-6 shrink-0 text-gold-300 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>
