@@ -37,7 +37,9 @@ export async function requestEnrollment(input: {
   if (!UUID_RE.test(input.optionId) || !PAYMENT_METHODS.includes(input.method)) return { error: "generic" };
   const supabase = await createClient();
   const cod = input.method === "cod";
-  if (cod && (!clip(input.name, 120) || !clip(input.track, 120))) return { error: "delivery" };
+  // Every method asks who is paying (name, phone, bac track, city, address).
+  if (!clip(input.name, 120) || !clip(input.track, 120) || clip(input.phone, 40).length < 6 || !clip(input.city, 80) || !clip(input.address, 500))
+    return { error: "delivery" };
   const base = {
     option_id: input.optionId,
     coupon: clip(input.coupon, 40),
@@ -62,7 +64,7 @@ export async function requestEnrollment(input: {
   if (error) {
     if (error.code === "23505") return { error: "pending" };
     if (error.message.includes("coupon")) return { error: "coupon" };
-    if (error.message.includes("Delivery")) return { error: "delivery" };
+    if (error.message.includes("Delivery") || error.message.includes("Student details")) return { error: "delivery" };
     return { error: "generic" };
   }
   revalidatePath("/", "layout");

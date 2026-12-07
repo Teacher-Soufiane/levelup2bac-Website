@@ -97,6 +97,37 @@ export function CheckoutForm({
     setError(res.error === "pending" ? labels.alreadyPending : res.error === "coupon" ? labels.couponBad : labels.error);
   }
 
+  // Who is paying: asked for every method, so a transfer receipt comes with the student's details.
+  const studentFields = (
+    <>
+      <label className="block text-sm font-medium text-navy-900">
+        {labels.fullName}
+        <input name="full_name" required maxLength={120} dir="auto" autoComplete="name" value={delivery.name} onChange={(e) => setDelivery({ ...delivery, name: e.target.value })} className={`${field} mt-1`} />
+      </label>
+      <label className="block text-sm font-medium text-navy-900">
+        {labels.phone}
+        <input name="phone" type="tel" required minLength={6} maxLength={40} dir="ltr" value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} className={`${field} mt-1`} />
+      </label>
+      <label className="block text-sm font-medium text-navy-900">
+        {labels.track}
+        <input name="bac_track" required maxLength={120} dir="auto" list="bac-tracks" placeholder={labels.trackPlaceholder} value={delivery.track} onChange={(e) => setDelivery({ ...delivery, track: e.target.value })} className={`${field} mt-1`} />
+        <datalist id="bac-tracks">
+          {labels.tracks.map((tr) => (
+            <option key={tr} value={tr} />
+          ))}
+        </datalist>
+      </label>
+      <label className="block text-sm font-medium text-navy-900">
+        {labels.city}
+        <input name="city" required maxLength={80} dir="auto" value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} className={`${field} mt-1`} />
+      </label>
+      <label className="block text-sm font-medium text-navy-900">
+        {labels.address}
+        <textarea name="address" required rows={2} maxLength={500} dir="auto" value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={`${field} mt-1`} />
+      </label>
+    </>
+  );
+
   // Savings are shown against the highest reference price (crossed-out price, else the normal price when a coupon applies).
   const before = option.compare_at_cents ?? (applied ? option.price_cents : null);
   const savedPct = before && before > total ? Math.round(((before - total) / before) * 100) : 0;
@@ -259,31 +290,7 @@ export function CheckoutForm({
                   {details.cod}
                 </p>
               )}
-              <label className="block text-sm font-medium text-navy-900">
-                {labels.fullName}
-                <input name="full_name" required maxLength={120} dir="auto" autoComplete="name" value={delivery.name} onChange={(e) => setDelivery({ ...delivery, name: e.target.value })} className={`${field} mt-1`} />
-              </label>
-              <label className="block text-sm font-medium text-navy-900">
-                {labels.phone}
-                <input name="phone" type="tel" required minLength={6} maxLength={40} dir="ltr" value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} className={`${field} mt-1`} />
-              </label>
-              <label className="block text-sm font-medium text-navy-900">
-                {labels.track}
-                <input name="bac_track" required maxLength={120} dir="auto" list="bac-tracks" placeholder={labels.trackPlaceholder} value={delivery.track} onChange={(e) => setDelivery({ ...delivery, track: e.target.value })} className={`${field} mt-1`} />
-                <datalist id="bac-tracks">
-                  {labels.tracks.map((tr) => (
-                    <option key={tr} value={tr} />
-                  ))}
-                </datalist>
-              </label>
-              <label className="block text-sm font-medium text-navy-900">
-                {labels.city}
-                <input name="city" required maxLength={80} dir="auto" value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} className={`${field} mt-1`} />
-              </label>
-              <label className="block text-sm font-medium text-navy-900">
-                {labels.address}
-                <textarea name="address" required rows={2} maxLength={500} dir="auto" value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={`${field} mt-1`} />
-              </label>
+              {studentFields}
             </div>
           ) : (
             <div className="mt-3 grid gap-4">
@@ -322,6 +329,8 @@ export function CheckoutForm({
                   <span className="text-xs text-muted">{labels.receiptHint}</span>
                 </label>
               </div>
+              <h3 className="student-details-title mt-2 border-t border-line pt-4 text-base font-semibold text-navy-900">{labels.studentTitle}</h3>
+              {studentFields}
             </div>
           )}
         </section>

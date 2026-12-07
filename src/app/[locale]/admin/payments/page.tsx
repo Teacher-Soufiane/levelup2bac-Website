@@ -94,9 +94,9 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
                   </dd>
                   <dt className="text-muted">{t.method}</dt>
                   <dd className="font-medium text-navy-900">{methodName(p.method)}</dd>
-                  {p.method === "cod" ? (
+                  {(p.method === "cod" || p.full_name || p.phone) && (
                     <>
-                      <dt className="text-muted">{t.delivery}</dt>
+                      <dt className="text-muted">{p.method === "cod" ? t.delivery : t.studentInfo}</dt>
                       <dd className="payment-delivery whitespace-pre-line text-navy-900" dir="auto">
                         {p.full_name && (
                           <>
@@ -119,7 +119,8 @@ export default async function PaymentsPage({ params }: PageProps<"/[locale]/admi
                         </>
                       )}
                     </>
-                  ) : (
+                  )}
+                  {p.method !== "cod" && (
                     <>
                       <dt className="text-muted">{t.reference}</dt>
                       <dd className="text-navy-900" dir="auto">
