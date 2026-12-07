@@ -236,6 +236,16 @@ export async function renameUnit(_prev: AdminFormState, formData: FormData): Pro
   return { saved: true };
 }
 
+export async function renameLesson(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const { supabase, t } = await adminContext(formData);
+  const title = str(formData, "title", 160);
+  if (!title) return { error: t.required };
+  const { error } = await supabase.from("lessons").update({ title }).eq("id", str(formData, "id"));
+  if (error) return { error: t.error };
+  refresh();
+  return { saved: true };
+}
+
 export async function deleteUnit(formData: FormData) {
   const { supabase } = await adminContext(formData);
   const id = str(formData, "id");
