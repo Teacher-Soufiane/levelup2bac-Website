@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { createClient } from "./supabase/server";
 import { effectiveTopics, type ActivityKind, type Topic } from "./activities";
@@ -99,7 +100,7 @@ export async function listSubjects() {
 }
 
 /** One subject with its units and lessons in order, or null if not visible. */
-export async function getSubjectTree(subjectId: string) {
+export const getSubjectTree = cache(async (subjectId: string) => {
   const supabase = await createClient();
   // Newest query first; the older ones keep the site working on a database
   // where the latest setup SQL files haven't been run yet.
@@ -138,10 +139,10 @@ export async function getSubjectTree(subjectId: string) {
     })
     .sort((a, b) => a.position - b.position);
   return { ...(data as unknown as Subject), units };
-}
+});
 
 /** A lesson with its unit, subject, materials, and neighbours for prev/next. */
-export async function getLessonPage(lessonId: string) {
+export const getLessonPage = cache(async (lessonId: string) => {
   const supabase = await createClient();
   const selects = [
     "id, unit_id, title, summary, body, video_id, position, is_published, kind, topic, media_url, video_duration_seconds, units(id, title, subject_id, is_free, subjects(id, title, color))",
@@ -187,7 +188,7 @@ export async function getLessonPage(lessonId: string) {
     prev: index > 0 ? ordered[index - 1] : null,
     next: index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : null,
   };
-}
+});
 
 export function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -219,7 +220,11 @@ function withLessonDefaults<T extends { video_id?: string | null; kind?: unknown
  * Which setup SQL files still need running in Supabase (5, 6, 7), so the admin
  * area can say so instead of failing. Empty when the database is up to date.
  */
+// Once every setup file is in, stop checking on each admin page (per server instance).
+let setupComplete = false;
+
 export async function missingSetupFiles() {
+  if (setupComplete) return [];
   const supabase = await createClient();
   const checks: [string, PromiseLike<{ error: { code?: string } | null }>][] = [
     ["5-quizzes-and-progress.sql", supabase.from("questions").select("id").limit(1)],
@@ -237,7 +242,9 @@ export async function missingSetupFiles() {
       return isMissingSchema(error) ? file : null;
     }),
   );
-  return results.filter((f): f is string => Boolean(f));
+  const missing = results.filter((f): f is string => Boolean(f));
+  if (missing.length === 0) setupComplete = true;
+  return missing;
 }
 
 /**

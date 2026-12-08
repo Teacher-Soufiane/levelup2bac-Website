@@ -38,13 +38,15 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
   const dict = getDictionary(locale);
   const t = dict.adminCourses;
   const ta = dict.activities;
-  const questions = await getQuestionsWithKeys(lesson.id);
+  const [questions, { data: thumb }] = await Promise.all([
+    getQuestionsWithKeys(lesson.id),
+    (await createClient()).from("lessons").select("thumbnail_path").eq("id", lesson.id).maybeSingle(),
+  ]);
   const kind = lesson.kind;
   const showQuestions = QUESTION_KINDS.includes(kind) || questions.length > 0;
   const mediaValue = kind === "youtube" && lesson.media_url ? `https://www.youtube.com/watch?v=${lesson.media_url}` : lesson.media_url;
   const label = "mb-1.5 block text-sm font-medium text-navy-900";
   const external = readExternalVideo(lesson.media_url);
-  const { data: thumb } = await (await createClient()).from("lessons").select("thumbnail_path").eq("id", lesson.id).maybeSingle();
   const tp = dict.coursePage;
 
   return (

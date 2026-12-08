@@ -42,10 +42,12 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
   const moveLabels = { up: t.moveUp, down: t.moveDown };
   const ts = dict.courseSettings;
   const access = accessOf(subject);
-  const clip = await readClipboard();
+  const [clip, { data: allCourses }] = await Promise.all([
+    readClipboard(),
+    // Every course and unit, for "Move to another unit or course".
+    (await createClient()).from("subjects").select("id, title, position, units(id, title, position)").order("position"),
+  ]);
   const tb: ToolbarLabels = { ...t.tb, moveUp: t.moveUp, moveDown: t.moveDown, unitTitle: t.unitTitle };
-  // Every course and unit, for "Move to another unit or course".
-  const { data: allCourses } = await (await createClient()).from("subjects").select("id, title, position, units(id, title, position)").order("position");
   const destinations = (allCourses ?? []).map((c) => ({
     id: c.id as string,
     title: c.title as string,
