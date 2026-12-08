@@ -31,9 +31,9 @@ function fileBadge(name: string) {
 export default async function LessonPage({ params }: PageProps<"/[locale]/lessons/[lessonId]">) {
   const { locale, lessonId } = await params;
   if (!isLocale(locale)) notFound();
-  const profile = await requireProfile(locale);
+  // Independent reads go out together: each one is a round trip to the database.
+  const [profile, page] = await Promise.all([requireProfile(locale), getLessonPage(lessonId)]);
   const watermark = { email: profile.email, name: profile.full_name, id: profile.id };
-  const page = await getLessonPage(lessonId);
   if (!page) notFound();
   const { lesson, subject, materials, prev, next } = page;
   const dict = getDictionary(locale);
@@ -84,11 +84,12 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
     );
   }
 
-  await startLesson(lesson.id);
-  const questions = await getLessonQuestions(lesson.id);
+  const [, questions] = await Promise.all([startLesson(lesson.id), getLessonQuestions(lesson.id)]);
   const state = await getMyLessonState(lesson.id, profile.id, questions);
   const isCompleted = Boolean(state.progress?.completed_at);
-  const statuses = await getMyLessonStatuses(profile.id);
+  // Opening the activity just started it: no need to read every status again.
+  const statuses = new Map(earlierStatuses);
+  if (!statuses.has(lesson.id)) statuses.set(lesson.id, isCompleted ? "completed" : "in_progress");
   // Embeds, PDFs and presentations with nothing else on the page fill the whole player.
   const fill =
     ["embed", "pdf", "presentation"].includes(lesson.kind) &&

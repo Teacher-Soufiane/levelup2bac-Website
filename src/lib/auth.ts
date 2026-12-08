@@ -19,9 +19,12 @@ export type Profile = {
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   if (!isSupabaseConfigured) return null;
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) return null;
+  // getClaims checks the session token locally when the project signs tokens with
+  // asymmetric keys (no extra trip to the auth server), else it falls back to getUser.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const sub = claimsData?.claims?.sub;
+  if (!sub) return null;
+  const user = { id: sub };
 
   const read = () => supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   let { data: profile } = await read();
