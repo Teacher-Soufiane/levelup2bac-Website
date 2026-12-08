@@ -1,3 +1,4 @@
+import { RememberActivity } from "@/components/admin/outline-memory";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -53,7 +54,8 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
           {t.backToCourses}
         </Link>
         <span aria-hidden>/</span>
-        <Link href={`/${locale}/admin/courses/${subject.id}`} className="hover:text-navy-800">
+        <RememberActivity subjectId={subject.id} lessonId={lesson.id} unitId={unit.id} />
+        <Link href={`/${locale}/admin/courses/${subject.id}#activity-${lesson.id}`} className="hover:text-navy-800">
           {subject.title}
         </Link>
         <span aria-hidden>/</span>

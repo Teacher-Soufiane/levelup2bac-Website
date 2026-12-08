@@ -6,6 +6,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getSubjectTree, subjectStyles } from "@/lib/courses";
 import { ActivityMeta } from "@/components/activity-meta";
 import { InlineTitle } from "@/components/admin/inline-title";
+import { OutlineMemory } from "@/components/admin/outline-memory";
 import { LockGlyph, OutlineIcon } from "@/components/activity-icon";
 import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
@@ -118,9 +119,10 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
       {/* Units and lessons */}
       <h2 className="mt-10 text-xl font-semibold text-navy-900">{t.units}</h2>
       {subject.units.length === 0 && <p className="mt-3 text-muted">{t.noUnits}</p>}
+      <OutlineMemory subjectId={subject.id} />
       <ol className="mt-4 space-y-5">
         {subject.units.map((unit, ui) => (
-          <li key={unit.id} data-unit={unit.title} className="rounded-[var(--radius-card)] border border-line bg-white shadow-card">
+          <li key={unit.id} id={`unit-${unit.id}`} data-unit={unit.title} className="scroll-mt-28 rounded-[var(--radius-card)] border border-line bg-white shadow-card">
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
               <span className="font-display text-3xl font-semibold leading-none text-navy-900">{String(ui + 1).padStart(2, "0")}</span>
               <ActionForm action={renameUnit} className="min-w-0 flex-1">
@@ -182,7 +184,8 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                   key={lesson.id}
                   data-activity={lesson.kind}
                   data-lesson-id={lesson.id}
-                  className="activity-row group/row flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
+                  id={`activity-${lesson.id}`}
+                  className="activity-row scroll-mt-28 group/row flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
                 >
                   <DragHandle label={tb.drag} />
                   <OutlineIcon kind={lesson.kind} topic={lesson.shownTopic} />
