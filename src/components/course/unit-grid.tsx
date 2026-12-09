@@ -85,14 +85,8 @@ export function UnitGrid({
                       <bdi dir="ltr">{formatClock(lesson.video_duration_seconds)}</bdi>
                     </span>
                   ) : null}
-                  {isGated && (
-                    <span className="gated-overlay absolute inset-0 flex items-center justify-center bg-navy-950/20 transition group-hover:bg-navy-950/35">
-                      {/* Small see-through lock, so the thumbnail stays visible. */}
-                      <span className="gated-lock flex h-8 w-8 items-center justify-center rounded-full bg-white/30 text-white shadow-md ring-1 ring-white/50 backdrop-blur-[2px] transition group-hover:scale-110 group-hover:bg-white/45">
-                        <LockGlyph className="h-3.5 w-3.5 drop-shadow" />
-                      </span>
-                    </span>
-                  )}
+                  {/* Locked: only the small lock next to the title, so the whole thumbnail shows. */}
+                  {isGated && <span className="gated-overlay absolute inset-0 bg-navy-950/10 transition group-hover:bg-navy-950/25" aria-hidden />}
                   <span className="absolute inset-x-0 bottom-0 flex items-end gap-2 bg-gradient-to-t from-navy-950/90 via-navy-950/60 to-transparent px-3 pb-2.5 pt-10 text-white">
                     {status === "completed" ? (
                       <span className="mb-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-500" data-done="true" title={dict.progress.completed}>
