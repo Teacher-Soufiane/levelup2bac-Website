@@ -186,7 +186,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     }
   }
 
-  // Questions set at the same moment form one test: Next goes through them,
+  // Questions set at the same moment form one quick review: Next goes through them,
   // Skip test leaves the rest (recorded as not answered, 0 points) and plays on.
   const group = active ? sorted.filter((q) => Math.abs(q.at - active.at) < 1) : [];
   const groupIndex = active ? group.findIndex((q) => q.id === active.id) : -1;
@@ -248,7 +248,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
             className="video-question w-full max-w-xl rounded-2xl border border-line bg-white p-5 shadow-card"
           >
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-crimson-600">
-              <span className="rounded-full bg-crimson-50 px-2 py-0.5">{labels.videoQuestion}</span>
+              <span className="rounded-full bg-crimson-50 px-2 py-0.5">{isTest ? labels.reviewTitle : labels.videoQuestion}</span>
               <span className="font-mono text-muted" dir="ltr">
                 {clock(active.at)}
               </span>
@@ -258,6 +258,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
                 </span>
               )}
             </p>
+            {isTest && groupIndex === 0 && !result && <p className="mt-2 text-sm font-medium text-teal-700">{labels.reviewLead}</p>}
             <h3 id="video-question-title" className="mt-2 text-lg font-semibold text-navy-900" dir="auto">
               {active.prompt}
             </h3>
