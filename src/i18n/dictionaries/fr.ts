@@ -239,6 +239,8 @@ const fr = {
     answerToContinue: "Réponds pour continuer la vidéo.",
     check: "Valider",
     continue: "Continuer la vidéo",
+    nextQuestion: "Question suivante",
+    skipTest: "Passer le test",
     correct: "Bonne réponse !",
     incorrect: "Pas tout à fait.",
     correctAnswer: "Réponse attendue :",
