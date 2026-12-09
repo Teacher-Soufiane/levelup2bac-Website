@@ -44,6 +44,8 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
   const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // In full screen the question shows on top of the video, inside the full-screen frame.
+  const [full, setFull] = useState(false);
   const playerRef = useRef<Player | null>(null);
   // Keep the first signed link: a page refresh signs a new one, which would reload the player.
   const [frameSrc] = useState(src);
@@ -219,9 +221,108 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
   const canCheck = draft.some((v) => v.trim() !== "");
   const result = feedback && !("error" in feedback) ? feedback : null;
 
+  const panel = active && (
+    <div
+      ref={panelRef}
+      className={full
+        ? "video-question-wrap absolute inset-0 z-40 flex overflow-y-auto bg-navy-950/80 p-4 backdrop-blur-sm sm:p-6"
+        : "video-question-wrap mt-3 md:absolute md:inset-0 md:mt-0 md:flex md:items-center md:justify-center md:overflow-y-auto md:rounded-2xl md:bg-navy-950/80 md:p-6 md:backdrop-blur-sm"}
+    >
+      <section
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="video-question-title"
+        className="video-question m-auto w-full max-w-xl rounded-2xl border border-line bg-white p-5 shadow-card"
+      >
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-crimson-600">
+          <span className="rounded-full bg-crimson-50 px-2 py-0.5">{isTest ? labels.reviewTitle : labels.videoQuestion}</span>
+          <span className="font-mono text-muted" dir="ltr">
+            {clock(active.at)}
+          </span>
+          {isTest && (
+            <span className="ms-auto font-mono normal-case text-muted" dir="ltr">
+              {groupIndex + 1}/{group.length}
+            </span>
+          )}
+        </p>
+        {isTest && groupIndex === 0 && !result && <p className="mt-2 text-sm font-medium text-teal-700">{labels.reviewLead}</p>}
+        <h3 id="video-question-title" className="mt-2 text-lg font-semibold text-navy-900" dir="auto">
+          {active.prompt}
+        </h3>
+        <div className="mt-4">
+          <QuestionInput question={active} value={draft} onChange={setDraft} disabled={Boolean(result) || sending} labels={labels} />
+        </div>
+
+        {feedback && "error" in feedback && (
+          <p role="alert" className="mt-3 text-sm text-crimson-700">
+            {labels.error}
+          </p>
+        )}
+        {result && (
+          <div
+            role="status"
+            className={`video-feedback mt-4 rounded-xl px-4 py-3 text-sm ${result.correct ? "bg-teal-50 text-teal-800" : "bg-crimson-50 text-crimson-700"}`}
+          >
+            <p className="font-semibold">{result.correct ? labels.correct : labels.incorrect}</p>
+            {!result.correct && result.answer.length > 0 && (
+              <p className="mt-1">
+                {labels.correctAnswer} <span dir="auto">{describeAnswer(active, result.answer, labels)}</span>
+              </p>
+            )}
+            {result.explanation && (
+              <p className="mt-1 text-ink" dir="auto">
+                {result.explanation}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          {isTest && (result ? nextInGroup : true) ? (
+            <button
+              onClick={skipTest}
+              disabled={sending}
+              className="video-skip-test rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:border-navy-800 hover:text-navy-900 disabled:opacity-50"
+            >
+              {labels.skipTest}
+            </button>
+          ) : (
+            <span className="text-xs text-muted">{!result && labels.answerToContinue}</span>
+          )}
+          {result && nextInGroup ? (
+            <button
+              onClick={() => openQuestion(nextInGroup)}
+              className="video-next-question rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900"
+            >
+              {labels.nextQuestion} <span aria-hidden className="inline-block rtl:rotate-180">▸</span>
+            </button>
+          ) : result ? (
+            <button onClick={resume} className="rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900">
+              {labels.continue} <span aria-hidden className="inline-block rtl:rotate-180">▸</span>
+            </button>
+          ) : (
+            <button
+              onClick={check}
+              disabled={!canCheck || sending}
+              className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-700 disabled:opacity-50"
+            >
+              {sending ? labels.sending : labels.check}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+
   return (
     <div className="relative">
-      <ProtectedFrame watermark={watermark} exitFullscreen={Boolean(active)} labels={labels}>
+      <ProtectedFrame
+        watermark={watermark}
+        labels={labels}
+        onFullChange={setFull}
+        catchPlayerFullscreen
+        overlay={active && full && panel}
+      >
         {lib && (
           <iframe
             ref={iframeRef}
@@ -233,99 +334,10 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
           />
         )}
         {/* Blocks the player on phones, where the question shows under the video. */}
-        {active && <div className="absolute inset-0 z-30 bg-navy-950/70 backdrop-blur-[2px] md:hidden" aria-hidden />}
+        {active && !full && <div className="absolute inset-0 z-30 bg-navy-950/70 backdrop-blur-[2px] md:hidden" aria-hidden />}
       </ProtectedFrame>
 
-      {active && (
-        <div
-          ref={panelRef}
-          className="mt-3 md:absolute md:inset-0 md:mt-0 md:flex md:items-center md:justify-center md:overflow-y-auto md:rounded-2xl md:bg-navy-950/80 md:p-6 md:backdrop-blur-sm"
-        >
-          <section
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby="video-question-title"
-            className="video-question w-full max-w-xl rounded-2xl border border-line bg-white p-5 shadow-card"
-          >
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-crimson-600">
-              <span className="rounded-full bg-crimson-50 px-2 py-0.5">{isTest ? labels.reviewTitle : labels.videoQuestion}</span>
-              <span className="font-mono text-muted" dir="ltr">
-                {clock(active.at)}
-              </span>
-              {isTest && (
-                <span className="ms-auto font-mono normal-case text-muted" dir="ltr">
-                  {groupIndex + 1}/{group.length}
-                </span>
-              )}
-            </p>
-            {isTest && groupIndex === 0 && !result && <p className="mt-2 text-sm font-medium text-teal-700">{labels.reviewLead}</p>}
-            <h3 id="video-question-title" className="mt-2 text-lg font-semibold text-navy-900" dir="auto">
-              {active.prompt}
-            </h3>
-            <div className="mt-4">
-              <QuestionInput question={active} value={draft} onChange={setDraft} disabled={Boolean(result) || sending} labels={labels} />
-            </div>
-
-            {feedback && "error" in feedback && (
-              <p role="alert" className="mt-3 text-sm text-crimson-700">
-                {labels.error}
-              </p>
-            )}
-            {result && (
-              <div
-                role="status"
-                className={`video-feedback mt-4 rounded-xl px-4 py-3 text-sm ${result.correct ? "bg-teal-50 text-teal-800" : "bg-crimson-50 text-crimson-700"}`}
-              >
-                <p className="font-semibold">{result.correct ? labels.correct : labels.incorrect}</p>
-                {!result.correct && result.answer.length > 0 && (
-                  <p className="mt-1">
-                    {labels.correctAnswer} <span dir="auto">{describeAnswer(active, result.answer, labels)}</span>
-                  </p>
-                )}
-                {result.explanation && (
-                  <p className="mt-1 text-ink" dir="auto">
-                    {result.explanation}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              {isTest && (result ? nextInGroup : true) ? (
-                <button
-                  onClick={skipTest}
-                  disabled={sending}
-                  className="video-skip-test rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:border-navy-800 hover:text-navy-900 disabled:opacity-50"
-                >
-                  {labels.skipTest}
-                </button>
-              ) : (
-                <span className="text-xs text-muted">{!result && labels.answerToContinue}</span>
-              )}
-              {result && nextInGroup ? (
-                <button
-                  onClick={() => openQuestion(nextInGroup)}
-                  className="video-next-question rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900"
-                >
-                  {labels.nextQuestion} <span aria-hidden className="inline-block rtl:rotate-180">▸</span>
-                </button>
-              ) : result ? (
-                <button onClick={resume} className="rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900">
-                  {labels.continue} <span aria-hidden className="inline-block rtl:rotate-180">▸</span>
-                </button>
-              ) : (
-                <button
-                  onClick={check}
-                  disabled={!canCheck || sending}
-                  className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-700 disabled:opacity-50"
-                >
-                  {sending ? labels.sending : labels.check}
-                </button>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
+      {active && !full && panel}
 
       {sorted.length > 0 && (
         <div className="mt-3">

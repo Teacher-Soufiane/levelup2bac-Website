@@ -9,6 +9,17 @@ type Props = {
   /** Closes full screen, e.g. when a question pops up under the video. */
   exitFullscreen?: boolean;
   labels: { fullscreen: string; exitFullscreen: string };
+  /** Told when the frame enters or leaves full screen. */
+  onFullChange?: (full: boolean) => void;
+  /** Shown on top of the video inside the frame, so it stays visible in full screen. */
+  overlay?: ReactNode;
+  /**
+   * The Bunny player draws its own full-screen button in the bottom-right
+   * corner. The player isn't allowed to go full screen itself (that would hide
+   * the watermark), so a click there only flips its icon. An invisible button
+   * on top of that corner sends the click to this frame's full screen instead.
+   */
+  catchPlayerFullscreen?: boolean;
   children: ReactNode;
 };
 
@@ -24,13 +35,17 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
  * Phones that can't put a page element in full screen (iPhone) get a frame
  * that covers the whole window instead.
  */
-export function ProtectedFrame({ watermark, exitFullscreen, labels, children }: Props) {
+export function ProtectedFrame({ watermark, exitFullscreen, labels, onFullChange, overlay, catchPlayerFullscreen, children }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [spot, setSpot] = useState({ x: 50, y: 40 });
   const [shown, setShown] = useState(true);
   const [native, setNative] = useState(false);
   const [covering, setCovering] = useState(false);
   const full = native || covering;
+
+  useEffect(() => {
+    onFullChange?.(full);
+  }, [full, onFullChange]);
 
   // Fade out, jump somewhere else, fade back in.
   useEffect(() => {
@@ -110,6 +125,16 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, children }: 
     >
       {children}
 
+      {catchPlayerFullscreen && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={full ? labels.exitFullscreen : labels.fullscreen}
+          title={full ? labels.exitFullscreen : labels.fullscreen}
+          className="player-fullscreen-catch absolute bottom-0 right-0 z-20 h-12 w-12 cursor-pointer bg-transparent"
+        />
+      )}
+
       <div
         aria-hidden
         dir="ltr"
@@ -132,6 +157,8 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, children }: 
           {watermark.email} · {shortId}
         </span>
       </div>
+
+      {overlay}
 
       <button
         type="button"
