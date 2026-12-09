@@ -239,6 +239,8 @@ const ar: Dictionary = {
     answerToContinue: "أجب لمتابعة الفيديو.",
     check: "تحقق",
     continue: "متابعة الفيديو",
+    nextQuestion: "السؤال التالي",
+    skipTest: "تخطي الاختبار",
     correct: "إجابة صحيحة!",
     incorrect: "ليس تماماً.",
     correctAnswer: "الإجابة المنتظرة:",

@@ -186,6 +186,28 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     }
   }
 
+  // Questions set at the same moment form one test: Next goes through them,
+  // Skip test leaves the rest (recorded as not answered, 0 points) and plays on.
+  const group = active ? sorted.filter((q) => Math.abs(q.at - active.at) < 1) : [];
+  const groupIndex = active ? group.findIndex((q) => q.id === active.id) : -1;
+  const nextInGroup = active ? group.slice(groupIndex + 1).find((q) => !answeredRef.current.has(q.id)) ?? null : null;
+  const isTest = group.length > 1;
+
+  async function skipTest() {
+    const rest = group.filter((q) => !answeredRef.current.has(q.id));
+    setSending(true);
+    const results = await Promise.all(rest.map((q) => answerVideoQuestion(q.id, [])));
+    setSending(false);
+    const done = rest.filter((_, i) => !("error" in results[i])).map((q) => q.id);
+    done.forEach((id) => answeredRef.current.add(id));
+    setAnswered((a) => [...a, ...done]);
+    if (done.length < rest.length) {
+      setFeedback({ error: true });
+      return;
+    }
+    resume();
+  }
+
   function resume() {
     activeRef.current = null;
     setActive(null);
@@ -230,6 +252,11 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
               <span className="font-mono text-muted" dir="ltr">
                 {clock(active.at)}
               </span>
+              {isTest && (
+                <span className="ms-auto font-mono normal-case text-muted" dir="ltr">
+                  {groupIndex + 1}/{group.length}
+                </span>
+              )}
             </p>
             <h3 id="video-question-title" className="mt-2 text-lg font-semibold text-navy-900" dir="auto">
               {active.prompt}
@@ -262,9 +289,26 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
               </div>
             )}
 
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="text-xs text-muted">{!result && labels.answerToContinue}</span>
-              {result ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              {isTest && (result ? nextInGroup : true) ? (
+                <button
+                  onClick={skipTest}
+                  disabled={sending}
+                  className="video-skip-test rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:border-navy-800 hover:text-navy-900 disabled:opacity-50"
+                >
+                  {labels.skipTest}
+                </button>
+              ) : (
+                <span className="text-xs text-muted">{!result && labels.answerToContinue}</span>
+              )}
+              {result && nextInGroup ? (
+                <button
+                  onClick={() => openQuestion(nextInGroup)}
+                  className="video-next-question rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900"
+                >
+                  {labels.nextQuestion} <span aria-hidden className="inline-block rtl:rotate-180">▸</span>
+                </button>
+              ) : result ? (
                 <button onClick={resume} className="rounded-full bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900">
                   {labels.continue} <span aria-hidden className="inline-block rtl:rotate-180">▸</span>
                 </button>

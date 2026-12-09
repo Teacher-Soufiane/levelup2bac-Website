@@ -239,6 +239,8 @@ const en: Dictionary = {
     answerToContinue: "Answer to continue the video.",
     check: "Check",
     continue: "Continue the video",
+    nextQuestion: "Next question",
+    skipTest: "Skip test",
     correct: "Correct!",
     incorrect: "Not quite.",
     correctAnswer: "Expected answer:",
