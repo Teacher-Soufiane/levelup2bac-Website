@@ -86,9 +86,10 @@ export function UnitGrid({
                     </span>
                   ) : null}
                   {isGated && (
-                    <span className="gated-overlay absolute inset-0 flex items-center justify-center bg-navy-950/45 transition group-hover:bg-navy-950/55">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-navy-900 shadow-lg ring-4 ring-white/30 transition group-hover:scale-110">
-                        <LockGlyph className="h-5 w-5" />
+                    <span className="gated-overlay absolute inset-0 flex items-center justify-center bg-navy-950/20 transition group-hover:bg-navy-950/35">
+                      {/* Small see-through lock, so the thumbnail stays visible. */}
+                      <span className="gated-lock flex h-8 w-8 items-center justify-center rounded-full bg-white/30 text-white shadow-md ring-1 ring-white/50 backdrop-blur-[2px] transition group-hover:scale-110 group-hover:bg-white/45">
+                        <LockGlyph className="h-3.5 w-3.5 drop-shadow" />
                       </span>
                     </span>
                   )}
