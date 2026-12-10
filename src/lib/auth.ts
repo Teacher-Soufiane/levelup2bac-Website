@@ -42,8 +42,7 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
 });
 
 /**
- * Student accounts: at most 2 devices, and only the latest sign-in stays signed
- * in (setup 25). Returns "ok" when the check isn't installed yet. Cached per request.
+ * Student accounts: at most 2 devices (setup 25). Returns "ok" when the check isn't installed yet. Cached per request.
  */
 const deviceGate = cache(async (): Promise<"ok" | "limit" | "replaced"> => {
   const [store, head, supabase] = await Promise.all([cookies(), headers(), createClient()]);
@@ -61,11 +60,9 @@ export async function requireProfile(locale: Locale, { skipDeviceCheck = false }
   // sign-in page instead of sending the person back there silently.
   if (!profile) redirect(`/${locale}/login?error=profile`);
   if (!skipDeviceCheck && profile.role !== "admin") {
-    const gate = await deviceGate();
-    // Signed in on another device after this one: sign this one out.
-    if (gate === "replaced") redirect(`/auth/device-signout?locale=${locale}`);
-    // A 3rd device: show the student their devices.
-    if (gate === "limit") redirect(`/${locale}/devices?blocked=1`);
+    // A 3rd device: show the student their devices. Both registered devices
+    // can stay signed in together (the database's "replaced" answer is ignored).
+    if ((await deviceGate()) === "limit") redirect(`/${locale}/devices?blocked=1`);
   }
   return profile;
 }

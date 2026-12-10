@@ -83,7 +83,6 @@ const fr = {
         "Connexion réussie, mais ton profil est introuvable dans la base de données. Le site doit être mis à jour (voir avec l’administrateur).",
       session:
         "Connexion réussie, mais ton navigateur n’a pas gardé la session. Utilise https://www.levelup2bac.com et autorise les cookies, puis réessaie.",
-      otherDevice: "Tu t’es connecté sur un autre appareil, celui-ci a donc été déconnecté. Un compte est réservé à une seule personne.",
     },
   },
   dashboard: {
@@ -1055,7 +1054,7 @@ const fr = {
   },
   devices: {
     title: "Mes appareils",
-    lead: "Ton compte peut être utilisé sur 2 appareils (par exemple ton téléphone et ton ordinateur). Un seul peut être connecté à la fois : te connecter sur l’un déconnecte l’autre.",
+    lead: "Ton compte peut être utilisé sur 2 appareils (par exemple ton téléphone et ton ordinateur), connectés en même temps. Un 3e appareil ne peut pas être utilisé.",
     blocked: "Ceci est un 3e appareil. Pour utiliser ton compte ici, retire un de tes appareils ci-dessous.",
     thisDevice: "Cet appareil",
     lastSeen: "Dernière utilisation",

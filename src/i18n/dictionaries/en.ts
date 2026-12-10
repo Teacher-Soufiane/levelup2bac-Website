@@ -83,7 +83,6 @@ const en: Dictionary = {
       generic: "Something went wrong. Please try again.",
       profile: "Signed in, but your profile couldn’t be found in the database. The site needs an update (check with the administrator).",
       session: "Signed in, but your browser didn’t keep the session. Use https://www.levelup2bac.com and allow cookies, then try again.",
-      otherDevice: "You signed in on another device, so this one was signed out. Each account can be used by one person only.",
     },
   },
   dashboard: {
@@ -1054,7 +1053,7 @@ const en: Dictionary = {
   },
   devices: {
     title: "My devices",
-    lead: "Your account can be used on 2 devices (for example your phone and your computer). Only one can be signed in at a time: signing in on one signs the other out.",
+    lead: "Your account can be used on 2 devices (for example your phone and your computer), both signed in at the same time. A 3rd device can't be used.",
     blocked: "This is a 3rd device. To use your account here, remove one of your devices below.",
     thisDevice: "This device",
     lastSeen: "Last used",
