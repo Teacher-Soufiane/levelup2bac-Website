@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/reset-pa
 export default async function ResetPasswordPage({ params }: PageProps<"/[locale]/reset-password">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  await requireProfile(locale);
+  await requireProfile(locale, { skipDeviceCheck: true });
   const t = getDictionary(locale).auth;
 
   return (

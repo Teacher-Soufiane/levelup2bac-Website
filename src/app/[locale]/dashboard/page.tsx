@@ -139,6 +139,11 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
             <p className="text-sm text-muted" dir="ltr">
               {profile.email}
             </p>
+            {profile.role !== "admin" && (
+              <Link href={`/${locale}/devices`} className="my-devices-link mt-4 inline-block text-sm font-semibold text-navy-800 hover:text-crimson-600">
+                {dict.devices.link} <span aria-hidden className="inline-block rtl:rotate-180">→</span>
+              </Link>
+            )}
           </section>
         </div>
       </div>

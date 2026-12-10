@@ -83,6 +83,7 @@ const fr = {
         "Connexion réussie, mais ton profil est introuvable dans la base de données. Le site doit être mis à jour (voir avec l’administrateur).",
       session:
         "Connexion réussie, mais ton navigateur n’a pas gardé la session. Utilise https://www.levelup2bac.com et autorise les cookies, puis réessaie.",
+      otherDevice: "Tu t’es connecté sur un autre appareil, celui-ci a donc été déconnecté. Un compte est réservé à une seule personne.",
     },
   },
   dashboard: {
@@ -321,6 +322,11 @@ const fr = {
     errPrompt: "La question est obligatoire.",
   },
   studentProfile: {
+    devices: "Appareils",
+    noDevices: "Aucun appareil.",
+    clearDevices: "Effacer les appareils",
+    clearDevicesConfirm: "Effacer tous les appareils de cet élève ? Il pourra se connecter sur 2 nouveaux appareils.",
+    devicesCleared: "Appareils effacés.",
     manage: {
       button: "Gérer l’utilisateur",
       profile: "Profil",
@@ -1046,6 +1052,22 @@ const fr = {
     error: "Un problème est survenu. Vérifiez les informations et réessayez.",
     alreadyPending: "Un paiement attend déjà une validation.",
     free: "Gratuit",
+  },
+  devices: {
+    title: "Mes appareils",
+    lead: "Ton compte peut être utilisé sur 2 appareils (par exemple ton téléphone et ton ordinateur). Un seul peut être connecté à la fois : te connecter sur l’un déconnecte l’autre.",
+    blocked: "Ceci est un 3e appareil. Pour utiliser ton compte ici, retire un de tes appareils ci-dessous.",
+    thisDevice: "Cet appareil",
+    lastSeen: "Dernière utilisation",
+    added: "Ajouté",
+    remove: "Retirer",
+    removeConfirm: "Retirer cet appareil ? Tu peux retirer un appareil une fois tous les 30 jours.",
+    waitUntil: "Tu pourras retirer un autre appareil le {date}. Si tu as changé de téléphone, contacte le professeur.",
+    removed: "Appareil retiré.",
+    none: "Aucun appareil pour l’instant.",
+    goCourses: "Aller à mes cours",
+    link: "Mes appareils",
+    rule: "Tu peux retirer un appareil une fois tous les 30 jours.",
   },
   footer: {
     rights: "Tous droits réservés.",

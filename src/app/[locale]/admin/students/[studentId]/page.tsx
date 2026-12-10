@@ -17,6 +17,7 @@ import { ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
 import {
   addStudentNote,
   addStudentTag,
+  clearStudentDevices,
   anonymizeStudent,
   deleteStudent,
   deleteStudentNote,
@@ -62,7 +63,7 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
   if (!data) notFound();
   const student = data as Profile;
 
-  const [report, enrollRes, payRes, certRes, tagRes, noteRes, subjectRes] = await Promise.all([
+  const [report, enrollRes, payRes, certRes, tagRes, noteRes, subjectRes, deviceRes] = await Promise.all([
     getProgressReport(student.id),
     supabase.from("enrollments").select("subject_id, source, expires_at, created_at, subjects(title)").eq("user_id", student.id).order("created_at", { ascending: false }),
     supabase
@@ -74,6 +75,7 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
     supabase.from("student_tags").select("tag").eq("student_id", student.id).order("created_at"),
     supabase.from("student_notes").select("id, body, created_at, profiles:author_id(full_name)").eq("student_id", student.id).order("created_at", { ascending: false }),
     supabase.from("subjects").select("id, title").order("position"),
+    supabase.from("student_devices").select("id, label, created_at, last_seen_at").eq("user_id", student.id).order("created_at"),
   ]);
   const enrollments = (enrollRes.data ?? []) as unknown as { subject_id: string; source: string; expires_at: string | null; created_at: string; subjects: { title: string } | null }[];
   const payments = (payRes.data ?? []) as unknown as {
@@ -91,6 +93,7 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
   const tags = (tagRes.data ?? []).map((r) => r.tag as string);
   const notes = (noteRes.data ?? []) as unknown as { id: string; body: string; created_at: string; profiles: { full_name: string } | null }[];
   const subjects = (subjectRes.data ?? []) as { id: string; title: string }[];
+  const devices = (deviceRes.data ?? []) as { id: string; label: string; created_at: string; last_seen_at: string }[];
 
   // A badge for each unit whose published activities are all completed.
   const badges = report.subjects.flatMap((s) => {
@@ -324,6 +327,39 @@ export default async function StudentProfilePage({ params, searchParams }: PageP
                 </ul>
               )}
             </section>
+
+            {student.role !== "admin" && (
+              <section className={`student-devices ${card} p-5`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold text-navy-900">
+                    {t.devices} <span className="text-sm font-medium text-muted">({devices.length}/2)</span>
+                  </h2>
+                  {devices.length > 0 && (
+                    <form action={clearStudentDevices}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="studentId" value={student.id} />
+                      <ConfirmButton message={t.clearDevicesConfirm} className="clear-devices rounded-full border border-line px-3 py-1 text-sm font-semibold text-crimson-700 hover:border-crimson-600 hover:bg-crimson-50">
+                        {t.clearDevices}
+                      </ConfirmButton>
+                    </form>
+                  )}
+                </div>
+                {devices.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted">{t.noDevices}</p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {devices.map((d) => (
+                      <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                        <span className="font-medium text-navy-900" dir="ltr">
+                          {d.label || "—"}
+                        </span>
+                        <span className="text-xs text-muted">{df.format(new Date(d.last_seen_at))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
           </div>
 
           <div className="space-y-6">
