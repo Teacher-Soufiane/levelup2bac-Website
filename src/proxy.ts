@@ -6,16 +6,10 @@ import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE } from "@/lib/device-cookie";
 const JUST_SIGNED_IN = "just_signed_in";
 const PROTECTED = ["dashboard", "admin", "courses", "lessons", "progress", "reset-password", "devices"];
 
+/** The language last used on this browser, else Arabic (the browser's language isn't used). */
 function preferredLocale(request: NextRequest): Locale {
   const fromCookie = request.cookies.get(LOCALE_COOKIE)?.value;
-  if (isLocale(fromCookie)) return fromCookie;
-
-  const header = request.headers.get("accept-language") ?? "";
-  for (const part of header.split(",")) {
-    const code = part.split(";")[0].trim().slice(0, 2).toLowerCase();
-    if (isLocale(code)) return code;
-  }
-  return defaultLocale;
+  return isLocale(fromCookie) ? fromCookie : defaultLocale;
 }
 
 export async function proxy(request: NextRequest) {
