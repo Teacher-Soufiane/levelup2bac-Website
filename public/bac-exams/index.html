@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bac Exams · Level UP 2BAC</title>
+<style>
+:root{--bg:#edf4fa;--navy:#123d70;--blue1:#0c4f96;--blue2:#147fc9;--ink:#10243e;--muted:#5b6b80;--card:#fff;--line:#d6e3f0;
+--ok:#1f9d55;--okbg:#e6f6ec;--mid:#b45309;--midbg:#fff4e0;--bad:#d64545;--badbg:#fdecec;--none:#eef2f6;--mark:#fff1a8}
+*{box-sizing:border-box}
+html{overflow-y:scroll}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh}
+button{font:inherit;cursor:pointer;color:inherit}
+.head{position:sticky;top:0;z-index:30;background:#eaf4ff}
+.head .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px}
+.head img{width:56px;height:56px;object-fit:contain}
+.head .tt{text-align:center;flex:1}
+.head .tt b{display:block;font-size:22px;color:var(--navy);letter-spacing:.5px}
+.head .tt span{display:block;font-size:14px;color:var(--muted)}
+.bar{background:var(--navy);color:#fff;text-transform:uppercase;font-size:13px;font-weight:700;letter-spacing:.6px;text-align:center;padding:7px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+.card-ins{background:linear-gradient(135deg,var(--blue1),var(--blue2));color:#fff;border-radius:20px;padding:14px 18px;font-weight:800;text-transform:uppercase;font-size:18px;text-align:center;margin-bottom:14px}
+.muted{color:var(--muted);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.link{background:none;border:0;color:var(--navy);font-weight:800;font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+/* track picker */
+.tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.track{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 12px;text-align:center}
+.track:hover{border-color:var(--blue2)}
+.track b{display:block;font-size:19px;color:var(--navy)}
+.track i{display:block;font-style:normal;font-size:20px;margin:6px 0 2px;font-weight:700;color:var(--ink)}
+.track span{display:block;font-size:13px;color:var(--muted)}
+/* exam list */
+.years{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.yr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+.yr b{display:block;text-align:center;color:var(--navy);font-size:18px;margin-bottom:6px}
+.yr .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ses{border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 2px;font-weight:800;font-size:13px;color:var(--navy)}
+.ses.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.ses.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.ses[disabled]{color:#a9b5c3;cursor:default;background:var(--none);border-color:var(--none)}
+.ses small{display:block;font-size:11px;font-weight:700;opacity:.9}
+/* exam view */
+.ex-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ex-top .score{margin-left:auto;font-weight:800;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+.seg{display:none;position:sticky;top:var(--hh,100px);z-index:10;background:var(--bg);padding:6px 0 8px;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 0;font-weight:800;font-size:14px;color:var(--navy)}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.paper{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.cols .paper.text{position:sticky;top:calc(var(--hh,100px) + 8px);max-height:calc(100dvh - var(--hh,100px) - 24px);overflow:auto}
+.rcol .paper.wr{margin-top:16px}
+.paper h4{margin:0 0 8px;color:var(--navy);font-size:16px}
+.para{margin:0 0 10px;line-height:1.55;font-size:15px;text-align:justify;text-justify:inter-word}
+.para .n{display:inline-block;min-width:26px;font-weight:800;color:var(--blue2)}
+.para mark{background:var(--mark);border-radius:4px;padding:0 2px;box-shadow:0 0 0 2px var(--mark)}
+.para.hot{background:#f3f8fe;border-radius:10px;outline:2px solid #cfe2f5;outline-offset:3px}
+.fig{float:right;width:38%;max-width:220px;margin:2px 0 6px 12px;text-align:center;font-size:11.5px;color:var(--muted)}
+.fig img{width:100%;border-radius:10px;display:block}
+.clear{clear:both}
+.part{font-weight:900;color:#fff;background:var(--navy);border-radius:10px;padding:7px 12px;margin:14px 0 8px;font-size:14px;letter-spacing:.3px}
+.part:first-child{margin-top:0}
+.shead{font-weight:800;font-size:13.5px;color:var(--navy);margin:12px 0 6px;letter-spacing:.2px}
+.blist{font-size:13px;color:var(--muted);margin:-2px 0 6px;font-style:italic}
+.qrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin:0 0 6px;font-size:14.5px;line-height:1.4}
+.qrow:hover{border-color:var(--blue2);background:#f7fbff}
+.qrow .id{flex:0 0 auto;font-weight:900;color:var(--blue2);min-width:30px}
+.qrow .tx{flex:1;white-space:pre-line}
+.qrow .st{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:var(--none);color:var(--muted)}
+.qrow .st.ok{background:var(--ok);color:#fff}.qrow .st.half{background:var(--mid);color:#fff}.qrow .st.bad{background:var(--bad);color:#fff}.qrow .st.seen{background:#c9d6e4;color:#fff}
+.sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.sum div{background:var(--none);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:6px}
+.sum .w{background:var(--badbg);color:var(--bad)}.sum .g{background:var(--okbg);color:var(--ok)}
+/* panel */
+.pv{position:fixed;left:0;right:0;bottom:0;top:var(--hh,100px);z-index:25;background:rgba(16,36,62,.35);display:flex;justify-content:center;align-items:stretch}
+.pv .sheet{background:var(--bg);width:100%;max-width:820px;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.ph .crumb{font-weight:800;color:var(--navy);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .les{font-size:12px;font-weight:800;color:var(--blue2);background:#e8f2fc;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ph .sp{flex:1}
+.lang{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.lang button{border:0;background:#fff;padding:4px 9px;font-weight:800;font-size:13px;color:var(--navy)}
+.lang button.on{background:var(--navy);color:#fff}
+.x{border:0;background:var(--none);border-radius:10px;width:34px;height:34px;font-weight:900;font-size:16px;color:var(--navy)}
+.pb{flex:1;overflow:auto;padding:12px 14px}
+.qq{font-size:17px;font-weight:700;line-height:1.45;white-space:pre-line;margin:2px 0 10px}
+.qq .stem{display:block;font-weight:600;color:var(--muted);font-size:15px;margin-bottom:4px}
+.txtbtn{border:2px solid var(--line);background:#fff;border-radius:10px;padding:5px 10px;font-weight:800;font-size:13px;color:var(--navy)}
+.excerpt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;max-height:38vh;overflow:auto}
+.excerpt .para{font-size:14px;margin-bottom:6px}
+.excerpt .fig{display:none}
+.excerpt .para.hot{outline:0;background:none}
+.opts{display:grid;grid-template-columns:1fr;gap:8px}
+.opts.grid2{grid-template-columns:1fr 1fr}
+.opt{display:flex;gap:8px;align-items:flex-start;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:600;font-size:15px;line-height:1.35}
+.opt .l{flex:0 0 auto;font-weight:900;color:var(--blue2)}
+.opt:hover{border-color:var(--blue2)}
+.opt.sel{border-color:var(--navy);background:#eef5fd}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.tfj{gap:6px}.tfj .opt{font-size:14px;padding:7px 10px;font-weight:500}
+.tfrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tfrow .opt{justify-content:center;font-weight:900;font-size:16px}
+.lab{font-weight:800;font-size:13px;color:var(--muted);margin:6px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.fb{border-radius:12px;padding:8px 12px;font-weight:700;font-size:14.5px;margin:8px 0 0}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}.fb.info{background:var(--midbg);color:var(--mid)}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.btn{background:var(--blue2);color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:800;font-size:15px}
+.btn.navy{background:var(--navy)}.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn[disabled]{opacity:.45;cursor:default}
+.tabs3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 8px}
+.tabs3 button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px;font-weight:800;font-size:14px;color:var(--navy)}
+.tabs3 button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tabc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5}
+.tabc[dir=rtl]{font-size:16px}
+.tabc .trap{border-left:4px solid var(--mid);background:var(--midbg);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:14px}
+.tabc[dir=rtl] .trap{border-left:0;border-right:4px solid var(--mid)}
+.tabc ol{margin:6px 0;padding-left:20px}.tabc li{margin:3px 0}
+.stp{display:flex;gap:10px;margin:0 0 10px}
+.stp .k{flex:0 0 28px;height:28px;border-radius:50%;background:var(--blue2);color:#fff;font-weight:900;display:grid;place-items:center;font-size:14px}
+.stp .c{flex:1}
+.why{border:0;background:none;color:var(--blue2);font-weight:800;font-size:13px;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.whyt{background:#eef5fd;border-radius:8px;padding:6px 10px;font-size:14px;margin-top:4px;color:#24476e}
+.final{background:var(--okbg);border:2px solid var(--ok);border-radius:12px;padding:10px 12px;margin-top:8px}
+.final b{display:block;color:var(--ok);font-size:13px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.model{white-space:pre-line;background:#fbfdff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:14.5px;line-height:1.6}
+.model em{font-style:normal;font-weight:800;color:var(--blue1);background:#e5f0fb;border-radius:4px;padding:0 3px}
+.pf{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.pf .btn{width:100%;padding:9px 6px}
+.pf span{font-weight:800;color:var(--navy);font-size:14px;min-width:56px;text-align:center}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.navs{display:none}
+@media (max-width:600px) and (max-height:720px){
+ .head img{width:34px;height:34px}.head .in{padding:3px 12px}.head .tt span{display:none}.bar{padding:5px 10px}
+ .ph{padding:5px 10px}.x{width:30px;height:30px}
+ .pb{padding:8px 10px}
+ .lab{margin:3px 0 4px;font-size:12px}
+ .qq{font-size:15px;margin:0 0 6px}.qq .stem{font-size:13.5px}
+ .opts{gap:6px}.opt{font-size:14px;padding:7px 9px;border-radius:12px}
+ .tfj .opt{font-size:13px;padding:6px 9px}
+ .tfrow{margin-bottom:6px}.tfrow .opt{padding:7px}
+ .txtbtn{padding:3px 8px}
+ .tabs3{margin:8px 0 6px}.tabs3 button{padding:6px 2px}
+ .fb{padding:6px 10px;font-size:13.5px;margin-top:6px}
+ .note{margin-top:4px}
+ .pf{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}.pf .btn{padding:7px 6px}
+}
+@media (min-width:900px){
+ .pv .sheet{max-width:1100px}
+ .pf{display:none}
+ .navs{display:flex;align-items:center;gap:8px;margin:0 6px}
+ .navs b{color:var(--navy);font-size:14px;min-width:52px;text-align:center}
+ .btn.small{padding:6px 12px;font-size:14px;border-radius:10px}
+ .pb{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;overflow:hidden}
+ .pl,.pr{max-height:100%;overflow:auto;min-height:0}
+ .pb{height:100%}
+ .pr .tabs3{margin-top:0}
+ .excerpt{max-height:30vh}
+}
+@media (max-width:899px){
+ .seg{display:grid}
+ .cols{display:block}
+ .cols .paper{display:none}
+ .cols .paper.show{display:block}
+ .rcol .paper.wr{margin-top:0}
+ .cols .paper.text{position:static;max-height:none}
+}
+@media (max-width:600px){
+ .head img{width:44px;height:44px}.head .tt b{font-size:16px}.head .tt span{font-size:11px}
+ .bar{font-size:11px;letter-spacing:.3px}
+ main{padding:10px 12px 30px}
+ .card-ins{font-size:15px;padding:12px 14px;border-radius:16px}
+ .tracks{grid-template-columns:1fr}
+ .track{padding:12px}
+ .years{grid-template-columns:1fr 1fr;gap:8px}
+ .fig{width:42%}
+ .qq{font-size:16px}
+ .opt{font-size:14.5px;padding:9px 10px}
+ .ph .les{display:none}
+ .pb{padding:10px 12px}
+ .tabs3 button{font-size:13px}
+}
+html.embed .head .in{display:none}
+html.embed .coach{display:none!important}
+</style>
+<script>window.DA_STEPS = {};</script>
+<script src="data/da/da-steps-01.js"></script><script src="data/da/da-steps-02.js"></script><script src="data/da/da-steps-03.js"></script><script src="data/da/da-steps-04.js"></script><script src="data/da/da-steps-05.js"></script>
+<script src="data/da/da-steps-06.js"></script><script src="data/da/da-steps-07.js"></script><script src="data/da/da-steps-08.js"></script><script src="data/da/da-steps-09.js"></script><script src="data/da/da-steps-10.js"></script>
+</head>
+<body>
+<header class="head" id="head"><div class="in">
+  <img src="/brand/teacher.png" alt="Teacher Soufiane" onerror="this.style.visibility='hidden'">
+  <div class="tt"><b>LEVEL UP 2BAC</b><span>Bac Exams · Teacher Soufiane</span></div>
+  <img src="/brand/logo.png" alt="Level UP 2BAC logo" onerror="this.style.visibility='hidden'">
+</div><div class="bar" id="bar">BAC EXAMS</div></header>
+<main id="app" aria-live="polite"></main>
+<div id="panel"></div>
+
+<script>
+(function () {
+'use strict';
+var STORE = 'lu2bac-exams-v1';
+var TRACKS = {
+  lettres: { en: 'Arts (Lettres)', ar: 'الآداب', short: 'ARTS' },
+  hum: { en: 'Human Sciences', ar: 'العلوم الإنسانية', short: 'HUMAN SCIENCES' },
+  sci: { en: 'Scientific & technical', ar: 'الشعب العلمية والتقنية', short: 'SCIENTIFIC & TECHNICAL' }
+};
+var YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017];
+/* Exams that are ready. Add one line per exam: 'track-year-n|r': 'data/file.js' */
+var READY = {};
+['sci-2026-n', 'sci-2026-r', 'hum-2026-n', 'hum-2026-r', 'lettres-2026-n', 'lettres-2026-r',
+ 'sci-2025-n', 'sci-2025-r', 'sci-2024-n', 'sci-2024-r', 'sci-2023-n', 'sci-2023-r', 'sci-2022-n', 'sci-2022-r', 'sci-2021-n', 'sci-2021-r', 'sci-2020-n', 'sci-2020-r', 'sci-2019-n', 'sci-2019-r', 'sci-2018-n', 'sci-2018-r', 'sci-2017-n', 'sci-2017-r',
+ 'hum-2025-n', 'hum-2025-r', 'hum-2024-n', 'hum-2024-r', 'hum-2023-n', 'hum-2023-r', 'hum-2022-n', 'hum-2022-r', 'hum-2021-n', 'hum-2021-r', 'hum-2020-n', 'hum-2020-r', 'hum-2019-n', 'hum-2019-r', 'hum-2018-n', 'hum-2018-r', 'hum-2017-n', 'hum-2017-r',
+ 'lettres-2025-n', 'lettres-2025-r', 'lettres-2024-n', 'lettres-2024-r', 'lettres-2023-n', 'lettres-2023-r', 'lettres-2022-n', 'lettres-2022-r', 'lettres-2021-n', 'lettres-2021-r', 'lettres-2020-n', 'lettres-2020-r', 'lettres-2019-n', 'lettres-2019-r', 'lettres-2018-n', 'lettres-2018-r', 'lettres-2017-n', 'lettres-2017-r'].forEach(function (id) { READY[id] = 'data/' + id + '.js'; });
+
+/* Rule & method for each kind of question (shared by every exam). */
+var RULES = {
+  tf: { en: '<ol><li>Underline the key words of the statement (names, numbers, time words).</li><li>Find the same idea in the text: it is often said with other words.</li><li>Same meaning → True. Opposite or different → False.</li><li>Copy the sentence from the text that proves it.</li></ol>Marks: 0.5 for True/False + 0.5 for the justification. The justification counts only if True/False is right.',
+        da: '<ol><li>حط خط تحت الكلمات المفتاح (أسماء، أرقام، الوقت).</li><li>قلب على نفس الفكرة فالنص: غالبا بكلمات أخرى.</li><li>نفس المعنى ← True. العكس ولا معنى آخر ← False.</li><li>نقل الجملة من النص اللي كتبرهن.</li></ol>النقطة: 0.5 ل True/False + 0.5 للتبرير. التبرير كيتحسب غير إلا كان True/False صحيح.',
+        trap: { en: 'Watch the time words: “at first”, “now”, “before”. A sentence about today cannot prove what happened at the start.', da: 'رد البال لكلمات الوقت: “at first”، “now”، “before”. جملة على دابا ما تبرهنش على البداية.' } },
+  q: { en: '<ol><li>Find the question word (what, who, how much…): it tells you the kind of answer.</li><li>Find the key word of the question in the text.</li><li>Read that sentence and the one after.</li><li>Answer with a short, complete sentence, in your own words when you can.</li></ol>',
+       da: '<ol><li>شوف أداة السؤال (what, who, how much…): كتقولك نوع الجواب.</li><li>قلب على الكلمة المفتاح ديال السؤال فالنص.</li><li>قرا ديك الجملة واللي موراها.</li><li>جاوب بجملة قصيرة وكاملة، بكلامك إلا قدرتي.</li></ol>',
+       trap: { en: 'Do not copy a whole paragraph: copy only what answers the question.', da: 'ما تنقلش الفقرة كاملة: نقل غير اللي كيجاوب على السؤال.' } },
+  comp: { en: '<ol><li>Read the start of the sentence: what is missing (who, what, how)?</li><li>Find the same idea in the text (the words are often changed).</li><li>Complete with information from the text so the whole sentence is correct grammatically.</li></ol>',
+          da: '<ol><li>قرا بداية الجملة: شنو ناقص (شكون، شنو، كيفاش)؟</li><li>قلب على نفس الفكرة فالنص (غالبا بكلمات أخرى).</li><li>كمل بمعلومة من النص بحيث الجملة تكون صحيحة فالقواعد.</li></ol>',
+          trap: { en: 'After a preposition (by, of, about) use the -ing form: by selling.', da: 'مور حرف الجر (by, of, about) استعمل -ing: by selling.' } },
+  syn: { en: '<ol><li>Look at the type of word: noun, verb, adjective? Is the verb in the past?</li><li>Go to the paragraph given and read it.</li><li>Find a word of the same type and the same meaning.</li><li>Test it: put your word in place of the given word. Does it make sense?</li></ol>',
+         da: '<ol><li>شوف نوع الكلمة: اسم، فعل، صفة؟ واش الفعل فالماضي؟</li><li>سير للفقرة المذكورة وقراها.</li><li>قلب على كلمة من نفس النوع ونفس المعنى.</li><li>جرب: حط الكلمة ديالك فبلاصتها. واش المعنى مزيان؟</li></ol>',
+         trap: { en: 'The opposite word is often in the same paragraph (dropped / went up). Do not take it.', da: 'الكلمة المعاكسة غالبا كاينة فنفس الفقرة (dropped / went up). ما تاخدهاش.' } },
+  ref: { en: '<ol><li>Singular or plural? Person or thing?</li><li>Look BEFORE the word: it replaces a noun already mentioned.</li><li>Test: replace the word with your answer. The sentence must still make sense.</li></ol>',
+         da: '<ol><li>مفرد ولا جمع؟ شخص ولا حاجة؟</li><li>شوف اللي قبل الكلمة: كتعوض اسم تذكر من قبل.</li><li>جرب: بدل الكلمة بالجواب ديالك. خص الجملة تبقى مفهومة.</li></ol>',
+         trap: { en: 'Write the noun with its article (the farmers), not a pronoun.', da: 'كتب الاسم مع the (the farmers)، ماشي ضمير.' } },
+  main: { en: 'Purpose = why the writer wrote the text. <ol><li>inform = give facts and information</li><li>convince / persuade = push the reader to do or believe something</li><li>explain = say why or how something happens</li></ol>Think of the whole text, not one paragraph.',
+          da: 'الهدف = علاش الكاتب كتب النص. <ol><li>inform = يعطي معلومات</li><li>convince = يقنع القارئ يدير ولا يآمن بشي حاجة</li><li>explain = يشرح علاش ولا كيفاش</li></ol>فكر فالنص كامل، ماشي ففقرة وحدة.' },
+  tense: { en: '<ol><li>Find the time marker (in 2019, now, since, yet, ago…).</li><li>Finished past time → past simple. Now / every day / a job → present simple.</li><li>Check the subject: he / she / it → verb + s.</li></ol>',
+           da: '<ol><li>قلب على علامة الوقت (in 2019, now, since, yet, ago…).</li><li>وقت سالا فالماضي ← past simple. دابا / كل نهار / خدمة ← present simple.</li><li>شوف الفاعل: he / she / it ← الفعل + s.</li></ol>' },
+  wf: { en: '<ol><li>Look at the words around the gap.</li><li>Before a noun → adjective (-ive, -al, -ful, -ous). After the/a/their → noun. After to / a modal → verb. Describing a verb → adverb (-ly).</li><li>Check singular / plural.</li></ol>',
+        da: '<ol><li>شوف الكلمات اللي دايرين بالفراغ.</li><li>قبل اسم ← صفة (-ive, -al, -ful, -ous). مور the/a/their ← اسم. مور to ولا modal ← فعل. كتوصف فعل ← ظرف (-ly).</li><li>شوف المفرد والجمع.</li></ol>' },
+  rel: { en: '<ol><li>who = person · which = thing · where = place (+ a complete clause) · when = time · whose = possession.</li><li>For other gaps (to + verb / verb-ing), learn the verb’s pattern: decide to, enjoy -ing.</li></ol>',
+         da: '<ol><li>who = شخص · which = حاجة · where = مكان (+ جملة كاملة) · when = وقت · whose = الملكية.</li><li>فالفراغات الأخرى (to + فعل / فعل-ing)، حفظ الفعل مع صحابو: decide to, enjoy -ing.</li></ol>' },
+  vocab: { en: '<ol><li>Read the whole sentence first.</li><li>Decide the type of word needed (noun, verb, adjective).</li><li>Look for collocations: raise awareness, local communities.</li><li>Each word is used once: cross it out.</li></ol>',
+           da: '<ol><li>قرا الجملة كاملة بالأول.</li><li>عرف نوع الكلمة اللي خاصة (اسم، فعل، صفة).</li><li>قلب على collocations: raise awareness, local communities.</li><li>كل كلمة كتستعمل مرة وحدة: شطبها.</li></ol>' },
+  rewrite: { en: '<ol><li>Name the lesson from the words given: In spite of → concession; If → conditional; object first → passive; advised / asked → reported speech.</li><li>Keep the same meaning and the same tense logic.</li><li>Start exactly with the words given.</li></ol>',
+             da: '<ol><li>عرف الدرس من الكلمات المعطاة: In spite of ← concession؛ If ← conditional؛ المفعول فاللول ← passive؛ advised / asked ← reported speech.</li><li>خلي نفس المعنى ونفس منطق الأزمنة.</li><li>بدا بالضبط بالكلمات المعطاة.</li></ol>',
+             trap: { en: 'In spite of / Despite are never followed by subject + verb.', da: 'In spite of / Despite عمرهم ما كيجي مورهم فاعل + فعل.' } },
+  paras: { en: '<ol><li>Read the ideas first and underline their key words.</li><li>Read each paragraph’s first sentence: it usually gives the main idea.</li><li>Match by meaning, not by one shared word.</li></ol>',
+           da: '<ol><li>قرا الأفكار بالأول وحط خط تحت الكلمات المفتاح.</li><li>قرا أول جملة فكل فقرة: غالبا فيها الفكرة الرئيسية.</li><li>ربط بالمعنى، ماشي بكلمة وحدة مشتركة.</li></ol>' },
+  opp: { en: '<ol><li>Find the type of word (adjective, verb, noun).</li><li>Go to the paragraph and look for a word with the OPPOSITE meaning, same type.</li><li>Test: “not X” should mean your word.</li></ol>',
+         da: '<ol><li>عرف نوع الكلمة (صفة، فعل، اسم).</li><li>سير للفقرة وقلب على كلمة بالمعنى المعاكس، نفس النوع.</li><li>جرب: “not X” خصها تعني الكلمة ديالك.</li></ol>' },
+  title: { en:'<ol><li>Read the first and last sentences of every paragraph.</li><li>The best title covers the WHOLE text: not too narrow (one paragraph) and not too general.</li><li>Check the places and people: are they all part of the title?</li></ol>',
+           da: '<ol><li>قرا أول وآخر جملة فكل فقرة.</li><li>أحسن عنوان كيغطي النص كامل: ماشي ضيق بزاف (فقرة وحدة) وماشي عام بزاف.</li><li>شوف البلايص والناس: واش كاملين داخلين فالعنوان؟</li></ol>' },
+  chart: { en:'<ol><li>Scan the text for the number, name or word given in the chart (do not read everything).</li><li>Read the whole sentence around it.</li><li>Write a short phrase that explains it: “The year …”, “The number of …”, “The amount of money …”.</li></ol>',
+           da: '<ol><li>قلب بسرعة فالنص على الرقم ولا الاسم اللي فالجدول (ما تقراش كلشي).</li><li>قرا الجملة كاملة اللي فيها.</li><li>كتب عبارة قصيرة كتشرحو: “The year …”، “The number of …”، “The amount of money …”.</li></ol>' },
+  pick: { en: '<ol><li>Understand the idea you must prove.</li><li>Go to the paragraph given and find the words that say the same thing.</li><li>Copy the exact sentence or phrase from the text: do not change it.</li></ol>',
+          da: '<ol><li>فهم الفكرة اللي خاصك تبرهن عليها.</li><li>سير للفقرة المذكورة وقلب على الكلمات اللي كتقول نفس الحاجة.</li><li>نقل الجملة ولا العبارة من النص بالضبط: ما تبدلهاش.</li></ol>' },
+  err: { en:'<ol><li>Look only at the underlined word: what is wrong with it (tense, form, pronoun, preposition)?</li><li>Look at the words just before and after it: they decide the right form.</li><li>Write the correct word (or: wrong → right).</li></ol>',
+         da: '<ol><li>شوف غير الكلمة اللي تحتها خط: فين الغلط (الزمن، الشكل، الضمير، حرف الجر)؟</li><li>شوف الكلمات اللي قبلها وموراها: هوما اللي كيحددو الشكل الصحيح.</li><li>كتب الكلمة الصحيحة (ولا: الغلط ← الصحيح).</li></ol>' },
+  func: { en: '<ol><li>Name the function of the first line: asking for help, complimenting, apologising, suggesting…</li><li>Choose the reply that answers that function politely and logically.</li></ol>',
+          da: '<ol><li>عرف الوظيفة ديال الجملة اللولة: طلب المساعدة، المدح، الاعتذار، الاقتراح…</li><li>ختار الجواب اللي كيناسب ديك الوظيفة بأدب وبمنطق.</li></ol>' },
+  func2: { en: '<ol><li>Name the function of the first line (a problem, an opinion, good news…).</li><li>Write a reply that fits: offering help, agreeing / disagreeing, congratulating…</li><li>Any correct and polite reply is accepted in the exam.</li></ol>',
+           da: '<ol><li>عرف الوظيفة ديال الجملة اللولة (مشكل، رأي، خبر مزيان…).</li><li>كتب جواب مناسب: عرض المساعدة، الموافقة / الرفض، التهنئة…</li><li>فالامتحان كيتقبل أي جواب صحيح ومؤدب.</li></ol>' },
+  write: { en: 'Official grid (Writing /10): Task 1 = 4 pts, Task 2 = 6 pts.<ol><li>Relevance: answer the task, right format, ideas organised with linkers.</li><li>Vocabulary: varied and correct words.</li><li>Grammar & mechanics: correct sentences, capitals, punctuation, spelling.</li></ol>Do not write your name or sign.',
+           da: 'شبكة التصحيح (Writing /10): Task 1 = 4 نقط، Task 2 = 6 نقط.<ol><li>Relevance: جاوب على المطلوب، الشكل الصحيح، أفكار مرتبة بأدوات الربط.</li><li>Vocabulary: كلمات متنوعة وصحيحة.</li><li>Grammar & mechanics: جمل صحيحة، حروف كبيرة، ترقيم، إملاء.</li></ol>ما تكتبش سميتك وما تسينيش.' }
+};
+window.__BAC = { READY: READY, RULES: RULES };   // read by the teacher's checking tool only
+var LINKERS = ['First of all', 'First', 'Second', 'Moreover', 'In addition', 'Finally', 'In conclusion', 'To begin with', 'For example', 'Besides', 'In short', 'because', 'also'];
+
+/* ---------- storage ---------- */
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+var S = load();
+S.res = S.res || {};
+S.lang = S.lang || 'en';
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- interface text in English and Darija ---------- */
+var UI = {
+  en: { tryFirst: 'Try first', right: '✓ Right! ', score: 'Score: ', firstTry: ' (first try counts).', openAns: 'Open ✅ Answer to see why, step by step.',
+        wrong: '✗ Not this one. Open the 💡 Hint, then try again.', tfWrong: 'Not quite. The justification counts only when True/False is right. Open the 💡 Hint and try again.',
+        justify: 'Justify: tap the sentence from the text', tapTwo: 'Tap two answers, then Check.', check: 'Check', both: '✓ Both right!', ofTwo: ' of 2 right. Open the 💡 Hint, then tap again.',
+        done: 'Already done: ', early: ' (answer opened before trying)', why: 'Why?', hide: 'Hide', nextStep: 'Next step →', showAns: 'Show the answer', showModel: 'Show the model',
+        soon: 'The teacher’s model for this task is coming soon. Use the steps above and check your writing with the coach.', corr: 'Teacher’s correction', model: 'Model', by: ' · Teacher Soufiane',
+        readText: '📄 Read the text', hideText: 'Hide the text', para: 'Paragraph ', marked: ' · answer highlighted', whole: 'Whole text', only: 'Only paragraph ',
+        hint: '💡 Hint', method: '📘 Rule & method', answer: 'Answer', modelTab: 'Model', note: 'Try first. Opening the answer before you try gives 0 for this question.',
+        prev: '← Previous', next: 'Next →', coach: 'Check my writing with the coach ↗' },
+  da: { tryFirst: 'جرب الأول', right: '✓ صحيح! ', score: 'النقطة: ', firstTry: ' (المحاولة اللولة هي اللي كتحسب).', openAns: 'حل ✅ الجواب باش تشوف علاش، خطوة بخطوة.',
+        wrong: '✗ ماشي هادي. حل 💡 التلميح، ومن بعد عاود جرب.', tfWrong: 'ماشي هي هادي. التبرير كيتحسب غير إلا كان True/False صحيح. حل 💡 التلميح وعاود جرب.',
+        justify: 'برر: ختار الجملة من النص', tapTwo: 'ختار جوج أجوبة، ومن بعد ضغط على تحقق.', check: 'تحقق', both: '✓ بجوج صحاح!', ofTwo: ' من 2 صحاح. حل 💡 التلميح، وعاود ختار.',
+        done: 'سالي: ', early: ' (حليتي الجواب قبل ما تجرب)', why: 'علاش؟', hide: 'خبي', nextStep: 'الخطوة الجاية ←', showAns: 'ورّيني الجواب', showModel: 'ورّيني النموذج',
+        soon: 'النموذج ديال الأستاذ لهاد التمرين غادي يجي قريب. تبع الخطوات اللي فوق وصحح الكتابة ديالك مع الكوتش.', corr: 'تصحيح الأستاذ', model: 'النموذج', by: ' · الأستاذ سفيان',
+        readText: '📄 قرا النص', hideText: 'خبي النص', para: 'الفقرة ', marked: ' · الجواب ملوّن', whole: 'النص كامل', only: 'غير الفقرة ',
+        hint: '💡 تلميح', method: '📘 القاعدة والطريقة', answer: 'الجواب', modelTab: 'النموذج', note: 'جرب الأول. إلا حليتي الجواب قبل ما تجرب، كتاخد 0 فهاد السؤال.',
+        prev: '→ السابق', next: 'التالي ←', coach: 'صحح الكتابة ديالي مع الكوتش ↗' }
+};
+function T(k) { return (UI[S.lang] || UI.en)[k] || UI.en[k]; }
+/* Darija for answer steps: data/da-steps-*.js fill window.DA_STEPS, keyed by a short code of the English text */
+function hcode(s) { s = s.trim(); var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function DS(s) { if (!s || S.lang !== 'da') return s; var d = window.DA_STEPS && window.DA_STEPS[hcode(s)]; return d || s; }
+
+var params = new URLSearchParams(location.search);
+var LOCK = params.get('track');
+/* Inside levelup2bac.com (?embed=1): the site shows its own header; ?lang=da|en = the site's language, until the student picks one. */
+if (params.get('embed') === '1') document.documentElement.classList.add('embed');
+var PL = params.get('lang');
+if ((PL === 'en' || PL === 'da') && !S.langPicked) S.lang = PL;
+if (LOCK && TRACKS[LOCK]) { S.track = LOCK; save(); } else LOCK = null;
+
+var app = document.getElementById('app'), bar = document.getElementById('bar'), panel = document.getElementById('panel');
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function u(s) { return s.replace(/_([^_]+)_/g, '<u>$1</u>'); }
+function setHH() { document.documentElement.style.setProperty('--hh', document.getElementById('head').offsetHeight + 'px'); }
+window.addEventListener('resize', setHH);
+
+/* ---------- loading exam data ---------- */
+var loaded = {};
+function getExam(id, cb) {
+  if (window.EXAMS && window.EXAMS[id]) return cb(window.EXAMS[id]);
+  if (!READY[id]) return cb(null);
+  var s = document.createElement('script'); s.src = READY[id];
+  s.onload = function () { cb(window.EXAMS && window.EXAMS[id]); };
+  s.onerror = function () { cb(null); };
+  document.head.appendChild(s);
+}
+
+/* ---------- answers spread and move: no letter twice in a row, new places each visit ---------- */
+var PERM = {};
+function mixAll(ex) {
+  var prev = -1;
+  allItems(ex).forEach(function (it) {
+    if (!it.opts || it.kind === 'pick2') { if (it.opts) PERM[it.id] = shuffle(it.opts.map(function (_, i) { return i; })); return; }
+    /* options printed with letters on the paper: keep the paper's order and letters (opts[0] = right answer, opts[1..] = the others in paper order) */
+    if (it.po) { PERM[it.id] = it.po.slice(); return; }
+    if (it.key) { var po = it.opts.map(function (_, i) { return i; }).slice(1); po.splice('abcde'.indexOf(it.key), 0, 0); PERM[it.id] = po; return; }
+    var n = it.opts.length, t;
+    do { t = Math.floor(Math.random() * n); } while (t === prev && n > 1);
+    prev = t;
+    var rest = shuffle(it.opts.map(function (_, i) { return i; }).slice(1));
+    rest.splice(t, 0, 0);
+    PERM[it.id] = rest;
+  });
+}
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function allItems(ex) { var r = []; ex.sections.forEach(function (s) { s.items.forEach(function (it) { it._sec = s; r.push(it); }); }); return r; }
+
+/* ---------- results ---------- */
+function R(exId) { return S.res[exId] = S.res[exId] || {}; }
+function scoreOf(ex, exId) {
+  var res = R(exId), got = 0, max = 0, tried = 0, n = 0;
+  allItems(ex).forEach(function (it) { if (it.kind === 'write') return; n++; max += it.pts; var r = res[it.id]; if (r && r.done) { tried++; got += r.s; } });
+  return { got: got, max: max, tried: tried, n: n };
+}
+function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+
+/* ---------- router ---------- */
+function go(h) { if (location.hash === h) route(); else location.hash = h; }
+window.addEventListener('hashchange', route);
+function route() {
+  setHH();
+  var h = location.hash.replace(/^#/, '').split('/');
+  if (!S.track) { closePanel(); return trackView(); }
+  if (h[0] === 'exam' && h[1]) return examView(h[1], h[2]);
+  closePanel(); listView();
+}
+
+/* ---------- 1. choose the track (once) ---------- */
+function trackView() {
+  bar.textContent = 'BAC EXAMS | CHOOSE YOUR STREAM';
+  var h = '<div class="card-ins">Choose your stream · اختار الشعبة ديالك</div><div class="tracks">';
+  ['lettres', 'hum', 'sci'].forEach(function (k) {
+    h += '<button class="track" data-t="' + k + '"><b>' + TRACKS[k].en + '</b><i dir="rtl">' + TRACKS[k].ar + '</i><span>National exams 2017–2026</span></button>';
+  });
+  h += '</div><p class="muted" style="text-align:center;margin-top:14px">You will only see the exams of your stream. You can change it later.</p>';
+  app.innerHTML = h;
+  app.querySelectorAll('.track').forEach(function (b) { b.onclick = function () { S.track = b.getAttribute('data-t'); save(); go('#list'); }; });
+}
+
+/* ---------- 2. the exams of this track ---------- */
+function listView() {
+  var T = TRACKS[S.track];
+  bar.textContent = 'BAC EXAMS | ' + T.short;
+  var h = '<div class="card-ins">National exams 2017–2026<br><span style="font-size:.8em">' + T.en + ' · <span dir="rtl">' + T.ar + '</span></span></div>';
+  h += '<p class="muted" style="text-align:center;margin:-4px 0 12px">Open an exam, tap any question: hint, rule & method, then the detailed answer.</p><div class="years">';
+  YEARS.forEach(function (y) {
+    h += '<div class="yr"><b>' + y + '</b><div class="two">';
+    [['n', 'Normale'], ['r', 'Rattrapage']].forEach(function (p) {
+      var id = S.track + '-' + y + '-' + p[0], ok = !!READY[id], sub = 'Soon';
+      var cls = 'ses';
+      if (ok) {
+        cls += ' on'; sub = 'Open';
+        var res = S.res[id];
+        if (res && window.EXAMS && window.EXAMS[id]) { var sc = scoreOf(window.EXAMS[id], id); if (sc.tried) { sub = fmt(sc.got) + '/' + sc.max; if (sc.tried === sc.n) cls += ' done'; } }
+        else if (res && Object.keys(res).length) sub = 'Continue';
+      }
+      h += '<button class="' + cls + '" data-id="' + id + '"' + (ok ? '' : ' disabled') + '>' + p[1] + '<small>' + sub + '</small></button>';
+    });
+    h += '</div></div>';
+  });
+  h += '</div>';
+  if (!LOCK) h += '<p style="text-align:center;margin-top:16px"><button class="link" id="chg">Change stream</button></p>';
+  app.innerHTML = h;
+  app.querySelectorAll('.ses[data-id]').forEach(function (b) { if (!b.disabled) b.onclick = function () { go('#exam/' + b.getAttribute('data-id')); }; });
+  var c = document.getElementById('chg'); if (c) c.onclick = function () { S.track = null; save(); go('#'); };
+  // read scores of ready exams so the buttons can show them
+  Object.keys(READY).forEach(function (id) { if (id.indexOf(S.track + '-') === 0 && !(window.EXAMS && window.EXAMS[id]) && S.res[id]) getExam(id, function () { if (location.hash === '#list' || location.hash === '') listView(); }); });
+}
+
+/* ---------- 3. one exam (the paper) ---------- */
+var CUR = null, CURID = null, VIEW = 'q';
+function examView(id, itemId) {
+  if (id.indexOf(S.track + '-') !== 0) { closePanel(); return go('#list'); }   // never show another stream
+  getExam(id, function (ex) {
+    if (!ex) { closePanel(); return go('#list'); }
+    if (CURID !== id) { CUR = ex; CURID = id; mixAll(ex); }
+    var T = TRACKS[S.track];
+    bar.textContent = 'BAC EXAMS | ' + T.short + ' | ' + ex.year + ' ' + ex.session.toUpperCase();
+    if (!app.querySelector('.cols') || app.getAttribute('data-ex') !== id) drawPaper();
+    else refreshPaper();
+    if (itemId) openPanel(itemId); else closePanel();
+  });
+}
+function drawPaper() {
+  var ex = CUR, id = CURID;
+  app.setAttribute('data-ex', id);
+  var h = '<div class="ex-top"><button class="link" id="back">← All exams</button><span class="score" id="score"></span></div>';
+  h += '<div class="seg" id="seg"><button data-v="t">📄 Text</button><button data-v="q">❓ Questions</button><button data-v="w">✍️ Writing</button></div>';
+  h += '<div class="cols"><div class="paper text" id="pt"><h4>' + esc(ex.title) + '</h4>' + textHTML(ex, 0, '') + '<div class="clear"></div>' + (ex.gloss ? '<p class="blist" style="font-style:normal">' + esc(ex.gloss) + '</p>' : '') + '</div>';
+  h += '<div class="rcol"><div class="paper qs" id="pq"></div><div class="paper wr" id="pw"></div></div></div>';
+  app.innerHTML = h;
+  document.getElementById('back').onclick = function () { go('#list'); };
+  app.querySelectorAll('#seg button').forEach(function (b) { b.onclick = function () { VIEW = b.getAttribute('data-v'); segShow(); window.scrollTo(0, 0); }; });
+  refreshPaper();
+}
+function segShow() {
+  app.querySelectorAll('#seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === VIEW); });
+  document.getElementById('pt').classList.toggle('show', VIEW === 't');
+  document.getElementById('pq').classList.toggle('show', VIEW === 'q');
+  document.getElementById('pw').classList.toggle('show', VIEW === 'w');
+}
+function textHTML(ex, hotP, mark) {
+  var h = '';
+  ex.text.forEach(function (p) {
+    if (p.img) h += '<figure class="fig" style="margin:0 0 6px 12px"><img src="' + p.img + '" alt="' + esc(p.cap || '') + '" loading="lazy"><figcaption>' + esc(p.cap || '') + '</figcaption></figure>';
+    var t = p.t, body;
+    if (mark && p.p === hotP && t.indexOf(mark) >= 0) {
+      var i = t.indexOf(mark);
+      body = esc(t.slice(0, i)) + '<mark>' + esc(mark) + '</mark>' + esc(t.slice(i + mark.length));
+    } else body = esc(t);
+    h += '<p class="para' + (p.p === hotP ? ' hot' : '') + '" data-p="' + p.p + '">' + (p.p ? '<span class="n">[' + p.p + ']</span>' : '') + u(body) + '</p>';
+  });
+  return h;
+}
+function stClass(r, it) {
+  if (!r) return ['', ''];
+  if (r.done) { if (r.s >= it.pts) return ['ok', '✓']; if (r.s > 0) return ['half', '½']; return ['bad', '✗']; }
+  if (r.seen) return ['seen', '•'];
+  return ['', ''];
+}
+function refreshPaper() {
+  var ex = CUR, id = CURID, res = R(id), q = '', w = '';
+  ex.sections.forEach(function (s) {
+    var isW = s.rule === 'write', h = '';
+    if (s.part) h += '<div class="part">' + esc(s.part) + '</div>';
+    h += '<div class="shead">' + esc(s.head) + '</div>';
+    if (s.list) h += '<div class="blist">' + esc(s.list) + '</div>';
+    s.items.forEach(function (it) {
+      var st = isW ? (res[it.id] && res[it.id].seen ? ['seen', '•'] : ['', '']) : stClass(res[it.id], it);
+      h += '<button class="qrow" data-i="' + it.id + '"><span class="id">' + it.id.replace(/^L/, '') + '</span><span class="tx">' + u(esc(it.q)) + '</span><span class="st ' + st[0] + '">' + st[1] + '</span></button>';
+    });
+    if (isW) w += h; else q += h;
+  });
+  var sc = scoreOf(ex, id);
+  if (sc.tried === sc.n) q = summaryHTML(ex, id, sc) + q;
+  w += '<p class="note">Writing is not scored here: read the hint and the method, write on paper, then compare with the teacher’s model and check it with the writing coach.</p>';
+  document.getElementById('pq').innerHTML = q;
+  document.getElementById('pw').innerHTML = w;
+  document.getElementById('score').textContent = 'Score ' + fmt(sc.got) + ' / ' + sc.max + ' · ' + sc.tried + '/' + sc.n + ' done';
+  app.querySelectorAll('.qrow').forEach(function (b) { b.onclick = function () { go('#exam/' + CURID + '/' + b.getAttribute('data-i')); }; });
+  segShow();
+}
+function summaryHTML(ex, id, sc) {
+  var res = R(id), L = {};
+  allItems(ex).forEach(function (it) { if (it.kind === 'write') return; var k = it.lesson; L[k] = L[k] || [0, 0]; L[k][1] += it.pts; L[k][0] += (res[it.id] && res[it.id].s) || 0; });
+  var h = '<div class="box" style="border-color:var(--ok)"><b style="color:var(--navy)">Finished: ' + fmt(sc.got) + ' / ' + sc.max + ' (Comprehension + Language)</b><div class="sum">';
+  Object.keys(L).forEach(function (k) { var a = L[k], c = a[0] >= a[1] ? 'g' : (a[0] < a[1] / 2 ? 'w' : ''); h += '<div class="' + c + '"><span>' + esc(k) + '</span><span>' + fmt(a[0]) + '/' + fmt(a[1]) + '</span></div>'; });
+  h += '</div><div class="row"><button class="btn ghost" id="again">Try again (answers move)</button></div></div>';
+  setTimeout(function () { var a = document.getElementById('again'); if (a) a.onclick = function () { if (confirm('Start this exam again? Your score here will be cleared.')) { S.res[id] = {}; save(); mixAll(CUR); refreshPaper(); window.scrollTo(0, 0); } }; }, 0);
+  return h;
+}
+
+/* ---------- 4. the question panel ---------- */
+var PS = null; // panel state
+function closePanel() { panel.innerHTML = ''; document.body.style.overflow = ''; PS = null; }
+function findItem(itemId) { var r = null; allItems(CUR).forEach(function (it) { if (it.id === itemId) r = it; }); return r; }
+function openPanel(itemId) {
+  var it = findItem(itemId); if (!it) return closePanel();
+  if (!PS || PS.id !== itemId) PS = { id: itemId, tab: '', step: 0, why: {}, showText: false, pick: [], tfPick: null, last: null };
+  document.body.style.overflow = 'hidden';
+  drawPanel(it);
+}
+function drawPanel(it) {
+  var res = R(CURID), r = res[it.id] || {}, items = allItems(CUR), idx = items.indexOf(it), sec = it._sec;
+  var part = sec.part || ''; for (var k = 0, cur = ''; k < CUR.sections.length; k++) { if (CUR.sections[k].part) cur = CUR.sections[k].part; if (CUR.sections[k] === sec) { part = cur; break; } }
+  var partShort = /^III/.test(part) ? 'III. Writing' : /^II/.test(part) ? 'II. Language' : 'I. Comprehension';
+  var h = '<div class="pv" id="pvbg"><div class="sheet" role="dialog" aria-label="Question ' + it.id + '">';
+  h += '<div class="ph"><span class="crumb">' + partShort + ' · ' + it.id.replace(/^L/, '') + ' · ' + fmt(it.pts) + ' pt' + (it.pts > 1 ? 's' : '') + '</span><span class="les">' + esc(it.lesson) + '</span><span class="sp"></span>';
+  h += '<div class="lang"><button data-l="en" class="' + (S.lang === 'en' ? 'on' : '') + '">EN</button><button data-l="da" class="' + (S.lang === 'da' ? 'on' : '') + '">دارجة</button></div><span class="navs"><button class="btn ghost small" data-nav="-1"' + (idx ? '' : ' disabled') + '>' + T('prev') + '</button><b>' + (idx + 1) + ' / ' + items.length + '</b><button class="btn navy small" data-nav="1"' + (idx < items.length - 1 ? '' : ' disabled') + '>' + T('next') + '</button></span><button class="x" id="px" aria-label="Close">✕</button></div>';
+  h += '<div class="pb" id="pb">';
+  // question as printed
+  var qt = it.q, stem = '';
+  if (qt.indexOf('\n') > 0 && sec.rule !== 'write') { stem = qt.slice(0, qt.indexOf('\n')); qt = qt.slice(qt.indexOf('\n') + 1); }
+  h += '<div class="pl"><div class="lab">' + esc(sec.head) + '</div>';
+  h += '<div class="qq">' + (stem ? '<span class="stem">' + u(esc(stem)) + '</span>' : '') + u(esc(qt)) + '</div>';
+  if (sec.list) h += '<div class="blist" style="margin-bottom:8px">' + esc(sec.list) + '</div>';
+  // the text, with the answer line marked once it is tried or revealed
+  if (it.ev) {
+    var showMark = r.done || PS.tab === 'a' || r.seen;
+    var hot = (showMark || PS.tab === 'h') ? it.ev[0] : 0;
+    h += '<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="txtbtn" id="ptx">' + (PS.showText ? T('hideText') : T('readText')) + '</button>' + (hot ? '<span class="muted">' + T('para') + it.ev[0] + (showMark ? T('marked') : '') + '</span>' : '') + '</div>';
+    if (PS.showText) {
+      var ex1 = CUR;
+      if (hot && !PS.whole) ex1 = { text: CUR.text.filter(function (p) { return p.p === hot; }) };
+      h += '<div class="excerpt" id="pex">' + textHTML(ex1, hot, showMark ? it.ev[1] : '') + (hot ? '<button class="why" id="pwhole">' + (PS.whole ? T('only') + hot : T('whole')) + '</button>' : '') + '</div>';
+    }
+  }
+  // try first
+  if (it.kind !== 'write') h += tryHTML(it, r);
+  else h += '<div class="row" style="justify-content:flex-start"><a class="btn navy coach" href="../My%20Plan/?tab=writing" target="_top" style="text-decoration:none">' + T('coach') + '</a></div>';
+  // tabs
+  h += '</div><div class="pr"><div class="tabs3"><button data-t="h" class="' + (PS.tab === 'h' ? 'on' : '') + '">' + T('hint') + '</button><button data-t="m" class="' + (PS.tab === 'm' ? 'on' : '') + '">' + T('method') + '</button><button data-t="a" class="' + (PS.tab === 'a' ? 'on' : '') + '">✅ ' + (it.kind === 'write' ? T('modelTab') : T('answer')) + '</button></div>';
+  if (PS.tab) h += '<div class="tabc"' + (S.lang === 'da' ? ' dir="rtl"' : '') + '>' + tabHTML(it, r) + '</div>';
+  else if (it.kind !== 'write' && !r.done) h += '<p class="note">' + T('note') + '</p>';
+  h += '</div></div>';
+  h += '<div class="pf"><button class="btn ghost" id="pprev"' + (idx ? '' : ' disabled') + '>' + T('prev') + '</button><span>' + (idx + 1) + ' / ' + items.length + '</span><button class="btn navy" id="pnext"' + (idx < items.length - 1 ? '' : ' disabled') + '>' + T('next') + '</button></div>';
+  h += '</div></div>';
+  var keep = document.getElementById('pb'), top = keep && PS.keepScroll ? keep.scrollTop : 0;
+  panel.innerHTML = h;
+  if (top) document.getElementById('pb').scrollTop = top;
+  PS.keepScroll = false;
+  wirePanel(it, items, idx);
+}
+function letter(i) { return 'abcde'.charAt(i); }
+function tryHTML(it, r) {
+  var h = (it.kind === 'tf' && (PS.tfPick !== null || r.done)) ? '' : '<div class="lab">' + T('tryFirst') + '</div>', perm = PERM[it.id];
+  if (it.kind === 'tf') {
+    var tfDone = PS.tfPick !== null || r.done;
+    var tfShown = PS.tfPick !== null ? PS.tfPick : (r.done ? it.tf : null);
+    if (tfShown === it.tf && (PS.last !== null || r.done)) h += '<div class="lab" style="color:var(--ok)">✓ ' + (it.tf ? 'True' : 'False') + '</div>';
+    else {
+      h += '<div class="tfrow">';
+      [[true, 'True'], [false, 'False']].forEach(function (p) {
+        var c = '';
+        if (tfShown === p[0]) c = (p[0] === it.tf) ? ' ok' : ' bad';
+        h += '<button class="opt' + c + '" data-tf="' + p[0] + '">' + p[1] + '</button>';
+      });
+      h += '</div>';
+    }
+    if (PS.tfPick !== null && PS.tfPick !== it.tf && !r.done) h += '<div class="fb bad" style="margin:-2px 0 8px">' + T('tfWrong') + '</div>';
+    if (tfDone && (tfShown === it.tf)) {
+      h += '<div class="lab">' + T('justify') + '</div><div class="opts tfj" dir="ltr">';
+      perm.forEach(function (oi, k) {
+        var c = '';
+        if (PS.last === oi || (r.done && oi === 0 && PS.last === null)) c = oi === 0 ? ' ok' : ' bad';
+        h += '<button class="opt' + c + '" data-o="' + oi + '"><span class="l">' + letter(k) + '.</span><span>“' + esc(it.opts[oi].replace(/_/g, '')) + '”</span></button>';
+      });
+      h += '</div>';
+    }
+  } else if (it.kind === 'pick2') {
+    h += '<div class="muted" style="margin:-2px 0 6px">' + T('tapTwo') + '</div><div class="opts grid2">';
+    perm.forEach(function (oi, k) {
+      var c = PS.pick.indexOf(oi) >= 0 ? ' sel' : '';
+      if (PS.checked && PS.pick.indexOf(oi) >= 0) c = oi < 2 ? ' ok' : ' bad';
+      if (r.done && !PS.checked && oi < 2) c = ' ok';
+      h += '<button class="opt' + c + '" data-p="' + oi + '"><span class="l">' + letter(k) + '.</span><span>' + esc(it.opts[oi]) + '</span></button>';
+    });
+    h += '</div><div class="row"><button class="btn" id="pchk"' + (PS.pick.length === 2 ? '' : ' disabled') + '>' + T('check') + '</button></div>';
+  } else {
+    var short = it.opts.every(function (o) { return o.length < 22; });
+    h += '<div class="opts' + (short ? ' grid2' : '') + '">';
+    perm.forEach(function (oi, k) {
+      var c = '';
+      if (PS.last === oi) c = oi === 0 ? ' ok' : ' bad';
+      else if (r.done && r.s > 0 && oi === 0 && PS.last === null) c = ' ok';
+      h += '<button class="opt' + c + '" data-o="' + oi + '"><span class="l">' + letter(k) + '.</span><span>' + esc(it.opts[oi]) + '</span></button>';
+    });
+    h += '</div>';
+  }
+  // feedback line
+  if (PS.msg) h += '<div class="fb ' + PS.msg[0] + '">' + PS.msg[1] + '</div>';
+  else if (r.done && PS.last === null && PS.tfPick === null && !PS.checked) h += '<div class="fb ' + (r.s >= it.pts ? 'ok' : 'info') + '">' + T('done') + fmt(r.s) + ' / ' + fmt(it.pts) + (r.early ? T('early') : '') + '</div>';
+  return h;
+}
+function tabHTML(it, r) {
+  var L = S.lang, rule = RULES[it._sec.rule] || {};
+  if (PS.tab === 'h') return esc(it.hint[L] || it.hint.en);
+  if (PS.tab === 'm') {
+    var h = rule[L] || rule.en || '';
+    if (rule.trap) h += '<div class="trap">⚠️ ' + esc(rule.trap[L] || rule.trap.en) + '</div>';
+    return h;
+  }
+  // detailed answer, step by step
+  var h = '', n = it.steps.length, last = Math.min(PS.step, n - 1);
+  for (var i = 0; i <= last; i++) {
+    var s = it.steps[i];
+    h += '<div class="stp"><span class="k">' + (i + 1) + '</span><div class="c">' + esc(DS(s[0]));
+    if (s[1]) h += '<br><button class="why" data-w="' + i + '">' + (PS.why[i] ? T('hide') : T('why')) + '</button>' + (PS.why[i] ? '<div class="whyt">' + esc(DS(s[1])) + '</div>' : '');
+    h += '</div></div>';
+  }
+  h += '<div class="row" style="justify-content:flex-start">';
+  if (PS.step < n - 1) h += '<button class="btn ghost" id="snext">' + T('nextStep') + '</button>';
+  if (!PS.reveal) h += '<button class="btn" id="srev">' + (it.kind === 'write' ? T('showModel') : T('showAns')) + '</button>';
+  h += '</div>';
+  if (PS.reveal) {
+    if (it.kind === 'write') {
+      if (!it.models.length) h += '<div class="trap">' + T('soon') + '</div>';
+      it.models.forEach(function (m, i) { h += '<div class="lab">' + (it.models.length > 1 ? T('model') + ' ' + (i + 1) : T('model')) + T('by') + '</div><div class="model" dir="ltr">' + linkers(m) + '</div>'; });
+    } else {
+      h += '<div class="final"><b>' + T('corr') + '</b><span dir="ltr">' + esc(it.ans) + '</span>' + '</div>';
+    }
+  }
+  return h;
+}
+function linkers(t) {
+  var h = esc(t);
+  LINKERS.forEach(function (w) { h = h.replace(new RegExp('(^|[\\s>])(' + w + ')(?=[\\s,])', 'g'), '$1<em>$2</em>'); });
+  return h;
+}
+function record(it, s) {
+  var res = R(CURID), r = res[it.id] || {};
+  if (r.done) return;
+  r.done = true; r.s = r.seen ? 0 : s; r.m = it.pts; if (r.seen) r.early = true; r.t = Date.now();
+  res[it.id] = r; save();
+}
+function wirePanel(it, items, idx) {
+  var res = R(CURID);
+  document.getElementById('px').onclick = function () { go('#exam/' + CURID); };
+  document.getElementById('pvbg').onclick = function (e) { if (e.target.id === 'pvbg') go('#exam/' + CURID); };
+  document.getElementById('pprev').onclick = function () { go('#exam/' + CURID + '/' + items[idx - 1].id); };
+  document.getElementById('pnext').onclick = function () { go('#exam/' + CURID + '/' + items[idx + 1].id); };
+  panel.querySelectorAll('[data-nav]').forEach(function (b) { b.onclick = function () { go('#exam/' + CURID + '/' + items[idx + (+b.getAttribute('data-nav'))].id); }; });
+  panel.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { S.lang = b.getAttribute('data-l'); S.langPicked = true; save(); PS.keepScroll = true; drawPanel(it); }; });
+  var pw = document.getElementById('pwhole'); if (pw) pw.onclick = function () { PS.whole = !PS.whole; PS.keepScroll = true; drawPanel(it); scrollMark(); };
+  var tx = document.getElementById('ptx'); if (tx) tx.onclick = function () { PS.showText = !PS.showText; PS.keepScroll = true; drawPanel(it); scrollMark(); };
+  panel.querySelectorAll('.tabs3 button').forEach(function (b) {
+    b.onclick = function () {
+      var t = b.getAttribute('data-t');
+      PS.tab = PS.tab === t ? '' : t;
+      if (t === 'a' && PS.tab === 'a') { var r = res[it.id] || {}; if (!r.done && !r.seen) { r.seen = true; res[it.id] = r; save(); } PS.showText = PS.showText || !!it.ev; }
+      PS.keepScroll = true; drawPanel(it); refreshPaper();
+      var tc = panel.querySelector('.tabc'); if (tc) tc.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      scrollMark();
+    };
+  });
+  panel.querySelectorAll('.why').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-w'); PS.why[i] = !PS.why[i]; PS.keepScroll = true; drawPanel(it); }; });
+  var sn = document.getElementById('snext'); if (sn) sn.onclick = function () { PS.step++; PS.keepScroll = true; drawPanel(it); };
+  var sr = document.getElementById('srev'); if (sr) sr.onclick = function () { PS.reveal = true; PS.step = it.steps.length - 1; PS.keepScroll = true; drawPanel(it); var f = panel.querySelector('.final,.model'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  // answering
+  panel.querySelectorAll('[data-tf]').forEach(function (b) {
+    b.onclick = function () {
+      var v = b.getAttribute('data-tf') === 'true', r = res[it.id] || {};
+      PS.tfPick = v; PS.last = null; PS.msg = null;
+      if (!r.done && r.tfFirst === undefined) { r.tfFirst = (v === it.tf); res[it.id] = r; save(); }
+      PS.keepScroll = true; drawPanel(it);
+    };
+  });
+  panel.querySelectorAll('.opt[data-o]').forEach(function (b) {
+    b.onclick = function () {
+      var oi = +b.getAttribute('data-o'), right = oi === 0, r = res[it.id] || {};
+      PS.last = oi;
+      if (it.kind === 'tf') {
+        if (!r.done) record(it, (r.tfFirst ? 0.5 : 0) + (r.tfFirst && right ? 0.5 : 0));
+      } else if (!r.done) record(it, right ? it.pts : 0);
+      r = res[it.id];
+      PS.msg = right ? ['ok', T('right') + (r.s < it.pts ? T('score') + fmt(r.s) + ' / ' + fmt(it.pts) + T('firstTry') : T('openAns'))]
+                     : ['bad', T('wrong')];
+      PS.keepScroll = true; drawPanel(it); refreshPaper(); scrollMark();
+    };
+  });
+  panel.querySelectorAll('.opt[data-p]').forEach(function (b) {
+    b.onclick = function () {
+      var oi = +b.getAttribute('data-p'), i = PS.pick.indexOf(oi);
+      if (PS.checked) { PS.checked = false; PS.pick = []; PS.msg = null; }
+      if (i >= 0) PS.pick.splice(i, 1); else if (PS.pick.length < 2) PS.pick.push(oi);
+      PS.keepScroll = true; drawPanel(it);
+    };
+  });
+  var ck = document.getElementById('pchk'); if (ck) ck.onclick = function () {
+    var good = PS.pick.filter(function (x) { return x < 2; }).length;
+    if (!(res[it.id] || {}).done) record(it, good * it.pts / 2);
+    PS.checked = true;
+    PS.msg = good === 2 ? ['ok', T('both')] : ['bad', '✗ ' + good + T('ofTwo')];
+    PS.keepScroll = true; drawPanel(it); refreshPaper();
+  };
+}
+function scrollMark() { var m = panel.querySelector('.excerpt mark') || panel.querySelector('.excerpt .hot'); var ex = panel.querySelector('.excerpt'); if (m && ex) ex.scrollTop = m.offsetTop - ex.offsetTop - 30; }
+
+route();
+})();
+</script>
+</body>
+</html>
