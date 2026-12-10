@@ -1393,3 +1393,12 @@ export async function addUser(_prev: AdminFormState, formData: FormData): Promis
   refresh();
   redirect(`/${locale}/admin/students/${id}?added=${partial ? "partial" : "1"}`);
 }
+
+/** Clears a student's devices (new phone, etc.) so they can sign in on 2 new ones. */
+export async function clearStudentDevices(formData: FormData) {
+  const { supabase } = await adminContext(formData);
+  const id = formData.get("studentId");
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return;
+  await supabase.rpc("admin_clear_devices", { p_user: id });
+  revalidatePath("/[locale]/admin/students/[studentId]", "page");
+}

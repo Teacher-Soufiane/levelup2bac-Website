@@ -83,6 +83,7 @@ const en: Dictionary = {
       generic: "Something went wrong. Please try again.",
       profile: "Signed in, but your profile couldn’t be found in the database. The site needs an update (check with the administrator).",
       session: "Signed in, but your browser didn’t keep the session. Use https://www.levelup2bac.com and allow cookies, then try again.",
+      otherDevice: "You signed in on another device, so this one was signed out. Each account can be used by one person only.",
     },
   },
   dashboard: {
@@ -321,6 +322,11 @@ const en: Dictionary = {
     errPrompt: "The question is required.",
   },
   studentProfile: {
+    devices: "Devices",
+    noDevices: "No devices yet.",
+    clearDevices: "Clear devices",
+    clearDevicesConfirm: "Clear all of this student's devices? They can then sign in on 2 new devices.",
+    devicesCleared: "Devices cleared.",
     manage: {
       button: "Manage user",
       profile: "Profile",
@@ -1045,6 +1051,22 @@ const en: Dictionary = {
     error: "Something went wrong. Check the details and try again.",
     alreadyPending: "A payment is already waiting for approval.",
     free: "Free",
+  },
+  devices: {
+    title: "My devices",
+    lead: "Your account can be used on 2 devices (for example your phone and your computer). Only one can be signed in at a time: signing in on one signs the other out.",
+    blocked: "This is a 3rd device. To use your account here, remove one of your devices below.",
+    thisDevice: "This device",
+    lastSeen: "Last used",
+    added: "Added",
+    remove: "Remove",
+    removeConfirm: "Remove this device? You can remove a device once every 30 days.",
+    waitUntil: "You can remove another device on {date}. If you changed your phone, contact the teacher.",
+    removed: "Device removed.",
+    none: "No devices yet.",
+    goCourses: "Go to my courses",
+    link: "My devices",
+    rule: "You can remove a device once every 30 days.",
   },
   footer: {
     rights: "All rights reserved.",

@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import { updateSession } from "@/lib/supabase/proxy";
+import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE } from "@/lib/device-cookie";
 
 const JUST_SIGNED_IN = "just_signed_in";
-const PROTECTED = ["dashboard", "admin", "courses", "lessons", "progress", "reset-password"];
+const PROTECTED = ["dashboard", "admin", "courses", "lessons", "progress", "reset-password", "devices"];
 
 function preferredLocale(request: NextRequest): Locale {
   const fromCookie = request.cookies.get(LOCALE_COOKIE)?.value;
@@ -32,8 +33,24 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Give this browser a device id (before the session refresh, so pages see it now).
+  let newDevice: string | null = null;
+  if (!request.cookies.get(DEVICE_COOKIE)?.value) {
+    newDevice = crypto.randomUUID();
+    request.cookies.set(DEVICE_COOKIE, newDevice);
+  }
+
   const { response, userId } = await updateSession(request);
   const locale = first;
+  if (newDevice) {
+    response.cookies.set(DEVICE_COOKIE, newDevice, {
+      path: "/",
+      maxAge: DEVICE_COOKIE_MAX_AGE,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    });
+  }
 
   const redirectKeepingCookies = (path: string) => {
     const res = NextResponse.redirect(new URL(path, request.url));
