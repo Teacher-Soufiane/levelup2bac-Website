@@ -39,7 +39,7 @@ export default async function BacToolsPage({ params }: PageProps<"/[locale]/bac-
 
   const cards = [
     { key: "orientation" as const, href: `/${locale}/bac-tools/orientation`, tone: "bg-crimson-600 text-white" },
-    { key: "calculator" as const, href: null, tone: "bg-gold-400 text-navy-900" },
+    { key: "calculator" as const, href: `/${locale}/bac-tools/calculator`, tone: "bg-gold-400 text-navy-900" },
     { key: "exams" as const, href: null, tone: "bg-navy-800 text-white" },
   ];
 

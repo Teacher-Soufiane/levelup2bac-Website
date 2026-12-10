@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/i18n/config";
 import { bacToolsStrings } from "@/lib/bac-tools/strings";
@@ -163,6 +164,10 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
             />
           </label>
         </div>
+
+        <Link href={`/${locale}/bac-tools/calculator`} className="mt-4 inline-block text-sm font-semibold text-crimson-600 underline decoration-crimson-600/30 underline-offset-2 hover:text-crimson-700">
+          🧮 {t.calcLink}
+        </Link>
 
         {score != null && (
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-navy-800 px-5 py-4 text-white">
