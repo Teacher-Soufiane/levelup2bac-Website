@@ -6,6 +6,9 @@ const ar = {
   hubLead: "أدوات بسيطة كتعاونك فعام الباك وفاش تختار شنو تقرا من بعدو.",
   soon: "قريباً",
   open: "افتح الأداة",
+  examsTitle: "الامتحانات الوطنية مصححة",
+  examsLead: "امتحانات الباك ديال الإنجليزية من 2017 حتى 2026، الدورة العادية والاستدراكية، لكل الشعب. جاوب وشوف التصحيح خطوة بخطوة، بالإنجليزية ولا بالدارجة.",
+  examsCount: "60 امتحان · 3 شعب · 2017 - 2026",
   cards: {
     exams: { title: "الامتحانات الوطنية مصححة", body: "امتحانات الباك ديال السنوات الفايتة مع التصحيح، تفاعلية." },
     calculator: { title: "حساب معدل الباك", body: "دخل نقطك وعرف المعدل ديالك فالوطني والجهوي والمعدل العام." },
@@ -79,6 +82,9 @@ const fr: Strings = {
   hubLead: "Des outils simples pour réussir l'année du bac et choisir la suite.",
   soon: "Bientôt",
   open: "Ouvrir l'outil",
+  examsTitle: "Examens nationaux corrigés",
+  examsLead: "Les examens nationaux d'anglais de 2017 à 2026, sessions normale et de rattrapage, pour toutes les filières. Répondez puis voyez la correction pas à pas, en anglais ou en darija.",
+  examsCount: "60 examens · 3 filières · 2017 - 2026",
   cards: {
     exams: { title: "Examens nationaux corrigés", body: "Les sujets du bac des années précédentes avec correction interactive." },
     calculator: { title: "Calcul de la moyenne du bac", body: "Entrez vos notes et obtenez vos moyennes nationale, régionale et générale." },
@@ -150,6 +156,9 @@ const en: Strings = {
   hubLead: "Simple tools to get through bac year and choose what comes next.",
   soon: "Coming soon",
   open: "Open the tool",
+  examsTitle: "Corrected national exams",
+  examsLead: "English bac national exams from 2017 to 2026, normal and resit sessions, for every track. Answer, then see the correction step by step, in English or Darija.",
+  examsCount: "60 exams · 3 tracks · 2017 - 2026",
   cards: {
     exams: { title: "Corrected national exams", body: "Past bac exams with interactive corrections." },
     calculator: { title: "Bac average calculator", body: "Enter your marks and get your national, regional and overall averages." },
