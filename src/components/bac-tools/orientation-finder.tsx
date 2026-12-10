@@ -81,11 +81,13 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
     } catch {}
   }, [loaded, track, nationalRaw, regionalRaw]);
 
-  const national = parseGrade(nationalRaw);
-  const regional = parseGrade(regionalRaw);
+  // Both averages are required: every student knows their regional mark.
+  const bothGiven = parseGrade(nationalRaw) != null && parseGrade(regionalRaw) != null;
+  const national = bothGiven ? parseGrade(nationalRaw) : null;
+  const regional = bothGiven ? parseGrade(regionalRaw) : null;
   const score = weightedScore(national, regional, "75/25");
-  const nationalInvalid = nationalRaw.trim() !== "" && national == null;
-  const regionalInvalid = regionalRaw.trim() !== "" && regional == null;
+  const nationalInvalid = nationalRaw.trim() !== "" && parseGrade(nationalRaw) == null;
+  const regionalInvalid = regionalRaw.trim() !== "" && parseGrade(regionalRaw) == null;
 
   const { groups, hidden, categoriesShown } = (() => {
     const groups = new Map<Status, Row[]>();
@@ -148,7 +150,7 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
           </label>
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-navy-900">
-              {t.regional} <span className="font-normal text-muted">({t.optional})</span>
+              {t.regional}
             </span>
             <input
               inputMode="decimal"
@@ -159,7 +161,6 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
               className={`${inputClass} ${regionalInvalid ? "border-crimson-600" : ""}`}
               dir="ltr"
             />
-            <span className="mt-1.5 block text-xs text-muted">{t.regionalHint}</span>
           </label>
         </div>
 
@@ -170,7 +171,7 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
               {fmt(score, locale)}
               <span className="text-lg text-white/60"> /20</span>
             </span>
-            <span className="text-xs text-white/70">{regional == null ? t.formulaNational : t.formula}</span>
+            <span className="text-xs text-white/70">{t.formula}</span>
           </div>
         )}
       </section>
