@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { bacToolsStrings } from "@/lib/bac-tools/strings";
 import {
   categoryIds,
+  applyLinks,
   categoryNames,
   postBacOptions,
   trackIds,
@@ -285,7 +286,20 @@ function OptionCard({ row, locale }: { row: Row; locale: Locale }) {
 
       {option.apply && (
         <p className="mt-3 text-sm text-navy-900">
-          {t.apply} <bdi dir="ltr" className="font-semibold">{option.apply}</bdi>{" "}
+          {t.apply}{" "}
+          {applyLinks[option.apply] ? (
+            <a
+              href={applyLinks[option.apply]}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+              className="font-semibold text-navy-800 underline decoration-navy-800/30 underline-offset-2 hover:text-crimson-600"
+            >
+              www.{option.apply}
+            </a>
+          ) : (
+            <bdi dir="ltr" className="font-semibold">{option.apply}</bdi>
+          )}{" "}
           <span className="text-xs text-muted">({t.applyWhen})</span>
         </p>
       )}

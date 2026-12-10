@@ -83,7 +83,7 @@ export type PostBacOption = {
   note?: L10n;
   /** Stable official homepage, checked to load (no deep links). */
   url?: string;
-  /** Registration platform, shown as text: it only opens during the application period. */
+  /** Registration platform. Linked when listed in applyLinks, else shown as text. */
   apply?: string;
   source: string;
 };
@@ -353,6 +353,11 @@ export const postBacOptions: PostBacOption[] = [
     source: "Inscription en ligne, sélection par filière",
   },
 ];
+
+/** Registration platforms with a homepage that works all year (the bare cursussup.gov.ma host gives 404). */
+export const applyLinks: Record<string, string> = {
+  "cursussup.gov.ma": "https://www.cursussup.gov.ma/",
+};
 
 /** Bac score used by most schools: 75% national + 25% regional. */
 export function weightedScore(national: number | null, regional: number | null, formula: Formula): number | null {
