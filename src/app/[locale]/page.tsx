@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { bacToolsStrings } from "@/lib/bac-tools/strings";
 
 const featureIcons = [
   // play with a question mark: interactive video
@@ -27,6 +28,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
+  const tools = bacToolsStrings(locale);
 
   return (
     <>
@@ -93,6 +95,22 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </article>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Bac tools: free post-bac guidance */}
+      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <div className="relative overflow-hidden rounded-[2rem] border-2 border-crimson-600/25 bg-white p-8 shadow-card sm:p-10">
+          <div aria-hidden className="steps-motif absolute -bottom-4 -end-4 h-24 w-24 rounded-lg opacity-25" />
+          <p className="text-sm font-semibold uppercase tracking-wider text-crimson-600">{tools.hubTitle} · {tools.hubEyebrow}</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold text-navy-900 sm:text-3xl">{tools.homeTitle}</h2>
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted">{tools.homeBody}</p>
+          <Link
+            href={`/${locale}/bac-tools/orientation`}
+            className="mt-6 inline-flex rounded-full bg-crimson-600 px-6 py-3 font-semibold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-crimson-700"
+          >
+            {tools.homeCta}
+          </Link>
         </div>
       </section>
 

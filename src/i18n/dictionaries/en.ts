@@ -6,6 +6,7 @@ const en: Dictionary = {
     description: "Courses, interactive videos and progress tracking to succeed in the second year of the baccalaureate.",
   },
   nav: {
+    bacTools: "Bac tools",
     skip: "Skip to content",
     home: "Home",
     login: "Sign in",
