@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
@@ -7,6 +8,9 @@ import { getSubjectTree, subjectStyles } from "@/lib/courses";
 import { ActivityMeta } from "@/components/activity-meta";
 import { InlineTitle } from "@/components/admin/inline-title";
 import { OutlineMemory } from "@/components/admin/outline-memory";
+import { OutlineViewToggle } from "@/components/admin/outline-view";
+import { OUTLINE_VIEW_COOKIE } from "@/lib/outline-view";
+import { OutlineGrid, OutlineGridSummary } from "@/components/admin/outline-grid";
 import { LockGlyph, OutlineIcon } from "@/components/activity-icon";
 import { AddActivity } from "@/components/admin/add-activity";
 import { ActionForm } from "@/components/admin/action-form";
@@ -42,6 +46,8 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
   const moveLabels = { up: t.moveUp, down: t.moveDown };
   const ts = dict.courseSettings;
   const access = accessOf(subject);
+  const view = (await cookies()).get(OUTLINE_VIEW_COOKIE)?.value === "grid" ? "grid" : "list";
+  const gridLabels = { ...t.grid, published: t.published, draft: t.draft };
   const [clip, { data: allCourses }] = await Promise.all([
     readClipboard(),
     // Every course and unit, for "Move to another unit or course".
@@ -119,7 +125,10 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
       )}
 
       {/* Units and lessons */}
-      <h2 className="mt-10 text-xl font-semibold text-navy-900">{t.units}</h2>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold text-navy-900">{t.units}</h2>
+        <OutlineViewToggle view={view} labels={{ list: t.grid.list, grid: t.grid.grid }} />
+      </div>
       {subject.units.length === 0 && <p className="mt-3 text-muted">{t.noUnits}</p>}
       <OutlineMemory subjectId={subject.id} />
       <ol className="mt-4 space-y-5">
@@ -179,6 +188,12 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
               </form>
             </div>
 
+            {view === "grid" ? (
+              <>
+                <OutlineGridSummary lessons={unit.lessons} labels={gridLabels} />
+                {unit.lessons.length === 0 ? <p className="px-5 py-4 text-sm text-muted">{t.noLessons}</p> : <OutlineGrid locale={locale} lessons={unit.lessons} labels={gridLabels} />}
+              </>
+            ) : (
             <ul className="divide-y divide-line" data-unit-list={unit.id}>
               {unit.lessons.length === 0 && <li className="px-5 py-4 text-sm text-muted">{t.noLessons}</li>}
               {unit.lessons.map((lesson, li) => (
@@ -239,6 +254,7 @@ export default async function AdminSubjectPage({ params }: PageProps<"/[locale]/
                 </li>
               ))}
             </ul>
+            )}
 
             <div className="border-t border-line bg-paper/60 px-4 py-3 sm:px-5">
               {clip?.type === "lesson" && (

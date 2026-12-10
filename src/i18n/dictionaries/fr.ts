@@ -158,6 +158,16 @@ const fr = {
     hasVideo: "Vidéo",
   },
   adminCourses: {
+    grid: {
+      list: "Liste",
+      grid: "Grille",
+      hasImage: "Image",
+      noImage: "Sans image",
+      hasVideo: "Vidéo",
+      noVideo: "Sans vidéo",
+      missingImages: "{n} sans image de carte",
+      missingVideos: "{n} vidéos manquantes",
+    },
     copy: "Copier",
     copyActivity: "Copier cette activité",
     copyUnit: "Copier cette unité",
