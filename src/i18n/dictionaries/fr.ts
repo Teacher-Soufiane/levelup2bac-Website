@@ -4,6 +4,7 @@ const fr = {
     description: "Cours, vidéos interactives et suivi de progression pour réussir la 2ème année du baccalauréat.",
   },
   nav: {
+    bacTools: "Outils Bac",
     skip: "Aller au contenu",
     home: "Accueil",
     login: "Se connecter",
