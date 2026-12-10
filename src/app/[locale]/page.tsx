@@ -60,7 +60,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
           <div className="rise-in-delay relative mx-auto w-full max-w-sm">
             <div aria-hidden className="steps-motif absolute -bottom-6 -end-6 h-40 w-40 rounded-xl opacity-90" />
-            <div className="relative rounded-[2rem] border border-line bg-white p-8 shadow-card">
+            <div className="hero-logo relative rounded-[2rem] border border-line bg-white p-8 shadow-card">
               <Image
                 src="/brand/logo.png"
                 alt="Level UP 2BAC"

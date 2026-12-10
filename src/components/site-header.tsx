@@ -5,6 +5,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentProfile } from "@/lib/auth";
 import { signOut } from "@/app/[locale]/(auth)/actions";
 import { LanguageSwitcher } from "./language-switcher";
+import { ThemeToggle } from "./theme-toggle";
 
 export async function SiteHeader({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).nav;
@@ -14,13 +15,14 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
     <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link href={`/${locale}`} className="flex items-center gap-2.5" aria-label={t.home}>
-          <Image src="/brand/logo.png" alt="" width={40} height={40} priority className="h-10 w-10" />
+          <Image src="/brand/logo.png" alt="" width={40} height={40} priority className="brand-logo h-10 w-10" />
           <span className="hidden font-display text-lg font-semibold tracking-tight whitespace-nowrap text-navy-900 sm:inline" dir="ltr">
             Level UP <span className="text-crimson-600">2BAC</span>
           </span>
         </Link>
 
         <div className="ms-auto flex items-center gap-2 sm:gap-3">
+          <ThemeToggle labels={{ dark: t.darkMode, light: t.lightMode }} />
           <LanguageSwitcher locale={locale} label={t.language} />
           {profile ? (
             <>
