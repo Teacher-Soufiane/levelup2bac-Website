@@ -263,6 +263,9 @@ const fr = {
     questionsInVideo: "questions dans la vidéo",
     fullscreen: "Plein écran",
     exitFullscreen: "Quitter le plein écran",
+    back10: "Reculer de 10 secondes",
+    forward10: "Avancer de 10 secondes",
+    speed: "Vitesse de lecture",
   },
   progress: {
     title: "Ma progression",

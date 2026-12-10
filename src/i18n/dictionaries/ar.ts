@@ -263,6 +263,9 @@ const ar: Dictionary = {
     questionsInVideo: "أسئلة في الفيديو",
     fullscreen: "ملء الشاشة",
     exitFullscreen: "الخروج من ملء الشاشة",
+    back10: "رجوع 10 ثوانٍ",
+    forward10: "تقديم 10 ثوانٍ",
+    speed: "سرعة التشغيل",
   },
   progress: {
     title: "تقدّمي",
