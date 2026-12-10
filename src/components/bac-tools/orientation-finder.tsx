@@ -198,6 +198,19 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
             ))}
           </div>
 
+          <details className="rounded-[var(--radius-card)] border border-line bg-white px-5 py-3 text-sm" open>
+            <summary className="cursor-pointer font-semibold text-navy-900">{t.legendTitle}</summary>
+            <ul className="mt-3 space-y-2.5">
+              {(["reach", "close", "file", "open", "far"] as const).map((g) => (
+                <li key={g} className="flex gap-3">
+                  <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${pill[g]}`}>{t.status[g]}</span>
+                  <span className="leading-relaxed text-muted">{t.explain[g]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted">{t.tapHint}</p>
+          </details>
+
           {groupOrder.map((g) => {
             const rows = groups.get(g);
             if (!rows?.length) return null;
@@ -249,7 +262,7 @@ function OptionCard({ row, locale }: { row: Row; locale: Locale }) {
           <p className="text-xs font-semibold uppercase tracking-wider text-crimson-600">{categoryNames[option.category][locale]}</p>
           <h3 className="mt-1 font-semibold leading-snug text-navy-900">{option.name[locale]}</h3>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${pill[status]}`}>{t.status[status]}</span>
+        <StatusPill status={status} locale={locale} />
       </div>
 
       <p className="mt-2 text-sm leading-relaxed text-muted">{option.about[locale]}</p>
@@ -323,5 +336,36 @@ function OptionCard({ row, locale }: { row: Row; locale: Locale }) {
         )}
       </div>
     </article>
+  );
+}
+
+function StatusPill({ status, locale }: { status: Status; locale: Locale }) {
+  const t = bacToolsStrings(locale);
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setOpen(false)}
+        title={t.explain[status]}
+        aria-expanded={open}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${pill[status]}`}
+      >
+        {t.status[status]}
+        <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5 opacity-70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute end-0 top-full z-20 mt-2 block w-64 rounded-xl border border-line bg-white p-3 text-start text-xs font-normal leading-relaxed text-navy-900 shadow-card"
+        >
+          {t.explain[status]}
+        </span>
+      )}
+    </span>
   );
 }
