@@ -11,6 +11,7 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import { siteOrigin } from "@/lib/site-url";
+import { OUTLINE_VIEW_COOKIE } from "@/lib/outline-view";
 import {
   createUploadTicket,
   deleteBunnyVideo,
@@ -1401,4 +1402,11 @@ export async function clearStudentDevices(formData: FormData) {
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return;
   await supabase.rpc("admin_clear_devices", { p_user: id });
   revalidatePath("/[locale]/admin/students/[studentId]", "page");
+}
+
+/** The course outline's List / Grid choice, kept for a year. */
+export async function setOutlineView(view: "list" | "grid") {
+  const profile = await getCurrentProfile();
+  if (!profile || profile.role !== "admin") return;
+  (await cookies()).set(OUTLINE_VIEW_COOKIE, view === "grid" ? "grid" : "list", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
 }

@@ -158,6 +158,16 @@ const ar: Dictionary = {
     hasVideo: "فيديو",
   },
   adminCourses: {
+    grid: {
+      list: "قائمة",
+      grid: "شبكة",
+      hasImage: "صورة",
+      noImage: "بدون صورة",
+      hasVideo: "فيديو",
+      noVideo: "بدون فيديو",
+      missingImages: "{n} بدون صورة البطاقة",
+      missingVideos: "{n} بدون فيديو",
+    },
     copy: "نسخ",
     copyActivity: "نسخ هذا النشاط",
     copyUnit: "نسخ هذه الوحدة",

@@ -62,7 +62,7 @@ export type Material = {
   position: number;
 };
 
-export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "video_duration_seconds" | "thumbnail_path" | "is_prerequisite"> & {
+export type OutlineLesson = Pick<Lesson, "id" | "title" | "summary" | "video_id" | "position" | "is_published" | "kind" | "topic" | "media_url" | "video_duration_seconds" | "thumbnail_path" | "is_prerequisite"> & {
   /** Topic the outline shows (chosen, guessed or inherited). */
   shownTopic: Exclude<Topic, "general"> | null;
   fileCount: number;
@@ -105,7 +105,7 @@ export const getSubjectTree = cache(async (subjectId: string) => {
   // Newest query first; the older ones keep the site working on a database
   // where the latest setup SQL files haven't been run yet.
   const selects = [
-    "id, title, description, color, position, is_published, page_sections, access, card_image, player, navigation, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, thumbnail_path, is_prerequisite, lesson_materials(id), questions(placement)))",
+    "id, title, description, color, position, is_published, page_sections, access, card_image, player, navigation, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, media_url, video_duration_seconds, thumbnail_path, is_prerequisite, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, page_sections, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, thumbnail_path, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, topic, video_duration_seconds, lesson_materials(id), questions(placement)))",
     "id, title, description, color, position, is_published, units(id, subject_id, title, description, position, is_published, is_free, lessons(id, title, summary, video_id, position, is_published, kind, video_duration_seconds, lesson_materials(id), questions(placement)))",
@@ -293,6 +293,7 @@ export async function getLessonPreviews(subjectId: string) {
         id: l.id,
         title: l.title,
         summary: "",
+        media_url: "",
         video_id: null,
         position: l.position,
         is_published: true,

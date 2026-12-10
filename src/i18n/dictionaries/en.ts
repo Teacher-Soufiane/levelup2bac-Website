@@ -158,6 +158,16 @@ const en: Dictionary = {
     hasVideo: "Video",
   },
   adminCourses: {
+    grid: {
+      list: "List",
+      grid: "Grid",
+      hasImage: "Picture",
+      noImage: "No picture",
+      hasVideo: "Video",
+      noVideo: "No video",
+      missingImages: "{n} without a card picture",
+      missingVideos: "{n} videos missing",
+    },
     copy: "Copy",
     copyActivity: "Copy this activity",
     copyUnit: "Copy this unit",
