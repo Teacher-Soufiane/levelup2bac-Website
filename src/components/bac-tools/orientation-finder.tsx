@@ -198,19 +198,6 @@ export function OrientationFinder({ locale }: { locale: Locale }) {
             ))}
           </div>
 
-          <details className="rounded-[var(--radius-card)] border border-line bg-white px-5 py-3 text-sm" open>
-            <summary className="cursor-pointer font-semibold text-navy-900">{t.legendTitle}</summary>
-            <ul className="mt-3 space-y-2.5">
-              {(["reach", "close", "file", "open", "far"] as const).map((g) => (
-                <li key={g} className="flex gap-3">
-                  <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${pill[g]}`}>{t.status[g]}</span>
-                  <span className="leading-relaxed text-muted">{t.explain[g]}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted">{t.tapHint}</p>
-          </details>
-
           {groupOrder.map((g) => {
             const rows = groups.get(g);
             if (!rows?.length) return null;
