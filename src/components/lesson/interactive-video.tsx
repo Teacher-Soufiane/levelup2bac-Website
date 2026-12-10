@@ -7,6 +7,9 @@ import type { Dictionary } from "@/i18n/dictionaries/fr";
 import { answerVideoQuestion, recordVideoProgress, type VideoAnswerResult } from "@/app/[locale]/lessons/actions";
 import { QuestionInput, describeAnswer, type QuestionView } from "./question-input";
 import { ProtectedFrame, type WatermarkInfo } from "./protected-frame";
+import { SPEEDS, VideoControls } from "./video-controls";
+
+const RATE_KEY = "video-rate";
 
 export type Checkpoint = QuestionView & { at: number };
 
@@ -57,6 +60,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
   const [feedback, setFeedback] = useState<VideoAnswerResult | null>(null);
   const [sending, setSending] = useState(false);
   const [duration, setDuration] = useState(0);
+  const [rate, setRate] = useState(1);
 
   // Mutable mirrors read inside player callbacks.
   const answeredRef = useRef(new Set(answeredIds));
@@ -115,6 +119,12 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     const firstUnanswered = () => sortedRef.current.find((q) => !answeredRef.current.has(q.id));
 
     player.on("ready", () => {
+      // Keep the student's chosen speed from one video to the next.
+      const saved = Number(localStorage.getItem(RATE_KEY));
+      if (SPEEDS.includes(saved) && saved !== 1) {
+        player.send({ method: "setPlaybackRate", value: saved });
+        setRate(saved);
+      }
       player.getDuration((d) => {
         if (d > 0) {
           durationRef.current = d;
@@ -175,6 +185,24 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib, flush, openQuestion]);
 
+
+  function skip(seconds: number) {
+    const player = playerRef.current;
+    if (!player || activeRef.current) return;
+    const end = durationRef.current > 0 ? durationRef.current - 0.5 : Infinity;
+    const to = Math.max(0, Math.min(end, position.current + seconds));
+    position.current = to;
+    // A skip forward still stops at the next unanswered question (see timeupdate).
+    player.setCurrentTime(to);
+  }
+
+  function changeRate(next: number) {
+    setRate(next);
+    playerRef.current?.send({ method: "setPlaybackRate", value: next });
+    try {
+      localStorage.setItem(RATE_KEY, String(next));
+    } catch {}
+  }
 
   async function check() {
     if (!active) return;
@@ -333,6 +361,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
             referrerPolicy="strict-origin-when-cross-origin"
           />
         )}
+        {lib && !active && <VideoControls onSkip={skip} rate={rate} onRate={changeRate} labels={labels} />}
         {/* Blocks the player on phones, where the question shows under the video. */}
         {active && !full && <div className="absolute inset-0 z-30 bg-navy-950/70 backdrop-blur-[2px] md:hidden" aria-hidden />}
       </ProtectedFrame>

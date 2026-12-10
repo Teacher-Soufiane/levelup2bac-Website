@@ -263,6 +263,9 @@ const en: Dictionary = {
     questionsInVideo: "questions in the video",
     fullscreen: "Full screen",
     exitFullscreen: "Exit full screen",
+    back10: "Back 10 seconds",
+    forward10: "Forward 10 seconds",
+    speed: "Playback speed",
   },
   progress: {
     title: "My progress",
