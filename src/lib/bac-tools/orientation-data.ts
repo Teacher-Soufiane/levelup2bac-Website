@@ -81,7 +81,10 @@ export type PostBacOption = {
   tracks?: TrackId[];
   year?: number;
   note?: L10n;
+  /** Stable official homepage, checked to load (no deep links). */
   url?: string;
+  /** Registration platform, shown as text: it only opens during the application period. */
+  apply?: string;
   source: string;
 };
 
@@ -100,7 +103,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: same(12, ["sm", "pc", "svt", "agro"]),
     year: 2026,
     note: { ar: "12/20 هي العتبة الرسمية باش تدوز المباراة، والقبول النهائي كيكون بنقطة المباراة.", fr: "12/20 est le seuil officiel pour passer le concours ; l'admission finale dépend de la note du concours.", en: "12/20 is the official minimum to sit the exam; final admission depends on the exam score." },
-    url: "https://cursussup.gov.ma",
+    apply: "cursussup.gov.ma",
     source: "Ministère de l'Enseignement supérieur, communiqué 2026 (relayé par la presse)",
   },
   {
@@ -113,7 +116,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: { sm: 12, pc: 14, svt: 15, ste: 15, stm: 15, pro: 15 },
     year: 2025,
     note: { ar: "من بعد الانتقاء كاين مباراة كتابية (رياضيات وفيزياء).", fr: "Concours écrit (maths, physique) après la présélection.", en: "Written exam (maths, physics) after pre-selection." },
-    url: "https://cursussup.gov.ma",
+    apply: "cursussup.gov.ma",
     source: "Seuils ENSA 2025 (cursussup, relevés par concourspret.com / tawjihna.com)",
   },
   {
@@ -125,7 +128,8 @@ export const postBacOptions: PostBacOption[] = [
     formula: "75/25",
     cutoffs: { sm: 12.25, ste: 12.25, stm: 12.25, pc: 16.17, svt: 16.17, pro: 16.17 },
     year: 2025,
-    url: "https://cursussup.gov.ma",
+    url: "https://ensam-casa.ma",
+    apply: "cursussup.gov.ma",
     source: "Seuils ENSAM 2025 (concourspret.com / tawjihna.com)",
   },
   {
@@ -137,7 +141,8 @@ export const postBacOptions: PostBacOption[] = [
     formula: "75/25",
     cutoffs: { sm: 14.5, pc: 16, svt: 17 },
     year: 2025,
-    url: "https://cursussup.gov.ma",
+    url: "https://www.uit.ac.ma/ecole-nationale-superieure-de-chimie/",
+    apply: "cursussup.gov.ma",
     source: "tawjihna.com, comparatif seuils 2025",
   },
   {
@@ -175,7 +180,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: { sm: 12, eco: 12, sgc: 12, pc: 14, svt: 14, agro: 14 },
     tracks: ["pro"],
     year: 2025,
-    url: "https://cursussup.gov.ma",
+    apply: "cursussup.gov.ma",
     source: "Seuils ENCG 2025 (concourspret.com / tawjihna.com)",
   },
   {
@@ -201,7 +206,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: same(14.61, ["sm", "pc", "svt", "agro", "ste", "stm", "eco", "sgc"]),
     year: 2025,
     note: { ar: "العتبة كتختالف حسب المدينة: وجدة 14.61، تطوان 14.98، مراكش 15.20، فاس 15.22، أكادير 15.27، الرباط 16.04. وخاصك 12/20 على الأقل فالامتحان الجهوي.", fr: "Seuil par école : Oujda 14,61 · Tétouan 14,98 · Marrakech 15,20 · Fès 15,22 · Agadir 15,27 · Rabat 16,04. Il faut aussi au moins 12/20 au régional.", en: "Cut-off by school: Oujda 14.61 · Tétouan 14.98 · Marrakech 15.20 · Fès 15.22 · Agadir 15.27 · Rabat 16.04. Also needs at least 12/20 in the regional exam." },
-    url: "https://www.concoursena.ma",
+    apply: "concoursena.ma",
     source: "concourspret.com / orientation-chabab.com (seuils ENA 2025)",
   },
   {
@@ -227,7 +232,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: {},
     tracks: SCI,
     note: { ar: "الانتقاء بالملف، والعتبة كتختالف من كلية لكلية.", fr: "Sélection sur dossier, seuil variable selon la FST.", en: "File selection, cut-off varies by FST." },
-    url: "https://cursussup.gov.ma",
+    apply: "cursussup.gov.ma",
     source: "Sélection sur dossier",
   },
   {
@@ -240,7 +245,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: {},
     tracks: ["sm", "pc", "svt", "agro", "ste", "stm", "eco", "sgc", "pro"],
     note: { ar: "الانتقاء بالملف حسب الشعبة المطلوبة.", fr: "Sélection sur dossier selon la filière demandée.", en: "File selection by programme." },
-    url: "https://cursussup.gov.ma",
+    apply: "cursussup.gov.ma",
     source: "Sélection sur dossier",
   },
   {
@@ -275,7 +280,7 @@ export const postBacOptions: PostBacOption[] = [
     formula: "75/25",
     cutoffs: {},
     tracks: ALL,
-    url: "https://cursussup.gov.ma",
+    apply: "cursussup.gov.ma",
     source: "Sélection sur dossier et entretien",
   },
   {
@@ -287,7 +292,6 @@ export const postBacOptions: PostBacOption[] = [
     formula: "75/25",
     cutoffs: {},
     tracks: ALL,
-    url: "https://www.isic.ma",
     source: "Concours",
   },
   {
@@ -300,7 +304,7 @@ export const postBacOptions: PostBacOption[] = [
     cutoffs: same(12, ["sm", "pc", "svt", "ste", "stm"]),
     year: 2025,
     note: { ar: "12 هي شرط الترشيح، ومن بعد اختبارات كتابية ورياضية وطبية.", fr: "12 est la condition de candidature, puis épreuves écrites, sportives et médicales.", en: "12 is the minimum to apply, then written, sports and medical tests." },
-    url: "https://www.recrutement.far.ma",
+    apply: "recrutement.far.ma",
     source: "tawjihna.com (conditions de candidature)",
   },
   {
@@ -345,7 +349,7 @@ export const postBacOptions: PostBacOption[] = [
     formula: "75/25",
     cutoffs: {},
     tracks: ALL,
-    url: "https://www.ofppt.ma",
+    url: "https://myway.ac.ma",
     source: "Inscription en ligne, sélection par filière",
   },
 ];

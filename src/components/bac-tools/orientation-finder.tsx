@@ -283,6 +283,13 @@ function OptionCard({ row, locale }: { row: Row; locale: Locale }) {
 
       {option.note && <p className="mt-3 rounded-lg bg-paper-deep/70 px-3 py-2 text-sm leading-relaxed text-navy-900">{option.note[locale]}</p>}
 
+      {option.apply && (
+        <p className="mt-3 text-sm text-navy-900">
+          {t.apply} <bdi dir="ltr" className="font-semibold">{option.apply}</bdi>{" "}
+          <span className="text-xs text-muted">({t.applyWhen})</span>
+        </p>
+      )}
+
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-xs text-muted">
         <span>
           {t.source}: {option.source}
