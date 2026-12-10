@@ -12,6 +12,8 @@ const fr = {
     admin: "Administration",
     logout: "Se déconnecter",
     language: "Langue",
+    darkMode: "Mode sombre",
+    lightMode: "Mode clair",
   },
   home: {
     eyebrow: "2ème année Bac · Maroc",
@@ -127,6 +129,8 @@ const fr = {
   },
   courses: {
     player: {
+      darkMode: "Mode sombre",
+      lightMode: "Mode clair",
       backToCourse: "Retour au cours",
       previous: "précédent",
       next: "suivant",

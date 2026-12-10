@@ -14,6 +14,8 @@ const en: Dictionary = {
     admin: "Admin",
     logout: "Sign out",
     language: "Language",
+    darkMode: "Dark mode",
+    lightMode: "Light mode",
   },
   home: {
     eyebrow: "2nd year Bac · Morocco",
@@ -127,6 +129,8 @@ const en: Dictionary = {
   },
   courses: {
     player: {
+      darkMode: "Dark mode",
+      lightMode: "Light mode",
       backToCourse: "Back to course page",
       previous: "previous",
       next: "next",

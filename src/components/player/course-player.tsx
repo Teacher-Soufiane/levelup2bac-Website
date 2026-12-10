@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/fr";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type Neighbour = { id: string; title: string } | null;
 
@@ -111,7 +112,7 @@ export function CoursePlayer({
         {status}
         {navBar !== "none" && nextLink}
       </div>
-      <span className="w-9" aria-hidden />
+      <ThemeToggle labels={{ dark: labels.darkMode, light: labels.lightMode }} />
     </div>
   );
 

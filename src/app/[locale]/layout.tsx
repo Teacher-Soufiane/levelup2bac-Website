@@ -6,6 +6,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { publicSiteUrl } from "@/lib/site-url";
+import { themeScript } from "@/components/theme-toggle";
 import "../globals.css";
 
 const readex = Readex_Pro({
@@ -55,7 +56,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!isLocale(locale)) notFound();
 
   return (
-    <html lang={locale} dir={dir(locale)} className={`${readex.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang={locale} dir={dir(locale)} className={`${readex.variable} ${fraunces.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

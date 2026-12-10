@@ -14,6 +14,8 @@ const ar: Dictionary = {
     admin: "الإدارة",
     logout: "تسجيل الخروج",
     language: "اللغة",
+    darkMode: "الوضع الليلي",
+    lightMode: "الوضع النهاري",
   },
   home: {
     eyebrow: "السنة الثانية باكالوريا · المغرب",
@@ -127,6 +129,8 @@ const ar: Dictionary = {
   },
   courses: {
     player: {
+      darkMode: "الوضع الليلي",
+      lightMode: "الوضع النهاري",
       backToCourse: "العودة إلى صفحة الدرس",
       previous: "السابق",
       next: "التالي",
