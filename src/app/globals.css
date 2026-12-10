@@ -278,3 +278,24 @@ html.dark .text-amber-700 { color: #fcc34d; }
 /* The navy logo gets a light disc so it doesn't vanish on the dark header. */
 html.dark .hero-logo { background-color: #fbf8f1; }
 html.dark .brand-logo { background: #fbf8f1; border-radius: 9999px; padding: 2px; }
+
+/* Bac calculator confetti */
+.bac-confetti {
+  position: fixed;
+  top: -12px;
+  width: 9px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 60;
+  animation: bac-fall 2.2s linear forwards;
+}
+@keyframes bac-fall {
+  to {
+    transform: translateY(105vh) rotate(540deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bac-confetti {
+    display: none;
+  }
+}
