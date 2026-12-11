@@ -116,8 +116,15 @@ body:has(.course-player) > header,
 body:has(.course-player) > footer {
   display: none;
 }
-body:has(.course-player) {
+/* Phones scroll the page itself (pull-down-to-refresh keeps working); wide
+   screens and full-size embeds keep the window fixed. */
+body:has(.course-player[data-fill]) {
   overflow: hidden;
+}
+@media (min-width: 64rem) {
+  body:has(.course-player) {
+    overflow: hidden;
+  }
 }
 
 /* Certificates print on one landscape page. */
