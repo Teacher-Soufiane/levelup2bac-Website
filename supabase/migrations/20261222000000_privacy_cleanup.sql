@@ -52,3 +52,14 @@ $$;
 
 revoke execute on function public.anonymize_student(uuid) from public, anon;
 grant execute on function public.anonymize_student(uuid) to authenticated;
+
+-- The web-request tool (pg_net) is only used by the email timer, which runs
+-- with full rights. Visitors and students don't need to reach it.
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'net') then
+    revoke usage on schema net from anon, authenticated;
+    revoke all on all functions in schema net from anon, authenticated;
+  end if;
+end;
+$$;
