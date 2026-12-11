@@ -288,7 +288,6 @@ const fr = {
     completed: "Terminée",
     inProgress: "En cours",
     notStarted: "Pas commencée",
-    markComplete: "Marquer comme terminée",
     lessonsDone: "leçons terminées",
     watched: "regardé",
     quizScore: "Quiz",

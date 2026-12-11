@@ -11,7 +11,7 @@ import { signedPlayerUrl } from "@/lib/video/bunny";
 import { getLessonQuestions, getMyLessonState, getMyLessonStatuses, startLesson } from "@/lib/quiz";
 import { InteractiveVideo } from "@/components/lesson/interactive-video";
 import { QuizSection } from "@/components/lesson/quiz-section";
-import { MarkComplete } from "@/components/lesson/mark-complete";
+import { ActivityTimer } from "@/components/lesson/activity-timer";
 import { ActivityMedia } from "@/components/lesson/activity-media";
 import { LockGlyph, OutlineIcon } from "@/components/activity-icon";
 import { CoursePlayer } from "@/components/player/course-player";
@@ -96,7 +96,8 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
     !lesson.body &&
     !questions.some((q) => q.placement === "quiz") &&
     (lesson.kind === "embed" ? Boolean(lesson.media_url) : materials.length > 0);
-  const manualComplete = !lesson.video_id && !questions.some((q) => q.placement === "quiz");
+  // No Bunny video and no quiz: completes after enough real time on the page.
+  const timedActivity = !lesson.video_id && !questions.some((q) => q.placement === "quiz");
   const checkpoints = questions
     .filter((q) => q.placement === "video" && q.at_seconds !== null)
     .map((q) => ({
@@ -124,8 +125,6 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
       </svg>
       <span className="hidden sm:inline">{dict.progress.completed}</span>
     </span>
-  ) : manualComplete ? (
-    <MarkComplete lessonId={lesson.id} label={dict.progress.markComplete} compact />
   ) : (
     <span className="lesson-status hidden whitespace-nowrap rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-navy-900 sm:inline">
       {dict.progress.inProgress}
@@ -144,6 +143,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
       back={backLink}
       labels={t.player}
     >
+      {timedActivity && !isCompleted && profile.role !== "admin" && <ActivityTimer lessonId={lesson.id} />}
       {fill ? (
         <ActivityMedia lesson={lesson} materials={materials} dict={dict} fill />
       ) : (

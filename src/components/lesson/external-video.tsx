@@ -5,7 +5,7 @@ import { ProtectedFrame, type WatermarkInfo } from "./protected-frame";
 /**
  * A video from the teacher's Wistia or Vimeo library. The student's watermark
  * jumps around it like on protected videos; questions during the video and
- * automatic completion need a Bunny video, so the student marks these complete.
+ * watch tracking need a Bunny video, so these complete after enough time on the page.
  */
 export function ExternalVideo({
   src,
