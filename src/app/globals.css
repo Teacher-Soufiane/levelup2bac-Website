@@ -306,3 +306,11 @@ html.dark .brand-logo { background: #fbf8f1; border-radius: 9999px; padding: 2px
     display: none;
   }
 }
+
+/* Double-tap skip feedback over lesson videos. */
+@keyframes skipflash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
