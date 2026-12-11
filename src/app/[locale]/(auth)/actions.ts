@@ -22,6 +22,8 @@ type ErrorKey = keyof ReturnType<typeof getDictionary>["auth"]["errors"];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
+/** Same rule as Supabase (Auth > Email > Password requirements: letters and digits). */
+const strongEnough = (p: string) => p.length >= MIN_PASSWORD && /[a-zA-Z]/.test(p) && /\d/.test(p);
 
 function readLocale(formData: FormData): Locale {
   const value = formData.get("locale");
@@ -109,7 +111,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   if (!isSupabaseConfigured) return { error: t.notConfigured, ...keep };
   if (!fullName || !email || !password) return { error: t.missingFields, ...keep };
   if (!EMAIL_RE.test(email)) return { error: t.invalidEmail, ...keep };
-  if (password.length < MIN_PASSWORD) return { error: t.weakPassword, ...keep };
+  if (!strongEnough(password)) return { error: t.weakPassword, ...keep };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -156,7 +158,7 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
   const password = (formData.get("password") as string | null) ?? "";
 
   if (!isSupabaseConfigured) return { error: t.notConfigured };
-  if (password.length < MIN_PASSWORD) return { error: t.weakPassword };
+  if (!strongEnough(password)) return { error: t.weakPassword };
 
   const supabase = await createClient();
   // needs_password marks an account the teacher created by invitation.
