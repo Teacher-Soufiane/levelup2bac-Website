@@ -15,12 +15,15 @@ export function UnitsView({
   grid,
   list,
   labels,
+  extra,
 }: {
   initial: View;
   storageKey: string;
   grid: React.ReactNode;
   list: React.ReactNode;
   labels: { viewAs: string; grid: string; list: string };
+  /** Shown on the same row as the switch (the unit badges). */
+  extra?: React.ReactNode;
 }) {
   const [view, setView] = useState<View>(initial);
   useEffect(() => {
@@ -56,8 +59,9 @@ export function UnitsView({
 
   return (
     <div className="units-view" data-view={view}>
-      <div className="mb-6 flex justify-end">
-        <div role="group" aria-label={labels.viewAs} className="flex gap-1 rounded-full bg-white p-1 shadow-card ring-1 ring-line">
+      <div className={`mb-6 flex items-center gap-4 ${extra ? "justify-between" : "justify-end"}`}>
+        {extra}
+        <div role="group" aria-label={labels.viewAs} className="flex shrink-0 gap-1 rounded-full bg-white p-1 shadow-card ring-1 ring-line">
           {btn("grid", labels.grid, "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")}
           {btn("list", labels.list, "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01")}
         </div>

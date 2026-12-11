@@ -12,7 +12,7 @@ import { getMyCourseStatus, getPaymentSettings, getPricingOptions } from "@/lib/
 import { includedItems, offerCoupon } from "@/lib/offer";
 import { EnrollBox } from "@/components/course/enroll-box";
 import { CertificateBox } from "@/components/course/certificate-box";
-import { UnitBadges, unitBadges } from "@/components/course/unit-badges";
+import { UnitBadgeRow, unitBadges } from "@/components/course/unit-badges";
 import { getCertificateSettings, getCourseCompletion, getMyCertificateCode } from "@/lib/certificates";
 import { LockGlyph } from "@/components/activity-icon";
 import { getMyLessonStatuses } from "@/lib/quiz";
@@ -90,7 +90,8 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
 
   // Unit badges and the end-of-course certificate.
   const showProgress = canOpen && !paywall;
-  const badges = showProgress ? unitBadges(subject.units, statuses) : [];
+  // Shown to everyone signed in: grey until earned, so students see what's ahead.
+  const badges = unitBadges(subject.units, statuses);
   const certSettings = showProgress ? await getCertificateSettings(subject.id) : null;
   const [completion, certCode] = certSettings?.enabled
     ? await Promise.all([getCourseCompletion(subject.id), getMyCertificateCode(subject.id, profile.id)])
@@ -102,21 +103,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
       )}
     </>
   );
-  const badgePanel = badges.length ? (
-    <aside className="badge-panel mb-8 lg:sticky lg:top-24 lg:mb-0 lg:self-start">
-      <UnitBadges badges={badges} t={dict.badges} />
-    </aside>
-  ) : null;
-  /** The units, with the badge panel beside them on wide screens. */
-  const withBadges = (content: React.ReactNode) =>
-    badgePanel ? (
-      <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8">
-        {badgePanel}
-        <div className="min-w-0">{content}</div>
-      </div>
-    ) : (
-      content
-    );
+  const badgeRow = badges.length ? <UnitBadgeRow badges={badges} t={dict.badges} /> : null;
 
   const sections = parseSections(subject.page_sections, subject.id) ?? defaultSections();
   const hasHero = sections.some((sec) => sec.type === "hero");
@@ -312,8 +299,9 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
             {rewards}
             {subject.units.length === 0 ? (
               <p className="text-center text-muted">{t.empty}</p>
-            ) : withBadges(
+            ) : (
               <UnitsView
+                extra={badgeRow}
                 initial={sec.display}
                 storageKey={`lu2b-units-view-${subject.id}`}
                 labels={{ viewAs: t.viewAs, grid: t.viewGrid, list: t.viewList }}
@@ -325,7 +313,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
                     ))}
                   </div>
                 }
-              />,
+              />
             )}
             </div>
           </div>
