@@ -1291,9 +1291,17 @@ async function confirmedStudent(formData: FormData) {
   return { locale, supabase, t, id, ok, tm: getDictionary(locale).studentProfile.manage };
 }
 
+/** Deletes every payment receipt file a student uploaded. */
+async function removeReceipts(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const { data: files } = await supabase.storage.from("receipts").list(id, { limit: 1000 });
+  if (files?.length) await supabase.storage.from("receipts").remove(files.map((f) => `${id}/${f.name}`));
+}
+
 export async function anonymizeStudent(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const { supabase, id, ok, tm, t } = await confirmedStudent(formData);
   if (!ok) return { error: tm.confirmMismatch };
+  // Payment receipts show the student's name and bank details: remove them too.
+  await removeReceipts(supabase, id);
   const { error } = await supabase.rpc("anonymize_student", { target: id });
   if (error) return { error: /function|schema cache/i.test(error.message) ? tm.setupNeeded : t.error };
   refresh();
@@ -1304,8 +1312,7 @@ export async function deleteStudent(_prev: AdminFormState, formData: FormData): 
   const { locale, supabase, id, ok, tm, t } = await confirmedStudent(formData);
   if (!ok) return { error: tm.confirmMismatch };
   // Payment receipts live in storage: remove them first, then the account.
-  const { data: files } = await supabase.storage.from("receipts").list(id, { limit: 1000 });
-  if (files?.length) await supabase.storage.from("receipts").remove(files.map((f) => `${id}/${f.name}`));
+  await removeReceipts(supabase, id);
   const { error } = await supabase.rpc("delete_student", { target: id });
   if (error) return { error: /function|schema cache/i.test(error.message) ? tm.setupNeeded : t.error };
   refresh();

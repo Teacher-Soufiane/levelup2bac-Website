@@ -68,6 +68,7 @@ BUNNY_STREAM_LIBRARY_ID=123456
 BUNNY_STREAM_TOKEN_KEY=...
 BUNNY_STREAM_API_KEY=...   # lets the admin upload video files and use the Video library
 BUNNY_STREAM_CDN_HOSTNAME=vz-xxxx.b-cdn.net   # optional: thumbnails in the Video library
+BUNNY_STREAM_CDN_TOKEN_KEY=...   # optional: set when "CDN token authentication" is on, so thumbnails stay signed
 ```
 
 On Vercel, add the same variables under **Project → Settings → Environment Variables** (with your real domain as `NEXT_PUBLIC_SITE_URL`).
