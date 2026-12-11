@@ -44,41 +44,35 @@ export function Medal({ n, earned, className = "h-16 w-14" }: { n: number; earne
 }
 
 /**
- * "My badges": one small medal per unit, coloured once the unit is finished.
- * A slim panel beside the units on wide screens (left, or right in Arabic),
- * a row of medals above them on phones.
+ * The unit badges as one compact row, on the same line as the Grid / List
+ * switch: grey with a lock until the student finishes the unit, then coloured.
  */
-export function UnitBadges({ badges, t }: { badges: { id: string; title: string; earned: boolean }[]; t: Dictionary["badges"] }) {
+export function UnitBadgeRow({ badges, t }: { badges: { id: string; title: string; earned: boolean }[]; t: Dictionary["badges"] }) {
   if (!badges.length) return null;
   const earned = badges.filter((b) => b.earned).length;
-  const pct = Math.round((earned / badges.length) * 100);
   return (
-    <section className="unit-badges rounded-2xl border border-line bg-white p-4 shadow-card" aria-label={t.title}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-navy-900">{t.title}</h2>
+    <section className="unit-badge-row flex min-w-0 items-center gap-3" aria-label={t.title}>
+      <div className="hidden shrink-0 text-center sm:block">
+        <p className="text-xs font-bold uppercase tracking-wider text-navy-900">{t.title}</p>
         <p className="badge-count text-sm font-semibold text-crimson-600">
           <bdi dir="ltr">
             {earned}/{badges.length}
           </bdi>
         </p>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t.title}>
-        <div className="h-full rounded-full bg-gradient-to-r from-gold-400 to-crimson-600" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="mt-2 text-xs text-muted">{earned === badges.length ? t.allDone : t.lead}</p>
-      <ul className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:max-h-[calc(100vh-15rem)] lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:overflow-x-visible lg:pb-0">
+      <ul className="flex min-w-0 gap-1.5 overflow-x-auto pb-1">
         {badges.map((b, i) => (
           <li
             key={b.id}
             data-earned={b.earned}
-            className={`unit-badge flex w-16 shrink-0 flex-col items-center gap-1 text-center lg:w-auto lg:flex-row lg:gap-2.5 lg:rounded-lg lg:px-1.5 lg:py-0.5 lg:text-start ${b.earned ? "lg:bg-gold-100/60" : "opacity-75"}`}
-            title={b.earned ? `${t.earned} · ${b.title}` : `${t.toEarn} · ${b.title}`}
+            className={`unit-badge flex w-10 shrink-0 flex-col items-center transition ${b.earned ? "" : "opacity-70"}`}
+            title={`${t.unit} ${i + 1} · ${b.title} · ${b.earned ? t.earned : t.toEarn}`}
           >
-            <Medal n={i + 1} earned={b.earned} className="h-10 w-9 lg:h-8 lg:w-7" />
-            <span className={`line-clamp-2 text-[11px] font-medium leading-tight lg:line-clamp-1 lg:text-xs ${b.earned ? "text-navy-900" : "text-muted"}`} dir="auto">
-              {b.title}
+            <Medal n={i + 1} earned={b.earned} className="h-11 w-10" />
+            <span className={`text-[11px] font-bold leading-none ${b.earned ? "text-crimson-600" : "text-muted"}`}>{i + 1}</span>
+            <span className="sr-only">
+              {b.title}: {b.earned ? t.earned : t.toEarn}
             </span>
-            <span className="sr-only">{b.earned ? t.earned : t.toEarn}</span>
           </li>
         ))}
       </ul>
