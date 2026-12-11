@@ -3,9 +3,30 @@ import type { Dictionary } from "@/i18n/dictionaries/fr";
 import { claimCertificate } from "@/app/[locale]/courses/[subjectId]/certificate-actions";
 
 /** On the course page: progress toward the certificate, then "Get my certificate", then "View my certificate". */
-export function CertificateBox({ locale, subjectId, code, done, total, t }: { locale: string; subjectId: string; code: string | null; done: number; total: number; t: Dictionary["certificates"] }) {
-  const finished = total > 0 && done >= total;
-  const pct = total ? Math.round((done / total) * 100) : 0;
+export function CertificateBox({
+  locale,
+  subjectId,
+  code,
+  done,
+  total,
+  needed = total,
+  progressPct,
+  t,
+}: {
+  locale: string;
+  subjectId: string;
+  code: string | null;
+  done: number;
+  total: number;
+  /** Activities needed for the certificate (the course's completion rule). */
+  needed?: number;
+  /** Progress text when fewer than all activities are needed. */
+  progressPct?: string;
+  t: Dictionary["certificates"];
+}) {
+  const finished = total > 0 && done >= needed;
+  const progressText = needed < total && progressPct ? progressPct.replace("{needed}", String(needed)) : t.progress;
+  const pct = needed ? Math.min(100, Math.round((done / needed) * 100)) : 0;
   return (
     <div className="certificate-box mb-8 flex flex-wrap items-center gap-4 rounded-2xl border border-gold-400 bg-gradient-to-r from-gold-100 to-white px-5 py-4" data-finished={finished}>
       <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-crimson-600 shadow-sm ring-1 ring-gold-400">
@@ -20,7 +41,7 @@ export function CertificateBox({ locale, subjectId, code, done, total, t }: { lo
           <p className="text-sm text-muted">{t.readyLead}</p>
         ) : (
           <>
-            <p className="certificate-progress text-sm text-muted">{t.progress.replace("{done}", String(done)).replace("{total}", String(total))}</p>
+            <p className="certificate-progress text-sm text-muted">{progressText.replace("{done}", String(done)).replace("{total}", String(total))}</p>
             <div className="mt-2 h-1.5 max-w-xs overflow-hidden rounded-full bg-white ring-1 ring-line">
               <div className="h-full rounded-full bg-crimson-600" style={{ width: `${pct}%` }} />
             </div>
