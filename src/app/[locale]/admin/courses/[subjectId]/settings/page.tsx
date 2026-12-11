@@ -19,6 +19,7 @@ import { siteOrigin } from "@/lib/site-url";
 import { getCoursePolicy } from "@/lib/emails/data";
 import { emailStrings } from "@/lib/emails/strings";
 import { updateCoursePolicy } from "../../../emails/actions";
+import { DayMonthYear } from "@/components/admin/date-fields";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]/settings">): Promise<Metadata> {
   const { locale } = await params;
@@ -229,10 +230,10 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="id" value={subject.id} />
                   <div>
-                    <label className="block max-w-xs">
+                    <div>
                       <span className="mb-1 block text-sm font-semibold text-navy-900">{tp.endsLabel}</span>
-                      <input type="date" name="access_ends_at" defaultValue={endsDay} dir="ltr" className={inputClass} />
-                    </label>
+                      <DayMonthYear name="access_ends_at" defaultValue={endsDay} labels={tp.dateParts} />
+                    </div>
                     <p className="mt-1.5 text-sm text-muted">{tp.endsHint}</p>
                     {endsPast && <p className="mt-2 rounded-xl bg-crimson-50 px-3 py-2 text-sm text-crimson-700">{tp.endsPast}</p>}
                     <Check name="apply_current" checked title={tp.applyCurrent} />
