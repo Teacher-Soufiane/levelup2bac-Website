@@ -85,7 +85,7 @@ export function CoursePlayer({
   );
 
   const bar = (
-    <div className={`player-bar flex h-12 shrink-0 items-center gap-2 border-line bg-white px-2 sm:px-3 ${navBar === "bottom" ? "border-t" : "border-b"}`} data-position={navBar}>
+    <div className={`player-bar sticky z-20 flex h-12 shrink-0 items-center gap-2 border-line bg-white px-2 sm:px-3 lg:static ${navBar === "bottom" ? "bottom-0 border-t" : "top-0 border-b"}`} data-position={navBar}>
       {outline ? (
         <button
           onClick={toggle}
@@ -117,7 +117,13 @@ export function CoursePlayer({
   );
 
   return (
-    <div className="course-player flex h-dvh bg-paper" data-outline={outline ? (open ? "open" : "closed") : "none"}>
+    // Phones: the page itself scrolls, so the browser's pull-down-to-refresh works.
+    // Wide screens (and full-size embeds): the activity scrolls inside a full-window frame.
+    <div
+      className={`course-player flex bg-paper ${fill ? "h-dvh" : "min-h-dvh lg:h-dvh"}`}
+      data-outline={outline ? (open ? "open" : "closed") : "none"}
+      data-fill={fill ? "" : undefined}
+    >
       {/* Outline: side column on wide screens, drawer over the page on phones */}
       {outline && open && <button aria-label={labels.hideOutline} onClick={toggle} className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" />}
       {outline && (
@@ -134,7 +140,7 @@ export function CoursePlayer({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {navBar !== "bottom" && bar}
-        <div className={`player-stage min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div className={`player-stage flex-1 ${fill ? "min-h-0 overflow-hidden" : "lg:min-h-0 lg:overflow-y-auto"}`}>{children}</div>
         {navBar === "bottom" && bar}
       </div>
     </div>
