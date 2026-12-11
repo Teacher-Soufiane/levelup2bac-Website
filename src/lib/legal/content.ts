@@ -174,7 +174,7 @@ const privacy: Record<Locale, LegalDoc> = {
       { h: "التعديلات" },
       { p: "إذا عدّلنا هذه السياسة، سنحدّث التاريخ أعلاه ونُخبرك على الموقع قبل أن يبدأ العمل بالتعديل." },
       { h: "التواصل" },
-      { p: "Soufiane Ghassmi، Level-UP 2BAC، levelup2bac@gmail.com" },
+      { p: "الأستاذ سفيان غصمي، Level-UP 2BAC، levelup2bac@gmail.com" },
     ],
   },
 };
@@ -318,7 +318,7 @@ const terms: Record<Locale, LegalDoc> = {
       { h: "القانون المطبّق" },
       { p: "تخضع هذه الشروط للقانون المغربي، ويُعرض أي نزاع على المحاكم المغربية المختصة." },
       { h: "التواصل" },
-      { p: "Soufiane Ghassmi، Level-UP 2BAC، levelup2bac@gmail.com" },
+      { p: "الأستاذ سفيان غصمي، Level-UP 2BAC، levelup2bac@gmail.com" },
     ],
   },
 };
