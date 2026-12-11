@@ -14,6 +14,8 @@ import { EnrollBox } from "@/components/course/enroll-box";
 import { CertificateBox } from "@/components/course/certificate-box";
 import { UnitBadgeRow, unitBadges } from "@/components/course/unit-badges";
 import { getCertificateSettings, getCourseCompletion, getMyCertificateCode } from "@/lib/certificates";
+import { getCoursePolicy, neededForCertificate } from "@/lib/emails/data";
+import { emailStrings } from "@/lib/emails/strings";
 import { LockGlyph } from "@/components/activity-icon";
 import { getMyLessonStatuses } from "@/lib/quiz";
 import { OutlineIcon } from "@/components/activity-icon";
@@ -93,13 +95,30 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
   // Shown to everyone signed in: grey until earned, so students see what's ahead.
   const badges = unitBadges(subject.units, statuses);
   const certSettings = showProgress ? await getCertificateSettings(subject.id) : null;
-  const [completion, certCode] = certSettings?.enabled
-    ? await Promise.all([getCourseCompletion(subject.id), getMyCertificateCode(subject.id, profile.id)])
-    : [null, null];
+  const [completion, certCode, policy] = certSettings?.enabled
+    ? await Promise.all([getCourseCompletion(subject.id), getMyCertificateCode(subject.id, profile.id), getCoursePolicy(subject.id)])
+    : [null, null, null];
+  const tp = emailStrings(locale);
+  const accessUntil =
+    enrollment?.enrolled && enrollment.expiresAt
+      ? tp.accessUntil.replace(
+          "{date}",
+          new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-GB", { dateStyle: "long", timeZone: "Africa/Casablanca" }).format(new Date(enrollment.expiresAt)),
+        )
+      : null;
   const rewards = (
     <>
       {certSettings?.enabled && completion && completion.total > 0 && (
-        <CertificateBox locale={locale} subjectId={subject.id} code={certCode} done={completion.done} total={completion.total} t={dict.certificates} />
+        <CertificateBox
+          locale={locale}
+          subjectId={subject.id}
+          code={certCode}
+          done={completion.done}
+          total={completion.total}
+          needed={neededForCertificate(completion.total, policy?.completionPercent ?? 100)}
+          progressPct={tp.certProgressPct}
+          t={dict.certificates}
+        />
       )}
     </>
   );
@@ -128,6 +147,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
           <span className={`rounded-full px-3 py-1 ${style.chip}`}>
             {lessonCount} {t.lessons}
           </span>
+          {accessUntil && <span className={`access-until rounded-full px-3 py-1 ${style.chip}`}>⏳ {accessUntil}</span>}
         </p>
       </div>
     </section>

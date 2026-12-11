@@ -16,6 +16,9 @@ import { deleteSubject, revokeCertificate, updateCertificateSettings, updateCour
 import { getCertificateSettings, listCertificates } from "@/lib/certificates";
 import { inputClass } from "@/components/admin/controls";
 import { siteOrigin } from "@/lib/site-url";
+import { getCoursePolicy } from "@/lib/emails/data";
+import { emailStrings } from "@/lib/emails/strings";
+import { updateCoursePolicy } from "../../../emails/actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/courses/[subjectId]/settings">): Promise<Metadata> {
   const { locale } = await params;
@@ -70,7 +73,11 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
   const dict = getDictionary(locale);
   const t = dict.courseSettings;
   const tc = dict.certificates;
-  const [cert, issued] = await Promise.all([getCertificateSettings(subjectId), listCertificates(subjectId)]);
+  const [cert, issued, policy] = await Promise.all([getCertificateSettings(subjectId), listCertificates(subjectId), getCoursePolicy(subjectId)]);
+  const tp = emailStrings(locale);
+  // The date input shows the end day in Morocco time.
+  const endsDay = policy?.accessEndsAt ? new Date(policy.accessEndsAt).toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" }) : "";
+  const endsPast = Boolean(policy?.accessEndsAt && new Date(policy.accessEndsAt) < new Date());
   const issuedDate = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "fr" ? "fr-MA" : "en-GB", { dateStyle: "medium" });
   const access = accessOf(subject);
   const player = parsePlayer(subject.player);
@@ -82,6 +89,7 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
     ["access", t.sections.access],
     ["player", t.sections.player],
     ["navigation", t.sections.navigation],
+    ["duration", tp.durationSection],
     ["pricing", dict.pricing.section],
     ["students", dict.enrolled.section],
     ["certificate", tc.section],
@@ -207,6 +215,46 @@ export default async function CourseSettingsPage({ params }: PageProps<"/[locale
               <button className={`${primaryBtn} save-settings`}>{t.save}</button>
             </div>
           </ActionForm>
+
+          <section id="duration" className={section}>
+            <div className={sectionHead}>
+              <h2 className="text-lg font-semibold text-navy-900">{tp.durationSection}</h2>
+              <p className="text-sm text-muted">{tp.durationLead}</p>
+            </div>
+            <div className={sectionBody}>
+              {!policy ? (
+                <p className="rounded-xl bg-gold-100 px-4 py-3 text-sm text-navy-900">{tp.setupNeeded}</p>
+              ) : (
+                <ActionForm action={updateCoursePolicy} savedLabel={tp.saved} className="course-policy grid gap-5">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={subject.id} />
+                  <div>
+                    <label className="block max-w-xs">
+                      <span className="mb-1 block text-sm font-semibold text-navy-900">{tp.endsLabel}</span>
+                      <input type="date" name="access_ends_at" defaultValue={endsDay} dir="ltr" className={inputClass} />
+                    </label>
+                    <p className="mt-1.5 text-sm text-muted">{tp.endsHint}</p>
+                    {endsPast && <p className="mt-2 rounded-xl bg-crimson-50 px-3 py-2 text-sm text-crimson-700">{tp.endsPast}</p>}
+                    <Check name="apply_current" checked title={tp.applyCurrent} />
+                  </div>
+                  <label className="block max-w-xs">
+                    <span className="mb-1 block text-sm font-semibold text-navy-900">{tp.completionLabel}</span>
+                    <select name="completion_percent" defaultValue={String(policy.completionPercent)} className={inputClass}>
+                      {[100, 90, 80, 75, 70, 60, 50].map((p) => (
+                        <option key={p} value={p}>
+                          {p === 100 ? tp.completionAll : `${p}%`}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mt-1.5 block text-sm text-muted">{tp.completionHint}</span>
+                  </label>
+                  <div>
+                    <button className={`${primaryBtn} save-policy`}>{tp.save}</button>
+                  </div>
+                </ActionForm>
+              )}
+            </div>
+          </section>
 
           <section id="pricing" className={section}>
             <div className={sectionHead}>

@@ -5,6 +5,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { requireAdmin } from "@/lib/auth";
 import { AdminSidebar, type SidebarGroup } from "@/components/admin/admin-sidebar";
 import { missingSetupFiles } from "@/lib/courses";
+import { emailStrings } from "@/lib/emails/strings";
 
 const ICONS = {
   home: "M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10",
@@ -12,6 +13,7 @@ const ICONS = {
   users: "M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm10 8v-1.5a3.5 3.5 0 0 0-2.5-3.35M15 4.15a3.5 3.5 0 0 1 0 6.7",
   commerce: "M3 5h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M9 20.5h.01M17 20.5h.01",
   website: "M3 5h18v14H3zM3 9h18M7 7h.01M10 7h.01",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
 };
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/[locale]/admin">) {
@@ -57,6 +59,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
         { href: `${a}/payments#settings`, label: n.paymentSettings },
       ],
     },
+    { key: "emails", label: emailStrings(locale).navEmails, icon: ICONS.mail, items: [{ href: `${a}/emails`, label: emailStrings(locale).navEmails }] },
     {
       key: "website",
       label: n.website,
