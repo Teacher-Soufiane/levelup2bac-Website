@@ -6,7 +6,7 @@ import { locales } from "@/i18n/config";
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = publicSiteUrl();
   const languages = (path: string) => Object.fromEntries(locales.map((l) => [l, `${base}/${l}${path}`]));
-  return ["", "/signup", "/login"].flatMap((path) =>
+  return ["", "/signup", "/login", "/privacy", "/terms"].flatMap((path) =>
     locales.map((l) => ({
       url: `${base}/${l}${path}`,
       changeFrequency: "weekly" as const,
