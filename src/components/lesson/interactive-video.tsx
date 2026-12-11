@@ -61,6 +61,8 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
   const [sending, setSending] = useState(false);
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
+  // The double-tap zones appear once the video has played: the first start is the player's own button.
+  const [started, setStarted] = useState(false);
 
   // Mutable mirrors read inside player callbacks.
   const answeredRef = useRef(new Set(answeredIds));
@@ -156,6 +158,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
       });
       player.on("play", () => {
         playing.current = true;
+        setStarted(true);
         if (activeRef.current) player.pause();
       });
       player.on("pause", () => {
@@ -194,6 +197,12 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
     position.current = to;
     // A skip forward still stops at the next unanswered question (see timeupdate).
     player.setCurrentTime(to);
+  }
+
+  function togglePlay() {
+    const player = playerRef.current;
+    if (!player || activeRef.current) return;
+    player.getPaused((paused) => (paused ? player.play() : player.pause()));
   }
 
   function changeRate(next: number) {
@@ -361,7 +370,7 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
             referrerPolicy="strict-origin-when-cross-origin"
           />
         )}
-        {lib && !active && <VideoControls onSkip={skip} rate={rate} onRate={changeRate} labels={labels} />}
+        {lib && !active && <VideoControls tapZones={started} onSkip={skip} onTogglePlay={togglePlay} rate={rate} onRate={changeRate} labels={labels} />}
         {/* Blocks the player on phones, where the question shows under the video. */}
         {active && !full && <div className="absolute inset-0 z-30 bg-navy-950/70 backdrop-blur-[2px] md:hidden" aria-hidden />}
       </ProtectedFrame>
