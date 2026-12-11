@@ -119,10 +119,39 @@ export async function getBunnyVideoStatus(videoId: string): Promise<BunnyVideoSt
 /** The library's CDN host (Bunny > Stream > API > CDN hostname), for thumbnails. Optional. */
 const cdnHost = env("BUNNY_STREAM_CDN_HOSTNAME").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 export const hasBunnyThumbnails = /^[\w.-]+$/.test(cdnHost);
+/**
+ * Optional: the pull zone's token authentication key (Bunny > Stream > library >
+ * Security > CDN token authentication). Once that switch is on, every direct
+ * file (video playlist, MP4, thumbnail) needs a signed link, so a video id seen
+ * in the page can't be used to download the video. Set this key in Vercel at
+ * the same time, so thumbnails keep showing.
+ */
+const cdnTokenKey = env("BUNNY_STREAM_CDN_TOKEN_KEY");
+/** Signed thumbnail links stay the same for 30 days, so Vercel's image cache keeps working. */
+const CDN_LINK_WINDOW_SECONDS = 30 * 24 * 60 * 60;
+
+/** Bunny CDN basic token: URL-safe Base64 of SHA256(key + path + expiry). */
+export function bunnyCdnToken(tokenKey: string, path: string, expires: number) {
+  return createHash("sha256")
+    .update(tokenKey + path + String(expires))
+    .digest("base64")
+    .replace(/\n/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
+}
+
+/** A direct file on the video CDN, signed when CDN token authentication is on. */
+export function bunnyCdnUrl(path: string, now = Date.now()): string {
+  const url = `https://${cdnHost}${path}`;
+  if (!cdnTokenKey) return url;
+  const expires = (Math.floor(now / 1000 / CDN_LINK_WINDOW_SECONDS) + 2) * CDN_LINK_WINDOW_SECONDS;
+  return `${url}?token=${bunnyCdnToken(cdnTokenKey, path, expires)}&expires=${expires}`;
+}
 
 /** The video's own preview image on Bunny, used when the teacher hasn't added a picture. */
 export function bunnyFrameUrl(videoId: string | null | undefined): string | null {
-  return hasBunnyThumbnails && videoId && /^[0-9a-f-]{36}$/i.test(videoId) ? `https://${cdnHost}/${videoId}/thumbnail.jpg` : null;
+  return hasBunnyThumbnails && videoId && /^[0-9a-f-]{36}$/i.test(videoId) ? bunnyCdnUrl(`/${videoId}/thumbnail.jpg`) : null;
 }
 
 export type LibraryVideo = {
@@ -163,7 +192,7 @@ function toLibraryVideo(v: RawVideo): LibraryVideo | null {
     state: videoState(v.status),
     progress: Math.max(0, Math.min(100, v.encodeProgress ?? 0)),
     uploadedAt: v.dateUploaded ?? null,
-    thumbnail: hasBunnyThumbnails && v.status === 4 ? `https://${cdnHost}/${id}/${encodeURIComponent(v.thumbnailFileName || "thumbnail.jpg")}` : null,
+    thumbnail: hasBunnyThumbnails && v.status === 4 ? bunnyCdnUrl(`/${id}/${encodeURIComponent(v.thumbnailFileName || "thumbnail.jpg")}`) : null,
   };
 }
 
