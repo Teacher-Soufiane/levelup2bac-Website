@@ -1080,6 +1080,8 @@ const en: Dictionary = {
   },
   footer: {
     rights: "All rights reserved.",
+    privacy: "Privacy policy",
+    terms: "Terms of use",
   },
   certificates: {
     section: "Certificate",

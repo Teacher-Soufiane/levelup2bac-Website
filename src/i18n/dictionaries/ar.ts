@@ -1080,6 +1080,8 @@ const ar: Dictionary = {
   },
   footer: {
     rights: "جميع الحقوق محفوظة.",
+    privacy: "سياسة الخصوصية",
+    terms: "شروط الاستخدام",
   },
   certificates: {
     section: "الشهادة",

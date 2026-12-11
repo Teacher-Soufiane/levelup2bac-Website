@@ -1081,6 +1081,8 @@ const fr = {
   },
   footer: {
     rights: "Tous droits réservés.",
+    privacy: "Politique de confidentialité",
+    terms: "Conditions d'utilisation",
   },
   certificates: {
     section: "Certificat",
