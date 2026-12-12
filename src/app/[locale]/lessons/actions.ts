@@ -158,3 +158,25 @@ export async function awardReadingXp(
   if (error) return null;
   return data as Record<string, unknown>;
 }
+
+/** A Writing quiz («Followers») was finished: the database works out the XP (capped, best attempt only). */
+export async function awardWritingXp(
+  lessonId: string,
+  result: { correct: number; total: number; halves: number; trends: number; virals: number; posts: number; score: number },
+) {
+  if (!UUID_RE.test(lessonId)) return null;
+  const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("award_writing_xp", {
+    target_lesson: lessonId,
+    correct_answers: n(result?.correct, 60),
+    total_answers: n(result?.total, 60),
+    half_answers: n(result?.halves, 60),
+    trend_count: n(result?.trends, 20),
+    viral_posts: n(result?.virals, 10),
+    post_count: Math.max(1, n(result?.posts, 10)),
+    quiz_score: Number.isFinite(Number(result?.score)) ? Math.max(0, Math.min(20, Number(result.score))) : null,
+  });
+  if (error) return null;
+  return data as Record<string, unknown>;
+}
