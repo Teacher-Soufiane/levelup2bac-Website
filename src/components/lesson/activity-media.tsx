@@ -2,6 +2,7 @@ import type { Dictionary } from "@/i18n/dictionaries/fr";
 import type { Lesson, Material } from "@/lib/courses";
 import { primaryMaterial } from "@/lib/activities";
 import { createClient } from "@/lib/supabase/server";
+import { GameFrame } from "./game-frame";
 
 const frame = "relative overflow-hidden rounded-2xl border border-line bg-navy-950 shadow-card";
 
@@ -30,28 +31,14 @@ export async function ActivityMedia({ lesson, materials, dict, fill = false }: {
 
   if (kind === "embed" && lesson.media_url && fill) {
     return (
-      <iframe
-        src={lesson.media_url}
-        title={lesson.title}
-        className="activity-embed block h-full w-full border-0 bg-white"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
-        allow="fullscreen"
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+      <GameFrame lessonId={lesson.id} src={lesson.media_url} title={lesson.title} className="activity-embed block h-full w-full border-0 bg-white" />
     );
   }
 
   if (kind === "embed" && lesson.media_url) {
     return (
       <div className={`${frame} bg-white`} style={{ height: "min(80vh, 760px)" }}>
-        <iframe
-          src={lesson.media_url}
-          title={lesson.title}
-          className="activity-embed absolute inset-0 h-full w-full border-0"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
-          allow="fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
+        <GameFrame lessonId={lesson.id} src={lesson.media_url} title={lesson.title} className="activity-embed absolute inset-0 h-full w-full border-0" />
       </div>
     );
   }
