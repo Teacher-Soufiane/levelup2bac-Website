@@ -40,7 +40,7 @@ function clock(seconds: number) {
  * skipping ahead brings them back to the question. Watch time is sent to the
  * server every few seconds (the server caps it by real elapsed time).
  *
- * The student's name, email and ID jump around the video as a watermark (see
+ * The student's email and ID jump around the video as a watermark (see
  * ProtectedFrame). It discourages sharing recordings but cannot prevent them.
  */
 export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints, answeredIds, resumeAt, completed, autoNextHref, labels }: Props) {

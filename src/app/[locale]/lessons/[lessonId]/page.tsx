@@ -33,7 +33,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
   if (!isLocale(locale)) notFound();
   // Independent reads go out together: each one is a round trip to the database.
   const [profile, page] = await Promise.all([requireProfile(locale), getLessonPage(lessonId)]);
-  const watermark = { email: profile.email, name: profile.full_name, id: profile.id };
+  const watermark = { email: profile.email, id: profile.id };
   if (!page) notFound();
   const { lesson, subject, materials, prev, next } = page;
   const dict = getDictionary(locale);
