@@ -61,9 +61,13 @@ export async function submitQuiz(lessonId: string, responses: Record<string, str
   return { score: d.score, max_score: d.max_score, results: d.results ?? [] };
 }
 
-export async function completeLesson(lessonId: string) {
+/** Time spent on an activity with no Bunny video and no quiz (capped by the server). */
+export async function recordActivityTime(lessonId: string, seconds: number) {
   if (!UUID_RE.test(lessonId)) return { completed: false };
   const supabase = await createClient();
-  const { data } = await supabase.rpc("complete_lesson", { target_lesson: lessonId });
+  const { data } = await supabase.rpc("record_activity_time", {
+    target_lesson: lessonId,
+    seconds_spent: Math.max(0, Math.min(60, Math.round(seconds || 0))),
+  });
   return { completed: Boolean(data) };
 }

@@ -288,7 +288,6 @@ const ar: Dictionary = {
     completed: "منجز",
     inProgress: "قيد الإنجاز",
     notStarted: "لم يبدأ",
-    markComplete: "تحديد كمنجز",
     lessonsDone: "دروس منجزة",
     watched: "شوهد",
     quizScore: "الاختبار",

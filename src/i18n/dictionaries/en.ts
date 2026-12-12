@@ -288,7 +288,6 @@ const en: Dictionary = {
     completed: "Completed",
     inProgress: "In progress",
     notStarted: "Not started",
-    markComplete: "Mark as complete",
     lessonsDone: "lessons completed",
     watched: "watched",
     quizScore: "Quiz",
