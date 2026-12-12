@@ -15,6 +15,28 @@
   var BADGES = { first_functions: ['💬', 'أول مهمة ديال المحادثة بالانجليزية'], boss: ['🐉', 'غلبتي الوحش'], no_hit: ['🛡️', 'مهمة بلا غلطة'], streak5: ['🔥', '5 أيام متابعين'] };
   var BOSS_TASK = TASKS[TASKS.length - 1].id;
   var muted = false; try { muted = localStorage.getItem('lu-game-muted') === '1'; } catch (e) { }
+
+  /* «وضع اللعب» (teacher 2026-12-12): one on/off switch for all the games, remembered on this device (same key in every game).
+     Off = the plain quiz: no bar, no banners, no sounds, no end screen; the XP is still saved quietly, so nothing is lost. */
+  var gameOff = false; try { gameOff = localStorage.getItem('lu-game-off') === '1'; } catch (e) { }
+  var offCss = document.createElement('style');
+  offCss.textContent = 'html.lu-game-off #fHud,html.lu-game-off #fBoss,html.lu-game-off #fChat,html.lu-game-off #fMission,html.lu-game-off #fEnd,html.lu-game-off .fDmg,html.lu-game-off .fPop{display:none!important}' +
+    '.luGameOn{display:none;max-width:1100px;margin:0 auto 10px;padding:0 10px;text-align:left;font-family:Tajawal,Poppins,Arial,sans-serif}html.lu-game-off .luGameOn{display:block}' +
+    '.luGameOn button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:4px 12px;font:700 13px Tajawal,Poppins,Arial,sans-serif;cursor:pointer;direction:rtl}' +
+    '#fHud .goff{background:rgba(255,255,255,.85);color:#334155;border:0;border-radius:999px;font:800 11px Tajawal,Poppins,Arial,sans-serif;cursor:pointer;padding:2px 8px;white-space:nowrap;direction:rtl}';
+  function setGameOff(v) {
+    gameOff = !!v; try { localStorage.setItem('lu-game-off', gameOff ? '1' : '0'); } catch (e) { }
+    document.documentElement.classList.toggle('lu-game-off', gameOff);
+    if (gameOff) { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { } if (mission) mission.classList.remove('on'); }
+  }
+  function offSetup(hudEl) {
+    document.head.appendChild(offCss);
+    var pill = document.createElement('div'); pill.className = 'luGameOn';
+    pill.innerHTML = '<button type="button">🎮 وضع اللعب مطفي · شعلو</button>';
+    pill.querySelector('button').onclick = function () { setGameOff(false); };
+    hudEl.parentNode.insertBefore(pill, hudEl.nextSibling);
+    setGameOff(gameOff);
+  }
   function lvl(xp) { var i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return i; }
   function lvlPct(xp) { var i = lvl(xp); if (i + 1 >= LEVELS.length) return 100; var a = LEVELS[i][0], b = LEVELS[i + 1][0]; return Math.round((xp - a) / (b - a) * 100); }
   function day(n) { var d = new Date(); d.setDate(d.getDate() + (n || 0)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -46,7 +68,7 @@
   /* ---------- sounds ---------- */
   var ac = null;
   function tone(f, t0, dur, type, vol) {
-    if (muted) return;
+    if (muted || gameOff) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
@@ -139,9 +161,10 @@
     hud.innerHTML = '<div class="row"><div class="hp" aria-label="القلوب">' + hs + '</div>' +
       '<div class="lv">المستوى ' + (i + 1) + ' · ' + LEVELS[i][1] + ' · 🔥 ' + (S0.streak || 0) + '</div>' +
       '<div class="xp">💬 <b>' + live + '</b> XP</div>' +
-      '<button class="gm" type="button" aria-label="الصوت">' + (muted ? '🔇' : '🔊') + '</button></div>' +
+      '<button class="goff" type="button" title="إيقاف وضع اللعب">🎮 إيقاف</button><button class="gm" type="button" aria-label="الصوت">' + (muted ? '🔇' : '🔊') + '</button></div>' +
       '<div class="map" aria-label="خريطة المهام">' + map + '</div>';
     hud.querySelector('.gm').onclick = function () { muted = !muted; try { localStorage.setItem('lu-game-muted', muted ? '1' : '0'); } catch (e) { } drawHud(); };
+    hud.querySelector('.goff').onclick = function () { setGameOff(true); };
   }
   function drawBoss(hitNow) {
     var inBoss = run.task === BOSS_TASK;
@@ -157,7 +180,7 @@
     on = true; S0 = state; live = state.xp || 0;
     document.head.appendChild(css);
     var font = document.createElement('link'); font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap'; document.head.appendChild(font);
-    hud = document.createElement('div'); hud.id = 'fHud'; app.parentNode.insertBefore(hud, app);
+    hud = document.createElement('div'); hud.id = 'fHud'; app.parentNode.insertBefore(hud, app); offSetup(hud);
     document.addEventListener('click', function (e) {
       var b = e.target && e.target.closest && e.target.closest('button');
       if (b && chat && /next|previous|suivant|précédent|التالي|السابق|▶|◀/i.test(b.textContent || '')) { clearTimeout(cT); chat.classList.remove('on'); }
@@ -165,7 +188,7 @@
     chat = document.createElement('div'); chat.id = 'fChat'; chat.setAttribute('aria-hidden', 'true'); document.body.appendChild(chat);
     mission = document.createElement('div'); mission.id = 'fMission'; mission.setAttribute('role', 'dialog'); document.body.appendChild(mission);
     mission.addEventListener('click', closeMission);
-    document.addEventListener('keydown', function (e) { if (mission.classList.contains('on') && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); closeMission(); } }, true);
+    document.addEventListener('keydown', function (e) { if (!gameOff && mission.classList.contains('on') && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); closeMission(); } }, true);
     var st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
     run.task = st && st.phase !== 'results' && STEPS[st.step || 0] ? STEPS[st.step || 0].task : TASKS[0].id;
     drawHud(); drawBoss();

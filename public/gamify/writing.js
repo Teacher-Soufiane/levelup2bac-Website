@@ -23,6 +23,28 @@
   var NAMES = ['salma_2bac', 'yassine.writes', 'hiba_bac27', 'amine_10_10', 'douaa.eng', 'omar_reads', 'kawtar__', 'hamza.bac'];
   var N = 0; GAMES.forEach(function (g) { N += (g.qs || []).length; });
   var muted = false; try { muted = localStorage.getItem('lu-game-muted') === '1'; } catch (e) { }
+
+  /* «وضع اللعب» (teacher 2026-12-12): one on/off switch for all the games, remembered on this device (same key in every game).
+     Off = the plain quiz: no bar, no banners, no sounds, no end screen; the XP is still saved quietly, so nothing is lost. */
+  var gameOff = false; try { gameOff = localStorage.getItem('lu-game-off') === '1'; } catch (e) { }
+  var offCss = document.createElement('style');
+  offCss.textContent = 'html.lu-game-off #flHud,html.lu-game-off #flFx,html.lu-game-off #flEnd,html.lu-game-off .flHeart,html.lu-game-off .flPop{display:none!important}' +
+    '.luGameOn{display:none;max-width:1100px;margin:0 auto 10px;padding:0 10px;text-align:left;font-family:Tajawal,Poppins,Arial,sans-serif}html.lu-game-off .luGameOn{display:block}' +
+    '.luGameOn button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:4px 12px;font:700 13px Tajawal,Poppins,Arial,sans-serif;cursor:pointer;direction:rtl}' +
+    '#flHud .goff{background:rgba(255,255,255,.85);color:#334155;border:0;border-radius:999px;font:800 11px Tajawal,Poppins,Arial,sans-serif;cursor:pointer;padding:2px 8px;white-space:nowrap;direction:rtl}';
+  function setGameOff(v) {
+    gameOff = !!v; try { localStorage.setItem('lu-game-off', gameOff ? '1' : '0'); } catch (e) { }
+    document.documentElement.classList.toggle('lu-game-off', gameOff);
+    if (gameOff) { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { } }
+  }
+  function offSetup(hudEl) {
+    document.head.appendChild(offCss);
+    var pill = document.createElement('div'); pill.className = 'luGameOn';
+    pill.innerHTML = '<button type="button">🎮 وضع اللعب مطفي · شعلو</button>';
+    pill.querySelector('button').onclick = function () { setGameOff(false); };
+    hudEl.parentNode.insertBefore(pill, hudEl.nextSibling);
+    setGameOff(gameOff);
+  }
   function lvl(xp) { var i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return i; }
   function lvlPct(xp) { var i = lvl(xp); if (i + 1 >= LEVELS.length) return 100; var a = LEVELS[i][0], b = LEVELS[i + 1][0]; return Math.round((xp - a) / (b - a) * 100); }
   function day(n) { var d = new Date(); d.setDate(d.getDate() + (n || 0)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -57,7 +79,7 @@
   var ac = null;
   function ctx() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { } return ac; }
   function tone(f, t0, dur, type, vol, f2) {
-    if (muted || !ctx()) return;
+    if (muted || gameOff || !ctx()) return;
     try {
       var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
       o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -139,11 +161,12 @@
     var A = curA(), gi = A ? Math.min(A.g || 0, G - 1) : 0, i = lvl(live), dots = '';
     (GAMES[gi].qs || []).forEach(function (q, qi) { var id = gi + '-' + qi, m = A ? markOf(A.rec[id]) : ''; dots += '<i class="' + (m ? 'on' : '') + (id === popId ? ' pop' : '') + '">' + (m === 'ok' ? '❤️' : m === 'half' ? '👍' : m === 'bad' ? '💔' : '🤍') + '</i>'; });
     hud.innerHTML = '<div class="row"><div class="lv">المستوى ' + (i + 1) + ' · ' + LEVELS[i][1] + ' · 🔥 ' + (S0.streak || 0) + '</div>' +
-      '<div class="xp">📱 <b>' + live + '</b> XP</div><button class="gm" type="button" aria-label="الصوت">' + (muted ? '🔇' : '🔊') + '</button></div>' +
+      '<div class="xp">📱 <b>' + live + '</b> XP</div><button class="goff" type="button" title="إيقاف وضع اللعب">🎮 إيقاف</button><button class="gm" type="button" aria-label="الصوت">' + (muted ? '🔇' : '🔊') + '</button></div>' +
       '<div class="prof"><div class="av">😎</div><div class="st"><div class="' + (bump ? 'bump' : '') + '">' + kfmt(run.fol) + '<small>Followers</small></div><div class="' + (bump ? 'bump' : '') + '">' + kfmt(run.hearts) + '<small>Likes</small></div><div>' + (gi + 1) + '/' + G + '<small>Posts</small></div></div></div>' +
       '<div class="post"><span>📝 البوست ' + (gi + 1) + '</span><span class="nm">' + esc(GAMES[gi].name || '') + '</span>' +
       '<span class="dots">' + dots + '</span>' + (run.combo >= 3 ? '<span class="tr">📈 Trending · ' + run.combo + '</span>' : '') + '</div>';
     hud.querySelector('.gm').onclick = function () { muted = !muted; try { localStorage.setItem('lu-game-muted', muted ? '1' : '0'); } catch (e) { } drawHud(); };
+    hud.querySelector('.goff').onclick = function () { setGameOff(true); };
   }
   function show(kind, html, ms) {
     if (!fx) return;
@@ -213,7 +236,7 @@
     on = true; S0 = state; live = state.xp || 0;
     document.head.appendChild(css);
     var font = document.createElement('link'); font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap'; document.head.appendChild(font);
-    hud = document.createElement('div'); hud.id = 'flHud'; app.parentNode.insertBefore(hud, app);
+    hud = document.createElement('div'); hud.id = 'flHud'; app.parentNode.insertBefore(hud, app); offSetup(hud);
     fx = document.createElement('div'); fx.id = 'flFx'; fx.setAttribute('aria-hidden', 'true'); document.body.appendChild(fx);
     document.addEventListener('pointerdown', function () { ctx(); }, { once: true, capture: true });
     drawHud();
