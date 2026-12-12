@@ -19,8 +19,12 @@ const env = (name: string) => (process.env[name] ?? "").trim().replace(/^["']+|[
 
 export const bunnyLibraryId = env("BUNNY_STREAM_LIBRARY_ID");
 const bunnyTokenKey = env("BUNNY_STREAM_TOKEN_KEY");
-/** Player host. Only overridden for automated tests, which use a local stand-in player. */
-const embedBase = (process.env.BUNNY_EMBED_BASE || "https://iframe.mediadelivery.net/embed").replace(/\/$/, "");
+/**
+ * Player host. Bunny's current player lives on player.mediadelivery.net: the older
+ * iframe.mediadelivery.net player ignores setPlaybackRate, so the speed menu did nothing.
+ * Only overridden for automated tests, which use a local stand-in player.
+ */
+const embedBase = (process.env.BUNNY_EMBED_BASE || "https://player.mediadelivery.net/embed").replace(/\/$/, "");
 
 export const isBunnyConfigured = /^\d+$/.test(bunnyLibraryId);
 export const isBunnyTokenAuthOn = Boolean(bunnyTokenKey);

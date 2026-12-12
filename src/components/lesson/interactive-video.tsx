@@ -156,6 +156,10 @@ export function InteractiveVideo({ lessonId, src, title, watermark, checkpoints,
           openQuestion(due);
         }
       });
+      // Keep the menu in step if the speed changes inside the player (keyboard < >).
+      player.on("playbackratechange", (r) => {
+        if (typeof r === "number" && r > 0) setRate(r);
+      });
       player.on("play", () => {
         playing.current = true;
         setStarted(true);
