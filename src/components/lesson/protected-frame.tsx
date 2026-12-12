@@ -27,7 +27,7 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 /**
  * The frame around a lesson video. The student's email and a short ID jump
- * to a new random spot every few seconds, so a screen recording can't crop
+ * to a new random spot every 12 to 18 seconds, so a screen recording can't crop
  * it out and a leaked copy points back to the student.
  *
  * Full screen is done on this frame, not on the player inside it, so the
@@ -79,10 +79,10 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, onFullChange
         // the player's controls.
         setSpot({ x: rand(0, 100), y: rand(2, 78) });
         setShown(true);
-        timer = setTimeout(hop, rand(4000, 7000));
-      }, 600);
+        timer = setTimeout(hop, rand(12000, 18000));
+      }, 1000);
     };
-    timer = setTimeout(hop, rand(3000, 5000));
+    timer = setTimeout(hop, rand(5000, 8000));
     return () => clearTimeout(timer);
   }, []);
 
@@ -162,14 +162,15 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, onFullChange
       >
         <div
           dir="ltr"
-          className="video-watermark absolute max-w-full select-none whitespace-nowrap rounded bg-black/25 px-2 py-1 text-center font-mono leading-tight text-white/55 transition-opacity duration-500"
+          className="video-watermark absolute max-w-full select-none whitespace-nowrap rounded bg-black/20 px-1.5 py-0.5 text-center font-mono leading-tight text-white/50 transition-opacity duration-1000"
           style={{
             left: `${spot.x}%`,
             top: `${spot.y}%`,
             transform: `translate(-${spot.x}%, 0)`,
             opacity: shown ? 1 : 0,
             textShadow: "0 1px 2px rgba(0,0,0,.6)",
-            fontSize: full ? "clamp(12px, 1.4vw, 18px)" : "clamp(10px, 1.6vw, 12px)",
+            // Small on phones so it doesn't get in the way of the lesson.
+            fontSize: full ? "clamp(9px, 1.2vw, 15px)" : "clamp(8px, 1.4vw, 11px)",
           }}
         >
           {watermark.email} · {shortId}
