@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+/** Teacher's choice: from normal speed (1×) up to 2×, no slower option. */
+export const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 
 type Props = {
   /** Show the double-tap zones (off until the video has started). */
@@ -11,7 +12,7 @@ type Props = {
   onTogglePlay: () => void;
   rate: number;
   onRate: (rate: number) => void;
-  labels: { back10: string; forward10: string; speed: string };
+  labels: { back10: string; forward10: string; speed: string; normalSpeed: string };
 };
 
 const btn =
@@ -149,10 +150,11 @@ export function VideoControls({ tapZones, onSkip, onTogglePlay, rate, onRate, la
     {tapZones && <DoubleTapZones onSkip={onSkip} onTogglePlay={onTogglePlay} labels={labels} />}
     {/* Placed by the page's direction (opposite the full-screen button). */}
     <div className="video-controls absolute start-2 top-2 z-20">
-      <div dir="ltr" className="flex items-start gap-1.5 opacity-85 transition hover:opacity-100">
+      <div className="flex items-start gap-1.5 opacity-85 transition hover:opacity-100">
       <div ref={menuRef} className="relative">
         <button
           type="button"
+          dir="ltr"
           onClick={() => setOpen((o) => !o)}
           aria-label={labels.speed}
           aria-haspopup="menu"
@@ -163,20 +165,22 @@ export function VideoControls({ tapZones, onSkip, onTogglePlay, rate, onRate, la
           {rate}×
         </button>
         {open && (
-          <div role="menu" aria-label={labels.speed} className="video-speed-menu absolute right-0 top-10 flex flex-col overflow-hidden rounded-lg bg-navy-950/90 py-1 shadow-lg backdrop-blur-sm">
+          <div role="menu" aria-label={labels.speed} className="video-speed-menu absolute start-0 top-10 flex flex-col overflow-hidden rounded-lg bg-navy-950/90 py-1 shadow-lg backdrop-blur-sm">
             {SPEEDS.map((s) => (
               <button
                 key={s}
                 type="button"
                 role="menuitemradio"
+                dir="ltr"
                 aria-checked={s === rate}
                 onClick={() => {
                   onRate(s);
                   setOpen(false);
                 }}
-                className={`px-4 py-1.5 text-start text-sm font-semibold tabular-nums transition hover:bg-white/15 ${s === rate ? "text-gold-400" : "text-white"}`}
+                className={`whitespace-nowrap px-4 py-1.5 text-start text-sm font-semibold tabular-nums transition hover:bg-white/15 ${s === rate ? "text-gold-400" : "text-white"}`}
               >
                 {s}×
+                {s === 1 && <span className="ms-1.5 font-normal opacity-80">{labels.normalSpeed}</span>}
               </button>
             ))}
           </div>

@@ -281,6 +281,7 @@ const en: Dictionary = {
     back10: "Back 10 seconds",
     forward10: "Forward 10 seconds",
     speed: "Playback speed",
+    normalSpeed: "Normal",
   },
   progress: {
     title: "My progress",

@@ -281,6 +281,7 @@ const ar: Dictionary = {
     back10: "رجوع 10 ثوانٍ",
     forward10: "تقديم 10 ثوانٍ",
     speed: "سرعة التشغيل",
+    normalSpeed: "عادية",
   },
   progress: {
     title: "تقدّمي",

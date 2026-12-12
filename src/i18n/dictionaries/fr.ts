@@ -281,6 +281,7 @@ const fr = {
     back10: "Reculer de 10 secondes",
     forward10: "Avancer de 10 secondes",
     speed: "Vitesse de lecture",
+    normalSpeed: "Normale",
   },
   progress: {
     title: "Ma progression",
