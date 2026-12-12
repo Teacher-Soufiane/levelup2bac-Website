@@ -313,7 +313,7 @@
   function endScreen(R) {
     if (!R || typeof R.xp !== 'number') return;
     var score = Number(R.score) || 0, stars = score >= 18 ? 3 : score >= 14 ? 2 : score >= 10 ? 1 : 0, h = R.hearts;
-    var lines = [['💬 أجوبة صحيحة: ' + R.correct + ' × ' + XP_OK, R.correct * XP_OK]];
+    var lines = [['💬 أجوبة صحيحة: ' + R.correct + ' من ' + R.total + ' (' + XP_OK + ' لكل جواب)', R.correct * XP_OK]];
     if (h) lines.push(['❤️ القلوب اللي حافظتي عليها: ' + h + ' × ' + XP_HEART, h * XP_HEART]);
     if (R.boss) lines.push(['🐉 غلبتي الوحش', XP_BOSS]);
     lines.push(['🏁 كمّلتي المهمة', XP_FINISH]);
