@@ -78,7 +78,7 @@
   var GRAD = 'linear-gradient(90deg,#7c3aed,#db2777,#f97316)';
   var css = document.createElement('style');
   css.textContent = [
-    '#flHud{position:sticky;top:0;z-index:30;max-width:1100px;margin:0 auto;padding:7px 10px 7px;color:#fff;font-family:Tajawal,Poppins,Arial,sans-serif;direction:rtl;background:' + GRAD + ';box-shadow:0 4px 16px rgba(219,39,119,.35);border-radius:0 0 16px 16px}',
+    '#flHud{position:sticky;top:0;z-index:30;max-width:1100px;margin:0 auto 16px;padding:7px 10px 7px;color:#fff;font-family:Tajawal,Poppins,Arial,sans-serif;direction:rtl;background:' + GRAD + ';box-shadow:0 4px 16px rgba(219,39,119,.35);border-radius:0 0 16px 16px}',
     '#flHud .row{display:flex;align-items:center;gap:8px;justify-content:space-between}',
     '#flHud .lv{font-size:11px;font-weight:800;white-space:nowrap}',
     '#flHud .xp{direction:ltr;font-weight:800;font-size:14px;white-space:nowrap}#flHud .xp b{color:#fef08a;font-size:16px}',
