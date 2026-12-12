@@ -89,9 +89,9 @@
     '#flHud .st .bump{animation:flBump .5s}@keyframes flBump{40%{transform:scale(1.35);color:#fef08a}}',
     '#flHud .post{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;font-weight:800}',
     '#flHud .post .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right;font:700 11px Poppins,Arial;opacity:.9}',
-    '#flHud .dots{display:flex;gap:4px;justify-content:center;margin-top:4px;direction:ltr;font-size:13px;line-height:1}',
+    '#flHud .post span{white-space:nowrap}#flHud .dots{display:flex;gap:3px;direction:ltr;font-size:12px;line-height:1;flex:none}',
     '#flHud .dots i{font-style:normal;opacity:.45}#flHud .dots i.on{opacity:1}#flHud .dots i.pop{animation:flBump .5s}',
-    '#flHud .tr{font-size:11px;font-weight:800;text-align:center;margin-top:3px;color:#fef08a}',
+    '#flHud .tr{font-size:11px;font-weight:800;color:#fef08a;flex:none}',
     '#flFx{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;align-items:center;justify-content:center;font-family:Tajawal,Poppins,Arial,sans-serif;direction:rtl}',
     '#flFx .c{transform:translateY(40px) scale(.6);opacity:0;transition:all .3s cubic-bezier(.2,1.5,.4,1)}#flFx.on .c{transform:none;opacity:1}',
     '#flFx .card{width:280px;max-width:84vw;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.28);text-align:center}',
@@ -141,8 +141,8 @@
     hud.innerHTML = '<div class="row"><div class="lv">المستوى ' + (i + 1) + ' · ' + LEVELS[i][1] + ' · 🔥 ' + (S0.streak || 0) + '</div>' +
       '<div class="xp">📱 <b>' + live + '</b> XP</div><button class="gm" type="button" aria-label="الصوت">' + (muted ? '🔇' : '🔊') + '</button></div>' +
       '<div class="prof"><div class="av">😎</div><div class="st"><div class="' + (bump ? 'bump' : '') + '">' + kfmt(run.fol) + '<small>Followers</small></div><div class="' + (bump ? 'bump' : '') + '">' + kfmt(run.hearts) + '<small>Likes</small></div><div>' + (gi + 1) + '/' + G + '<small>Posts</small></div></div></div>' +
-      '<div class="post"><span>📝 البوست ' + (gi + 1) + '</span><span class="nm">' + esc(GAMES[gi].name || '') + '</span></div>' +
-      '<div class="dots">' + dots + '</div>' + (run.combo >= 3 ? '<div class="tr">📈 Trending · ' + run.combo + ' صحاح متتابعين</div>' : '');
+      '<div class="post"><span>📝 البوست ' + (gi + 1) + '</span><span class="nm">' + esc(GAMES[gi].name || '') + '</span>' +
+      '<span class="dots">' + dots + '</span>' + (run.combo >= 3 ? '<span class="tr">📈 Trending · ' + run.combo + '</span>' : '') + '</div>';
     hud.querySelector('.gm').onclick = function () { muted = !muted; try { localStorage.setItem('lu-game-muted', muted ? '1' : '0'); } catch (e) { } drawHud(); };
   }
   function show(kind, html, ms) {
