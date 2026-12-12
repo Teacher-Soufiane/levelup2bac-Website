@@ -149,7 +149,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/[locale]/a
                         video: ta.videoSource.label,
                         source: ta.videoSource.label,
                         sources: {
-                          bunny: { name: ta.videoSource.bunny, help: t.videoHelp, placeholder: "https://iframe.mediadelivery.net/play/…" },
+                          bunny: { name: ta.videoSource.bunny, help: t.videoHelp, placeholder: "https://player.mediadelivery.net/play/…" },
                           wistia: { name: "Wistia", help: ta.videoSource.wistiaHelp, placeholder: "o1iuoi0nle" },
                           vimeo: { name: "Vimeo", help: ta.videoSource.vimeoHelp, placeholder: "https://vimeo.com/123456789" },
                         },

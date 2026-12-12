@@ -4,6 +4,7 @@ declare module "player.js" {
     constructor(elem: HTMLIFrameElement | string);
     on(event: "ready" | "play" | "pause" | "ended", callback: () => void): void;
     on(event: "timeupdate", callback: Callback<{ seconds: number; duration: number }>): void;
+    on(event: "playbackratechange", callback: Callback<number>): void;
     on(event: "error", callback: Callback<unknown>): void;
     off(event: string, callback?: unknown): void;
     play(): void;
