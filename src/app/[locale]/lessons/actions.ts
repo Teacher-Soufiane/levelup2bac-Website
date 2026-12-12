@@ -97,3 +97,24 @@ export async function awardQuizXp(lessonId: string, result: { correct: number; t
   if (error) return null;
   return data as Record<string, unknown>;
 }
+
+/** A Functions quiz ("Conversation Quest") was finished: the database works out the XP (capped, best attempt only). */
+export async function awardFunctionsXp(
+  lessonId: string,
+  result: { correct: number; total: number; heartsKept: number; missions: number; boss: boolean; score: number },
+) {
+  if (!UUID_RE.test(lessonId)) return null;
+  const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("award_functions_xp", {
+    target_lesson: lessonId,
+    correct_answers: n(result?.correct, 60),
+    total_answers: n(result?.total, 60),
+    hearts_kept: n(result?.heartsKept, 30),
+    mission_count: Math.max(1, n(result?.missions, 10)),
+    boss_beaten: result?.boss === true,
+    quiz_score: Number.isFinite(Number(result?.score)) ? Math.max(0, Math.min(20, Number(result.score))) : null,
+  });
+  if (error) return null;
+  return data as Record<string, unknown>;
+}

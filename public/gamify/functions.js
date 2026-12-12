@@ -295,7 +295,7 @@
     var id = ++msgId, t0 = Date.now();
     waiting[id] = function (res) { if (res) setTimeout(function () { endScreen(res); }, Math.max(0, 3200 - (Date.now() - t0))); };
     setTimeout(function () { delete waiting[id]; }, 15000);
-    window.parent.postMessage({ type: 'lu-game-finish', game: 'functions', id: id, key: KEY, correct: r.correct, total: r.total, boss: r.boss, heartsKept: r.heartsKept, score: r.score }, parentOrigin);
+    window.parent.postMessage({ type: 'lu-game-finish', game: 'functions', id: id, key: KEY, correct: r.correct, total: r.total, boss: r.boss, heartsKept: r.heartsKept, missions: TASKS.length, score: r.score }, parentOrigin);
   }
 
   function endScreen(R) {

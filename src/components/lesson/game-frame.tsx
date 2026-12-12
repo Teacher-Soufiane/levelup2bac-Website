@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { awardQuizXp, getGameState } from "@/app/[locale]/lessons/actions";
+import { awardFunctionsXp, awardQuizXp, getGameState } from "@/app/[locale]/lessons/actions";
 
 /**
  * Iframe for embedded activities. Quizzes that carry the game layer
- * (public/gamify/vocab.js, added to the Vocabulary quizzes only) say hello with
+ * (public/gamify/vocab.js on the Vocabulary quizzes, public/gamify/functions.js on the
+ * Functions quizzes) say hello with
  * postMessage; this answers with the student's real XP and streak, and sends
  * the finish to the database, which decides the XP. Other embeds never talk to
  * it, so they are unchanged.
@@ -23,19 +24,41 @@ export function GameFrame({ lessonId, src, title, className }: { lessonId: strin
     const reply = (msg: Record<string, unknown>) => ref.current?.contentWindow?.postMessage(msg, origin);
     const onMessage = async (e: MessageEvent) => {
       if (!ref.current || e.source !== ref.current.contentWindow) return;
-      const d = e.data as { type?: string; id?: number; correct?: number; total?: number; bestCombo?: number; comboXp?: number; score?: number } | null;
+      const d = e.data as {
+        type?: string;
+        game?: string;
+        id?: number;
+        correct?: number;
+        total?: number;
+        bestCombo?: number;
+        comboXp?: number;
+        score?: number;
+        heartsKept?: number;
+        missions?: number;
+        boss?: boolean;
+      } | null;
       if (!d || typeof d !== "object") return;
       if (d.type === "lu-game-hello") {
         const state = await getGameState(lessonId);
         if (state) reply({ type: "lu-game-init", state });
       } else if (d.type === "lu-game-finish") {
-        const result = await awardQuizXp(lessonId, {
-          correct: Number(d.correct),
-          total: Number(d.total),
-          bestCombo: Number(d.bestCombo),
-          comboXp: Number(d.comboXp),
-          score: Number(d.score),
-        });
+        const result =
+          d.game === "functions"
+            ? await awardFunctionsXp(lessonId, {
+                correct: Number(d.correct),
+                total: Number(d.total),
+                heartsKept: Number(d.heartsKept),
+                missions: Number(d.missions),
+                boss: d.boss === true,
+                score: Number(d.score),
+              })
+            : await awardQuizXp(lessonId, {
+                correct: Number(d.correct),
+                total: Number(d.total),
+                bestCombo: Number(d.bestCombo),
+                comboXp: Number(d.comboXp),
+                score: Number(d.score),
+              });
         reply({ type: "lu-game-result", id: d.id, result });
       }
     };
