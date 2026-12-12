@@ -18,7 +18,7 @@
   var LEVELS = [[0, 'مبتدئ'], [150, 'متعلّم'], [400, 'مجتهد'], [800, 'متمكّن'], [1400, 'متفوّق'], [2200, 'بطل'], [3500, 'أسطورة']];
   var BADGES = { first_writing: ['📱', 'أول بوست'], trending: ['📈', 'Trending'], verified: ['✔️', 'حساب موثّق'], streak5: ['🔥', '5 أيام على التوالي'] };
   var LIKE_LINES = ['نااااااااايص!! 🔥', 'شكون علّمك تكتب هكا؟ 😍', 'معلكش! 👏', 'الأستاذ سفيان غادي يفرح بيك 😂', 'ناضي ناضي 🔥', 'دير ليا tag فالبوست الجاي 👀'];
-  var TROLL_LINES = ['شكون كتب هادشي؟ 😂', 'سير قرا عاود 📚', 'الأستاذ شافها وسكت 😶', 'كلشي دار unfollow 💔', 'Grammar بكات 😭'];
+  var TROLL_LINES = ['شكون كتب هادشي؟ 😂', 'سير عاود قرا 📚', 'الأستاذ وحشم بلاصتك 😶', 'مشاو followers💔', 'الأستاذ يبكي في الزاوية 😭'];
   var HALF_LINES = ['مزيان ولكن ناقص شوية 😅'];
   var NAMES = ['salma_2bac', 'yassine.writes', 'hiba_bac27', 'amine_10_10', 'douaa.eng', 'omar_reads', 'kawtar__', 'hamza.bac'];
   var N = 0; GAMES.forEach(function (g) { N += (g.qs || []).length; });
