@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-export type WatermarkInfo = { email: string; name?: string | null; id: string };
+export type WatermarkInfo = { email: string; id: string };
 
 type Props = {
   watermark: WatermarkInfo;
@@ -26,8 +26,8 @@ type Props = {
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 /**
- * The frame around a lesson video. The student's name, email and a short ID
- * jump to a new random spot every few seconds, so a screen recording can't crop
+ * The frame around a lesson video. The student's email and a short ID jump
+ * to a new random spot every few seconds, so a screen recording can't crop
  * it out and a leaked copy points back to the student.
  *
  * Full screen is done on this frame, not on the player inside it, so the
@@ -42,6 +42,27 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, onFullChange
   const [native, setNative] = useState(false);
   const [covering, setCovering] = useState(false);
   const full = native || covering;
+  // The part of the frame the video picture actually fills. Lesson videos are
+  // 16:9; when the frame has another shape (a phone held upright in full
+  // screen) the player adds dark bars, and the watermark must stay off them.
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const width = Math.min(w, (h * 16) / 9);
+      const height = Math.min(h, (w * 9) / 16);
+      setBox({ left: (w - width) / 2, top: (h - height) / 2, width, height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     onFullChange?.(full);
@@ -112,7 +133,6 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, onFullChange
   }, [covering]);
 
   const shortId = watermark.id.replace(/-/g, "").slice(0, 8).toUpperCase();
-  const name = watermark.name?.trim();
 
   return (
     <div
@@ -137,25 +157,23 @@ export function ProtectedFrame({ watermark, exitFullscreen, labels, onFullChange
 
       <div
         aria-hidden
-        dir="ltr"
-        className="video-watermark pointer-events-none absolute z-10 select-none rounded bg-black/25 px-2 py-1 text-center font-mono leading-tight text-white/55 transition-opacity duration-500"
-        style={{
-          left: `${spot.x}%`,
-          top: `${spot.y}%`,
-          transform: `translate(-${spot.x}%, 0)`,
-          opacity: shown ? 1 : 0,
-          textShadow: "0 1px 2px rgba(0,0,0,.6)",
-          fontSize: full ? "clamp(12px, 1.4vw, 18px)" : "clamp(10px, 1.6vw, 12px)",
-        }}
+        className="video-watermark-area pointer-events-none absolute z-10 overflow-hidden"
+        style={box ? { left: box.left, top: box.top, width: box.width, height: box.height } : { inset: 0 }}
       >
-        {name && (
-          <span className="block font-sans font-semibold" dir="auto">
-            {name}
-          </span>
-        )}
-        <span className="block whitespace-nowrap">
+        <div
+          dir="ltr"
+          className="video-watermark absolute max-w-full select-none whitespace-nowrap rounded bg-black/25 px-2 py-1 text-center font-mono leading-tight text-white/55 transition-opacity duration-500"
+          style={{
+            left: `${spot.x}%`,
+            top: `${spot.y}%`,
+            transform: `translate(-${spot.x}%, 0)`,
+            opacity: shown ? 1 : 0,
+            textShadow: "0 1px 2px rgba(0,0,0,.6)",
+            fontSize: full ? "clamp(12px, 1.4vw, 18px)" : "clamp(10px, 1.6vw, 12px)",
+          }}
+        >
           {watermark.email} · {shortId}
-        </span>
+        </div>
       </div>
 
       {overlay}
