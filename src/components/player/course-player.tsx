@@ -108,7 +108,7 @@ export function CoursePlayer({
         <span className="w-9 rtl:order-last" aria-hidden />
       )}
       {/* Always left-to-right: previous on the left, next on the right, in every language (teacher's choice). */}
-      <div dir="ltr" className="flex min-w-0 flex-1 items-center justify-center gap-0.5 sm:gap-6">
+      <div dir="ltr" className="flex min-w-0 flex-1 items-center justify-center gap-4 sm:gap-8">
         {navBar !== "none" && prevLink}
         {status}
         {navBar !== "none" && nextLink}
