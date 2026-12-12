@@ -1,4 +1,4 @@
-/* Level UP 2BAC · game layer for the Writing quizzes: «Followers 📱» (social media, funny, in Darija). Chosen by the teacher 2026-12-12.
+/* Level UP 2BAC · game layer for the Writing quizzes: «Followers 📱» (social media, funny, in Darija). Chosen by the teacher 2026-12-12; texts corrected by the teacher.
    Different from the other games: the student is a young writer who posts; every activity of the quiz is a POST,
    a right answer brings LIKES ❤️, new followers and a nice comment, a half-right one a small like, a wrong one an «Unfollow 💔»
    with a funny troll comment (the followers never go down), 3 right in a row = TRENDING 📈, a post with no mistake goes VIRAL 🚀.
@@ -17,8 +17,8 @@
   var XP_LIKE = 10, XP_HALF = 5, XP_TREND = 20, XP_VIRAL = 20, XP_FINISH = 50, XP_PERFECT = 100;
   var LEVELS = [[0, 'مبتدئ'], [150, 'متعلّم'], [400, 'مجتهد'], [800, 'متمكّن'], [1400, 'متفوّق'], [2200, 'بطل'], [3500, 'أسطورة']];
   var BADGES = { first_writing: ['📱', 'أول بوست'], trending: ['📈', 'Trending'], verified: ['✔️', 'حساب موثّق'], streak5: ['🔥', '5 أيام على التوالي'] };
-  var LIKE_LINES = ['واعر خويا 🔥', 'شكون علّمك تكتب هكا؟ 😍', 'هادي كتابة ديال بصح 👏', 'الأستاذ سفيان غادي يفرح بيك 😂', 'ناضي ناضي 🔥', 'دير ليا tag فالبوست الجاي 👀'];
-  var TROLL_LINES = ['شكون كتب هادشي؟ 😂', 'سير قرا عاود 📚', 'الأستاذ شافها وسكت 😶', 'حتى ماما دارت unfollow 💔', 'Grammar بكات 😭'];
+  var LIKE_LINES = ['نااااااااايص!! 🔥', 'شكون علّمك تكتب هكا؟ 😍', 'معلكش! 👏', 'الأستاذ سفيان غادي يفرح بيك 😂', 'ناضي ناضي 🔥', 'دير ليا tag فالبوست الجاي 👀'];
+  var TROLL_LINES = ['شكون كتب هادشي؟ 😂', 'سير قرا عاود 📚', 'الأستاذ شافها وسكت 😶', 'كلشي دار unfollow 💔', 'Grammar بكات 😭'];
   var HALF_LINES = ['مزيان ولكن ناقص شوية 😅'];
   var NAMES = ['salma_2bac', 'yassine.writes', 'hiba_bac27', 'amine_10_10', 'douaa.eng', 'omar_reads', 'kawtar__', 'hamza.bac'];
   var N = 0; GAMES.forEach(function (g) { N += (g.qs || []).length; });
