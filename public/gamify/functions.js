@@ -325,7 +325,7 @@
     var nb = (R.new_badges || []).filter(function (b) { return BADGES[b]; });
     var ov = document.createElement('div'); ov.id = 'fEnd';
     ov.innerHTML = '<div class="card2" role="dialog" aria-label="نتيجة المهمة"><div class="k">MISSION COMPLETE</div>' +
-      '<h2>' + (stars === 3 ? 'واعر فالهضرة! 🗣️' : stars === 2 ? 'هضرة ناجحة! 👏' : stars === 1 ? 'المهمة تقضات 👍' : 'عاود حاول 💪') + '</h2>' +
+      '<h2>' + (stars === 3 ? 'واعر فالهضرة! 🗣️' : stars === 2 ? 'هضرة ناجحة! 👏' : stars === 1 ? 'ماعلكش👍🏻' : 'عاود حاول 💪') + '</h2>' +
       '<div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div><p class="sub"><span style="direction:ltr;unicode-bidi:isolate">' + score.toFixed(2) + ' /20</span></p>' +
       '<div class="big" dir="ltr">+<span id="fCount">0</span> <small>XP</small></div>' +
       '<ul>' + lines.map(function (l) { return '<li><span>' + l[0] + '</span><b>' + (l[1] < 0 ? '−' + (-l[1]) : '+' + l[1]) + '</b></li>'; }).join('') + '</ul>' +
