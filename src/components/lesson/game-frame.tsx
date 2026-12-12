@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { awardFunctionsXp, awardQuizXp, getGameState } from "@/app/[locale]/lessons/actions";
+import { awardFunctionsXp, awardGrammarXp, awardQuizXp, getGameState } from "@/app/[locale]/lessons/actions";
 
 /**
  * Iframe for embedded activities. Quizzes that carry the game layer
  * (public/gamify/vocab.js on the Vocabulary quizzes, public/gamify/functions.js on the
- * Functions quizzes) say hello with
+ * Functions quizzes, public/gamify/grammar.js on the Grammar quizzes) say hello with
  * postMessage; this answers with the student's real XP and streak, and sends
  * the finish to the database, which decides the XP. Other embeds never talk to
  * it, so they are unchanged.
@@ -36,6 +36,8 @@ export function GameFrame({ lessonId, src, title, className }: { lessonId: strin
         heartsKept?: number;
         missions?: number;
         boss?: boolean;
+        hattricks?: number;
+        wins?: number;
       } | null;
       if (!d || typeof d !== "object") return;
       if (d.type === "lu-game-hello") {
@@ -50,6 +52,14 @@ export function GameFrame({ lessonId, src, title, className }: { lessonId: strin
                 heartsKept: Number(d.heartsKept),
                 missions: Number(d.missions),
                 boss: d.boss === true,
+                score: Number(d.score),
+              })
+            : d.game === "grammar"
+            ? await awardGrammarXp(lessonId, {
+                correct: Number(d.correct),
+                total: Number(d.total),
+                hattricks: Number(d.hattricks),
+                wins: Number(d.wins),
                 score: Number(d.score),
               })
             : await awardQuizXp(lessonId, {
