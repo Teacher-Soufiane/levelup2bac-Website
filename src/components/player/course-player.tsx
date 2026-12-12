@@ -67,20 +67,20 @@ export function CoursePlayer({
 
   const prevLink = prev ? (
     <Link href={`/${locale}/lessons/${prev.id}`} title={prev.title} className={`player-prev ${navBtn} text-navy-900 hover:bg-paper`}>
-      <Chevron back /> <span>{labels.previous}</span>
+      <Chevron back /> <span dir="auto">{labels.previous}</span>
     </Link>
   ) : (
     <span className={`${navBtn} text-muted`} aria-disabled="true">
-      <Chevron back /> <span>{labels.previous}</span>
+      <Chevron back /> <span dir="auto">{labels.previous}</span>
     </span>
   );
   const nextLink = next ? (
     <Link href={`/${locale}/lessons/${next.id}`} title={next.title} className={`player-next ${navBtn} text-navy-900 hover:bg-paper`}>
-      <span>{labels.next}</span> <Chevron />
+      <span dir="auto">{labels.next}</span> <Chevron />
     </Link>
   ) : (
     <span className={`${navBtn} text-muted`} aria-disabled="true">
-      <span>{labels.next}</span> <Chevron />
+      <span dir="auto">{labels.next}</span> <Chevron />
     </span>
   );
 
@@ -107,7 +107,8 @@ export function CoursePlayer({
       ) : (
         <span className="w-9 rtl:order-last" aria-hidden />
       )}
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-0.5 sm:gap-6">
+      {/* Always left-to-right: previous on the left, next on the right, in every language (teacher's choice). */}
+      <div dir="ltr" className="flex min-w-0 flex-1 items-center justify-center gap-0.5 sm:gap-6">
         {navBar !== "none" && prevLink}
         {status}
         {navBar !== "none" && nextLink}
@@ -151,10 +152,10 @@ export function CoursePlayer({
   );
 }
 
-/** Arrow drawn as a picture (a typed ‹ › gets flipped by the browser in Arabic text). Points back or forward in the reading direction. */
+/** Arrow drawn as a picture (a typed ‹ › gets flipped by the browser in Arabic text). Points left (back) or right (forward) in every language. */
 function Chevron({ back = false }: { back?: boolean }) {
   return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={`h-4 w-4 shrink-0 ${back ? "rtl:-scale-x-100" : "-scale-x-100 rtl:scale-x-100"}`} aria-hidden>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={`h-4 w-4 shrink-0 ${back ? "" : "-scale-x-100"}`} aria-hidden>
       <path d="M12.5 4.5 7 10l5.5 5.5" />
     </svg>
   );
