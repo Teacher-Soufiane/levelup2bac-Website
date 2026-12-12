@@ -138,3 +138,23 @@ export async function awardGrammarXp(
   if (error) return null;
   return data as Record<string, unknown>;
 }
+
+/** A Reading quiz («المفتش») was finished: the database works out the XP (capped, best attempt only). */
+export async function awardReadingXp(
+  lessonId: string,
+  result: { correct: number; total: number; halves: number; instincts: number; score: number },
+) {
+  if (!UUID_RE.test(lessonId)) return null;
+  const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("award_reading_xp", {
+    target_lesson: lessonId,
+    correct_answers: n(result?.correct, 60),
+    total_answers: n(result?.total, 60),
+    half_answers: n(result?.halves, 60),
+    instinct_count: n(result?.instincts, 20),
+    quiz_score: Number.isFinite(Number(result?.score)) ? Math.max(0, Math.min(20, Number(result.score))) : null,
+  });
+  if (error) return null;
+  return data as Record<string, unknown>;
+}
