@@ -85,6 +85,8 @@
     '#fMission .e{font-size:40px;line-height:1}',
     '#fChat{position:fixed;left:50%;bottom:14px;transform:translate(-50%,140%);z-index:50;width:min(380px,94vw);background:#e7ddd3;background-image:radial-gradient(rgba(0,0,0,.04) 1px,transparent 1px);background-size:12px 12px;border-radius:18px;padding:10px 10px 8px;box-shadow:0 14px 40px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.2,1.2,.4,1);font-family:Poppins,Arial,sans-serif;pointer-events:none}',
     '#fChat.on{transform:translate(-50%,0)}',
+    /* phones: the chat pops up in the middle of the screen so the Next button below stays visible */
+    '@media (max-width:700px){#fChat{top:50%;bottom:auto;transform:translate(-50%,-50%) scale(.85);opacity:0;visibility:hidden;transition:transform .3s cubic-bezier(.2,1.2,.4,1),opacity .2s,visibility 0s .3s}#fChat.on{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform .3s cubic-bezier(.2,1.2,.4,1),opacity .2s}}',
     '#fChat .who{font:700 11px Poppins,Arial;color:#0f766e;margin:0 6px 2px}',
     '#fChat .b{max-width:85%;padding:7px 10px 5px;border-radius:12px;font-size:14px;line-height:1.35;margin:4px 0;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.12);opacity:0;transform:translateY(6px);transition:all .25s}',
     '#fChat .b.in{background:#fff;border-top-left-radius:3px}#fChat .b.out{background:#d9fdd3;margin-left:auto;border-top-right-radius:3px}#fChat .b.show{opacity:1;transform:none}',
