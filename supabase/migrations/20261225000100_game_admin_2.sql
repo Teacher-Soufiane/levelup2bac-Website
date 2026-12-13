@@ -1,5 +1,5 @@
 -- Level UP 2BAC · LEVEL-UP GAME ADMIN, part 2.
--- Run after 20261225000000_game_admin.sql. Safe to run again (create or replace).
+-- Run after 20261225000010_game_admin.sql. Safe to run again (create or replace).
 --
 -- * Admins can play a game before it is published or switched on (preview).
 -- * A duplicated game starts without a picture (each game keeps its own file).

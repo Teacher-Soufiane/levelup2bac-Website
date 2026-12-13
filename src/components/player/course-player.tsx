@@ -25,6 +25,7 @@ export function CoursePlayer({
   navBar = "top",
   back,
   labels,
+  extra,
   children,
 }: {
   locale: string;
@@ -38,6 +39,8 @@ export function CoursePlayer({
   next: Neighbour;
   fill: boolean;
   labels: Dictionary["courses"]["player"];
+  /** Extra button beside the dark-mode switch (questions panel on full-size activities). */
+  extra?: React.ReactNode;
   children: React.ReactNode;
 }) {
   // Open on wide screens, closed on phones; the choice is remembered on wide screens.
@@ -113,7 +116,8 @@ export function CoursePlayer({
         {status}
         {navBar !== "none" && nextLink}
       </div>
-      <span className="flex shrink-0 rtl:order-first">
+      <span className="flex shrink-0 items-center rtl:order-first">
+        {extra}
         <ThemeToggle labels={{ dark: labels.darkMode, light: labels.lightMode }} />
       </span>
     </div>
