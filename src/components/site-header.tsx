@@ -6,6 +6,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { signOut } from "@/app/[locale]/(auth)/actions";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
+import { liveStrings } from "@/lib/live/strings";
 
 export async function SiteHeader({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).nav;
@@ -33,6 +34,16 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             </svg>
             <span className="hidden whitespace-nowrap sm:inline">{t.bacTools}</span>
           </Link>
+          {profile && (
+            <Link
+              href={`/${locale}/live`}
+              aria-label={liveStrings(locale).title}
+              className="hidden h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-navy-800 hover:bg-navy-50 sm:flex sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2"
+            >
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-crimson-600 ring-4 ring-crimson-600/20" />
+              <span className="hidden whitespace-nowrap lg:inline">{liveStrings(locale).nav}</span>
+            </Link>
+          )}
           {profile && (
             <Link
               href={`/${locale}/games`}

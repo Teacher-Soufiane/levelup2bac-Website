@@ -10,6 +10,9 @@ import { accessOf, isListed } from "@/lib/course-settings";
 import { courseImageUrl } from "@/lib/course-page";
 import { CourseCard } from "@/components/course/course-card";
 import { getMyEnrollments, getStartingPrices } from "@/lib/enrollment";
+import { getNextLive, liveState } from "@/lib/live/data";
+import { liveStrings } from "@/lib/live/strings";
+import { liveTime, liveWhen } from "@/lib/live/links";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const { locale } = await params;
@@ -27,9 +30,14 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
   // Admins see drafts in the admin area; the dashboard shows what students see.
   // Private courses are reached by their link only.
   const visible = subjects.filter((s) => s.is_published && isListed(accessOf(s)));
-  const [report, prices, enrolledIn] = visible.length
-    ? await Promise.all([getProgressReport(profile.id), getStartingPrices(), getMyEnrollments(profile.id)])
-    : [null, new Map(), new Set<string>()];
+  const [[report, prices, enrolledIn], nextLive] = await Promise.all([
+    visible.length
+      ? Promise.all([getProgressReport(profile.id), getStartingPrices(), getMyEnrollments(profile.id)])
+      : Promise.resolve([null, new Map(), new Set<string>()] as const),
+    getNextLive(),
+  ]);
+  const lt = liveStrings(locale);
+  const liveNow = nextLive ? liveState(nextLive) === "live" : false;
   const totals = report?.totals;
   const overall = totals?.lessons ? Math.round((totals.completed / totals.lessons) * 100) : 0;
 
@@ -96,6 +104,33 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
           )}
         </section>
         <div className="space-y-6">
+          <Link
+            href={`/${locale}/live`}
+            className="dashboard-live group block rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5"
+          >
+            <span className="flex items-center gap-2 text-lg font-semibold text-navy-900">
+              <span className="relative flex h-3 w-3">
+                {liveNow && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-crimson-500 opacity-75" />}
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-crimson-600" />
+              </span>
+              {lt.title}
+              {liveNow && <span className="rounded-full bg-crimson-600 px-2 py-0.5 text-[11px] font-bold text-white">{lt.liveNow}</span>}
+              <span aria-hidden className="ms-auto inline-block text-muted transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+            </span>
+            {nextLive ? (
+              <span className="mt-2 block">
+                {!liveNow && <span className="block text-xs font-semibold text-crimson-600">{lt.next}</span>}
+                <span className="block font-medium text-ink" dir="auto">{nextLive.title}</span>
+                <span className="block text-sm text-muted">
+                  {liveWhen(nextLive.starts_at, locale)} · <span dir="ltr">{liveTime(nextLive.starts_at)}</span>
+                </span>
+              </span>
+            ) : (
+              <span className="mt-1 block text-sm text-muted">
+                {lt.dashLead} {lt.dashNone}
+              </span>
+            )}
+          </Link>
           <Link
             href={`/${locale}/games`}
             className="group block rounded-[var(--radius-card)] bg-[linear-gradient(135deg,#112c73,#0a1a47)] p-6 text-white shadow-card transition hover:-translate-y-0.5"

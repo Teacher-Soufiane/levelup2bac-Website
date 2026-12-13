@@ -53,6 +53,7 @@ const ar = {
     unit_complete: { name: "تهنئة إكمال وحدة", when: "ملي كيكمّل التلميذ جميع الأنشطة ديال وحدة." },
     inactive: { name: "تذكير للتلميذ اللي غبر", when: "ملي ما كيدخلش للدروس واحد العدد ديال الأيام. مرة وحدة حتى يرجع." },
     expiry_soon: { name: "نهاية الولوج قريبة", when: "قبل ما يسالي الولوج ديال التلميذ." },
+    live_reminder: { name: "تذكير باللايف", when: "قبل كل لايف (شحال من ساعة كتختارها فـAdmin ← الحصص المباشرة)." },
   },
   on: "خدام",
   off: "واقف",
@@ -60,7 +61,7 @@ const ar = {
   body: "النص",
   button: "نص الزر",
   placeholders: "كلمات كتتبدل بوحدها:",
-  vars: { name: "سمية التلميذ", course: "الدورة", unit: "الوحدة", date: "تاريخ النهاية", days: "عدد الأيام" },
+  vars: { name: "سمية التلميذ", course: "الدورة", unit: "الوحدة", date: "التاريخ", days: "عدد الأيام", title: "عنوان اللايف", time: "ساعة اللايف" },
   saveTemplate: "حفظ",
   sendTest: "صيفط ليا تجربة",
   testSent: "تصيفطات التجربة لإيميلك. شوف البريد ديالك من بعد دقيقة.",
@@ -123,6 +124,7 @@ const fr: Strings = {
     unit_complete: { name: "Bravo, unité terminée", when: "Quand l’élève termine toutes les activités d’une unité." },
     inactive: { name: "Relance d’un élève absent", when: "Quand l’élève n’ouvre plus ses leçons depuis un certain nombre de jours. Une fois, jusqu’à son retour." },
     expiry_soon: { name: "Fin d’accès proche", when: "Avant la fin de l’accès de l’élève." },
+    live_reminder: { name: "Rappel de live", when: "Quelques heures avant chaque live (réglable dans Admin → Lives)." },
   },
   on: "Activé",
   off: "Désactivé",
@@ -130,7 +132,7 @@ const fr: Strings = {
   body: "Texte",
   button: "Texte du bouton",
   placeholders: "Mots remplacés automatiquement :",
-  vars: { name: "prénom de l’élève", course: "cours", unit: "unité", date: "date de fin", days: "nombre de jours" },
+  vars: { name: "prénom de l’élève", course: "cours", unit: "unité", date: "date", days: "nombre de jours", title: "titre du live", time: "heure du live" },
   saveTemplate: "Enregistrer",
   sendTest: "M’envoyer un test",
   testSent: "Test envoyé à votre e-mail. Regardez votre boîte dans une minute.",
@@ -191,6 +193,7 @@ const en: Strings = {
     unit_complete: { name: "Unit completed", when: "When a student finishes every activity of a unit." },
     inactive: { name: "Reminder for an absent student", when: "When a student hasn't opened a lesson for some days. Once, until they come back." },
     expiry_soon: { name: "Access ending soon", when: "Before the student's access ends." },
+    live_reminder: { name: "Live reminder", when: "A few hours before each live (set in Admin → Live sessions)." },
   },
   on: "On",
   off: "Off",
@@ -198,7 +201,7 @@ const en: Strings = {
   body: "Text",
   button: "Button text",
   placeholders: "Words filled in automatically:",
-  vars: { name: "student's first name", course: "course", unit: "unit", date: "end date", days: "number of days" },
+  vars: { name: "student's first name", course: "course", unit: "unit", date: "date", days: "number of days", title: "live title", time: "live time" },
   saveTemplate: "Save",
   sendTest: "Send me a test",
   testSent: "Test sent to your email. Check your inbox in a minute.",
@@ -216,7 +219,7 @@ export function emailStrings(locale: Locale): Strings {
   return locale === "ar" ? ar : locale === "fr" ? fr : en;
 }
 
-export const EMAIL_KINDS = ["welcome", "unit_complete", "inactive", "expiry_soon"] as const;
+export const EMAIL_KINDS = ["welcome", "unit_complete", "inactive", "expiry_soon", "live_reminder"] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 export const EMAIL_LOCALES = ["ar", "fr", "en"] as const;
 /** Which {{words}} each kind of email can use. */
@@ -225,4 +228,5 @@ export const KIND_VARS: Record<EmailKind, (keyof Strings["vars"])[]> = {
   unit_complete: ["name", "course", "unit"],
   inactive: ["name", "course", "days"],
   expiry_soon: ["name", "course", "date"],
+  live_reminder: ["name", "course", "title", "time", "date"],
 };
