@@ -13,7 +13,7 @@ type A = {
   by_unit: { unit: number; adventures: number; finished: number; correct: number; wrong: number }[];
   by_difficulty: { difficulty: string; adventures: number; finished: number; correct: number; wrong: number }[];
   stopped_at: { stage: number; adventures: number }[];
-  by_stage: { stage: number; answers: number; correct: number; avg_seconds: number | null }[];
+  by_stage: { stage: number; answers: number; correct: number; median_seconds: number | null }[];
   by_type: { qtype: string; answers: number; correct: number }[];
   hardest: { id: string; qtype: string; prompt: string; unit: number; answers: number; correct: number }[];
 };
@@ -149,12 +149,12 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
                 <Bars
                   max={100}
                   suffix="%"
-                  rows={a.by_stage.map((s) => ({ key: String(s.stage), label: `Stage ${s.stage}`, value: pct(s.correct, s.answers), note: `${s.answers} answers${s.avg_seconds !== null ? `, ${s.avg_seconds} s on average` : ""}` }))}
+                  rows={a.by_stage.map((s) => ({ key: String(s.stage), label: `Stage ${s.stage}`, value: pct(s.correct, s.answers), note: `${s.answers} answers${s.median_seconds !== null ? `, ${s.median_seconds} s typical answer time` : ""}` }))}
                 />
               </div>
               <p className="mt-3 text-xs text-muted">
-                Average answer time:{" "}
-                {a.by_stage.map((s) => `stage ${s.stage} ${s.avg_seconds ?? "—"} s`).join(" · ")}
+                Typical answer time (median, so one long pause does not skew it):{" "}
+                {a.by_stage.map((s) => `stage ${s.stage} ${s.median_seconds ?? "—"} s`).join(" · ")}
               </p>
             </Card>
             <Card>

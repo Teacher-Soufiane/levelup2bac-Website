@@ -183,9 +183,9 @@ begin
     -- Where unfinished adventures stopped.
     'stopped_at', (select coalesce(jsonb_agg(jsonb_build_object('stage', stage, 'adventures', n) order by stage), '[]'::jsonb)
                 from (select stage, count(*) n from (select * from public.gz_sessions where game_id = p_game and started_at >= since) gs where status <> 'finished' group by stage) x),
-    'by_stage', (select coalesce(jsonb_agg(jsonb_build_object('stage', stage, 'answers', n, 'correct', c, 'avg_seconds', secs) order by stage), '[]'::jsonb)
+    'by_stage', (select coalesce(jsonb_agg(jsonb_build_object('stage', stage, 'answers', n, 'correct', c, 'median_seconds', secs) order by stage), '[]'::jsonb)
                 from (select a.stage, count(*) n, count(*) filter (where a.is_correct) c,
-                             round(avg(extract(epoch from a.answered_at - a.served_at))::numeric, 1) secs
+                             round((percentile_cont(0.5) within group (order by extract(epoch from a.answered_at - a.served_at)))::numeric, 1) secs
                       from public.gz_answers a join (select * from public.gz_sessions where game_id = p_game and started_at >= since) s on s.id = a.session_id where a.answered_at is not null group by a.stage) x),
     'by_type', (select coalesce(jsonb_agg(jsonb_build_object('qtype', qtype, 'answers', n, 'correct', c) order by n desc), '[]'::jsonb)
                 from (select q.qtype, count(*) n, count(*) filter (where a.is_correct) c
