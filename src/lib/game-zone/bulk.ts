@@ -366,7 +366,7 @@ function blockToItem(b: Block, s: BulkSettings): BulkItem {
 export function parsePastedText(text: string, s: BulkSettings): { items: BulkItem[]; notes: string[] } {
   const { blocks, before } = splitBlocks(text);
   const notes: string[] = [];
-  if (before.length && blocks.length) notes.push(`${before.length} line${before.length === 1 ? "" : "s"} before the first QUESTION were not read: “${before[0].slice(0, 60)}${before[0].length > 60 ? "…" : ""}”`);
+  if (before.length && blocks.length) notes.push(`${before.length} line${before.length === 1 ? " before the first QUESTION was" : "s before the first QUESTION were"} not read: “${before[0].slice(0, 60)}${before[0].length > 60 ? "…" : ""}”`);
   if (!blocks.length && text.trim()) notes.push("No question found. Start each question with “QUESTION 1:” (or “1.”).");
   return { items: blocks.map((b) => blockToItem(b, s)), notes };
 }

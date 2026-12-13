@@ -118,11 +118,9 @@ export function BulkCreator({ data, base }: { data: EditorData & { games: { id: 
     const chk = checks[it.uid];
     const fresh = chk && chk.sig === sigOf(it.form);
     if (fresh) {
-      const known = new Set(out.map((p) => p.text));
-      for (const e of chk.c.errors) {
-        // The database repeats what is already said above in its own words; keep only new problems.
-        if (!known.has(e) && !(out.some((p) => p.blocking) && /missing|add |needs|choose|empty/i.test(e))) out.push({ text: e, blocking: true });
-      }
+      // The database would repeat what is already listed in its own words: its
+      // messages are shown once the problems found here are fixed.
+      if (!out.some((p) => p.blocking)) for (const e of chk.c.errors) out.push({ text: e, blocking: true });
     }
     if (dupInBatch.has(it.uid)) out.push({ text: `Duplicate of question ${dupInBatch.get(it.uid)} in this list.`, blocking: false });
     else if (fresh && chk.c.duplicate) out.push({ text: "Duplicate: a question with the same text is already in the bank.", blocking: false });
@@ -457,10 +455,10 @@ export function BulkCreator({ data, base }: { data: EditorData & { games: { id: 
       {step === 2 && items.length > 0 && (
         <>
           <Card className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <Count n={counts.total} label="questions" />
+            <Count n={counts.total} label={counts.total === 1 ? "question" : "questions"} />
             <Count n={counts.total - counts.invalid} label="valid" tone="text-teal-800" />
-            <Count n={counts.invalid} label="need fixing" tone="text-crimson-700" />
-            <Count n={counts.dup} label="duplicates" tone="text-amber-800" />
+            <Count n={counts.invalid} label={counts.invalid === 1 ? "needs fixing" : "need fixing"} tone="text-crimson-700" />
+            <Count n={counts.dup} label={counts.dup === 1 ? "duplicate" : "duplicates"} tone="text-amber-800" />
             <Count n={counts.noExpl} label="without explanation" tone="text-amber-800" />
             {checking && (
               <span className="flex items-center gap-1.5 text-muted">
