@@ -37,7 +37,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             <Link
               href={`/${locale}/games`}
               aria-label={t.gameZone}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-navy-800 hover:bg-navy-50 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2"
+              className="hidden h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-navy-800 hover:bg-navy-50 sm:flex sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2"
             >
               <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 text-crimson-600" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="2.5" y="7" width="19" height="11" rx="5" />

@@ -437,9 +437,9 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                   ))}
                 </ul>
                 <Ar className="mt-3">{stageInfo.hintAr}</Ar>
-                <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-white/5 p-4 text-sm">
-                  <KeyIcon className="h-6 w-6 text-[#ffd84d]" />
-                  <span>
+                <div className="mt-6 flex items-start gap-3 rounded-2xl bg-white/5 p-4 text-sm">
+                  <KeyIcon className="h-6 w-6 shrink-0 text-[#ffd84d]" />
+                  <span className="min-w-0 flex-1">
                     Get <b>{stageInfo.need} correct answers</b> to win the golden key. A wrong answer brings a new question, so you can always finish.
                   </span>
                 </div>
