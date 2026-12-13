@@ -22,3 +22,19 @@ export async function loadEditorData(): Promise<EditorData & { games: { id: stri
       .sort((a, b) => (order.get(a.game_id) ?? 99) - (order.get(b.game_id) ?? 99) || a.stage - b.stage),
   };
 }
+
+/** Adventures played and questions placed, per game (exact counts, no rows loaded). */
+export async function gameCounts(ids: string[]) {
+  const supabase = await createClient();
+  const out: Record<string, { plays: number; questions: number }> = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      const [s, q] = await Promise.all([
+        supabase.from("gz_sessions").select("id", { count: "exact", head: true }).eq("game_id", id),
+        supabase.from("gz_game_questions").select("question_id", { count: "exact", head: true }).eq("game_id", id),
+      ]);
+      out[id] = { plays: s.count ?? 0, questions: q.count ?? 0 };
+    }),
+  );
+  return out;
+}

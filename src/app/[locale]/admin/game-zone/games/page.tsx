@@ -4,6 +4,7 @@ import { isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { courseImageUrl } from "@/lib/course-page";
 import { adminMessage } from "@/lib/game-zone/admin";
+import { gameCounts } from "@/lib/game-zone/admin-server";
 import { GameCards, type GameCard } from "@/components/game-zone-admin/game-cards";
 import { EmptyState, ErrorBox, PageHead } from "@/components/game-zone-admin/ui";
 import { btn } from "@/components/game-zone-admin/styles";
@@ -16,7 +17,7 @@ export default async function GamesPage({ params }: PageProps<"/[locale]/admin/g
   const [{ data, error }, areas] = await Promise.all([
     supabase
       .from("gz_games")
-      .select("id, title, description, thumbnail_path, category, difficulty, units, position, is_published, is_active, updated_at, gz_sessions(count), gz_game_questions(count)")
+      .select("id, title, description, thumbnail_path, category, difficulty, units, position, is_published, is_active, updated_at")
       .order("position")
       .order("title"),
     supabase.from("gz_areas").select("id, title"),
@@ -25,10 +26,10 @@ export default async function GamesPage({ params }: PageProps<"/[locale]/admin/g
   const areaTitle = Object.fromEntries((areas.data ?? []).map((a) => [a.id, a.title]));
   type Row = Omit<GameCard, "plays" | "questions" | "thumb" | "categoryTitle"> & {
     thumbnail_path: string | null;
-    gz_sessions: { count: number }[];
-    gz_game_questions: { count: number }[];
   };
-  const games: GameCard[] = ((data ?? []) as unknown as Row[]).map((g) => ({
+  const rows = (data ?? []) as unknown as Row[];
+  const counts = await gameCounts(rows.map((g) => g.id));
+  const games: GameCard[] = rows.map((g) => ({
     id: g.id,
     title: g.title,
     description: g.description,
@@ -41,8 +42,8 @@ export default async function GamesPage({ params }: PageProps<"/[locale]/admin/g
     is_active: g.is_active,
     updated_at: g.updated_at,
     thumb: courseImageUrl(g.thumbnail_path),
-    plays: g.gz_sessions?.[0]?.count ?? 0,
-    questions: g.gz_game_questions?.[0]?.count ?? 0,
+    plays: counts[g.id]?.plays ?? 0,
+    questions: counts[g.id]?.questions ?? 0,
   }));
 
   return (

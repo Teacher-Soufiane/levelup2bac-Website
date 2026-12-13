@@ -320,7 +320,7 @@ function StageQuestions({ game, stage, unit, placed, pool, base }: { game: strin
           onChange={(e) => setSearch(e.target.value)}
         />
         <p className="text-xs text-muted">
-          {stage.mode === "board" ? "Only matching questions fit this stage." : "Every type except matching fits this stage."} A question can be in several stages and games.
+          {stage.mode === "board" ? "Only matching and synonym / antonym questions fit this stage." : "Every type except matching and synonym / antonym fits this stage."} A question can be in several stages and games.
         </p>
         {available.length === 0 ? (
           <p className="rounded-xl border border-dashed border-navy-100 px-4 py-6 text-center text-sm text-muted">
