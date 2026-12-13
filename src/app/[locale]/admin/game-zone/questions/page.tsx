@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
-import { adminMessage, isQType, LEVELS, STATUSES, type BankRow } from "@/lib/game-zone/admin";
+import { adminMessage, filterBank, readBankFilter, type BankRow } from "@/lib/game-zone/admin";
 import { loadEditorData } from "@/lib/game-zone/admin-server";
 import { BankFilters } from "@/components/game-zone-admin/bank-filters";
 import { QuestionTable } from "@/components/game-zone-admin/question-table";
@@ -18,18 +18,8 @@ export default async function QuestionBankPage({ params, searchParams }: PagePro
   const sp = await searchParams;
   const base = `/${locale}/admin/game-zone`;
 
-  // Every filter is checked against a fixed list; the search text is stripped of
-  // characters that mean something in PostgREST filters.
-  const q = one(sp.q).replace(/[,()%*\\:"]/g, " ").trim().slice(0, 80);
-  const unit = Number(one(sp.unit)) || 0;
-  const type = isQType(one(sp.type)) ? one(sp.type) : "";
-  const difficulty = (LEVELS as readonly string[]).includes(one(sp.difficulty)) ? one(sp.difficulty) : "";
-  const status = (STATUSES as readonly string[]).includes(one(sp.status)) || one(sp.status) === "all" ? one(sp.status) : "";
-  const area = /^[a-z_]{2,30}$/.test(one(sp.area)) ? one(sp.area) : "";
-  const game = /^[a-z0-9-]{2,60}$/.test(one(sp.game)) ? one(sp.game) : "";
-  const stage = Number(one(sp.stage)) || 0;
-  const missing = one(sp.missing) === "explanation";
-  const sort = one(sp.sort) === "unit" ? "unit" : "updated";
+  const filter = readBankFilter(sp);
+  const { q, unit, type, difficulty, status, area, game, stage, missing, sort } = filter;
   const page = Math.max(1, Math.min(1000, Number(one(sp.page)) || 1));
 
   const supabase = await createClient();
@@ -39,16 +29,7 @@ export default async function QuestionBankPage({ params, searchParams }: PagePro
     .select(`id, unit, qtype, skill, area, difficulty, status, prompt, payload, updated_at, is_sample, explanation, ${placed}`, { count: "exact" })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   query = sort === "unit" ? query.order("unit").order("qtype").order("id") : query.order("updated_at", { ascending: false }).order("id");
-  if (unit >= 1 && unit <= 10) query = query.eq("unit", unit);
-  if (type) query = query.eq("qtype", type);
-  if (difficulty) query = query.eq("difficulty", difficulty);
-  if (area) query = query.eq("area", area);
-  if (status && status !== "all") query = query.eq("status", status);
-  else if (!status) query = query.neq("status", "archived");
-  if (missing) query = query.eq("explanation", "");
-  if (game) query = query.eq("gz_game_questions.game_id", game);
-  if (stage >= 1 && stage <= 5) query = query.eq("gz_game_questions.stage", stage);
-  if (q) query = query.or(`prompt.ilike.%${q}%,id.ilike.%${q}%,payload->>clue.ilike.%${q}%,explanation.ilike.%${q}%`);
+  query = filterBank(query, filter);
 
   const [{ data, count, error }, editor] = await Promise.all([query, loadEditorData()]);
   if (error) return <ErrorBox>{adminMessage(error.message)}</ErrorBox>;
@@ -76,6 +57,9 @@ export default async function QuestionBankPage({ params, searchParams }: PagePro
             <Link href={`${base}/questions/new${unit ? `?unit=${unit}` : ""}`} className={btn.primary}>
               + New question
             </Link>
+            <Link href={`${base}/questions/bulk`} className={btn.yellow}>
+              ⚡ Bulk creator
+            </Link>
             <Link href={`${base}/import`} className={btn.secondary}>
               Import / Export
             </Link>
@@ -88,6 +72,8 @@ export default async function QuestionBankPage({ params, searchParams }: PagePro
         total={total}
         filtered={filtered}
         gameTitle={gameTitle}
+        editor={editor}
+        params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string" && e[0] !== "page"))}
         rows={rows.map((r) => ({
           ...r,
           noExplanation: !r.explanation,

@@ -305,3 +305,51 @@ export function adminMessage(message: string | undefined) {
   if (m.includes("violates check constraint")) return "One of the values is not allowed. Check the form and try again.";
   return "Something went wrong. Nothing was changed; please try again.";
 }
+
+/** The Question Bank filters, read from the address bar and checked against fixed lists. */
+export type BankFilter = {
+  q: string;
+  unit: number;
+  type: string;
+  difficulty: string;
+  status: string;
+  area: string;
+  game: string;
+  stage: number;
+  missing: boolean;
+  sort: "updated" | "unit";
+};
+
+export function readBankFilter(sp: Record<string, string | string[] | undefined>): BankFilter {
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+  return {
+    // The search text is stripped of characters that mean something in PostgREST filters.
+    q: one(sp.q).replace(/[,()%*\\:"]/g, " ").trim().slice(0, 80),
+    unit: Math.max(0, Math.min(10, Number(one(sp.unit)) || 0)),
+    type: isQType(one(sp.type)) ? one(sp.type) : "",
+    difficulty: (LEVELS as readonly string[]).includes(one(sp.difficulty)) ? one(sp.difficulty) : "",
+    status: (STATUSES as readonly string[]).includes(one(sp.status)) || one(sp.status) === "all" ? one(sp.status) : "",
+    area: /^[a-z_]{2,30}$/.test(one(sp.area)) ? one(sp.area) : "",
+    game: /^[a-z0-9-]{2,60}$/.test(one(sp.game)) ? one(sp.game) : "",
+    stage: Math.max(0, Math.min(5, Number(one(sp.stage)) || 0)),
+    missing: one(sp.missing) === "explanation",
+    sort: one(sp.sort) === "unit" ? "unit" : "updated",
+  };
+}
+
+/** Applies the bank filters to a gz_questions query (the stage filter needs gz_game_questions joined). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST builder types differ per select
+export function filterBank<Q extends { eq: any; neq: any; or: any }>(query: Q, f: BankFilter): Q {
+  let q = query;
+  if (f.unit >= 1) q = q.eq("unit", f.unit);
+  if (f.type) q = q.eq("qtype", f.type);
+  if (f.difficulty) q = q.eq("difficulty", f.difficulty);
+  if (f.area) q = q.eq("area", f.area);
+  if (f.status && f.status !== "all") q = q.eq("status", f.status);
+  else if (!f.status) q = q.neq("status", "archived");
+  if (f.missing) q = q.eq("explanation", "");
+  if (f.game) q = q.eq("gz_game_questions.game_id", f.game);
+  if (f.stage >= 1) q = q.eq("gz_game_questions.stage", f.stage);
+  if (f.q) q = q.or(`prompt.ilike.%${f.q}%,id.ilike.%${f.q}%,payload->>clue.ilike.%${f.q}%,explanation.ilike.%${f.q}%`);
+  return q;
+}
