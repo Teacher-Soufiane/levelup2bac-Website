@@ -16,6 +16,10 @@ import { ActivityMedia } from "@/components/lesson/activity-media";
 import { LockGlyph, OutlineIcon } from "@/components/activity-icon";
 import { CoursePlayer } from "@/components/player/course-player";
 import { PlayerOutline } from "@/components/player/player-outline";
+import { LessonComments } from "@/components/lesson/lesson-comments";
+import { CommentsDrawer } from "@/components/lesson/comments-drawer";
+import { getLessonComments } from "@/lib/comments/data";
+import { commentStrings } from "@/lib/comments/strings";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
@@ -84,7 +88,9 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
     );
   }
 
-  const [, questions] = await Promise.all([startLesson(lesson.id), getLessonQuestions(lesson.id)]);
+  const [, questions, comments] = await Promise.all([startLesson(lesson.id), getLessonQuestions(lesson.id), getLessonComments(lesson.id)]);
+  const cs = commentStrings(locale);
+  const commentProps = comments ? { lessonId: lesson.id, locale, initial: comments, isAdmin: profile.role === "admin", labels: cs } : null;
   const state = await getMyLessonState(lesson.id, profile.id, questions);
   const isCompleted = Boolean(state.progress?.completed_at);
   // Opening the activity just started it: no need to read every status again.
@@ -142,6 +148,7 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
       navBar={options.navBar}
       back={backLink}
       labels={t.player}
+      extra={fill && commentProps ? <CommentsDrawer {...commentProps} /> : null}
     >
       {timedActivity && !isCompleted && profile.role !== "admin" && <ActivityTimer lessonId={lesson.id} />}
       {fill ? (
@@ -269,6 +276,12 @@ export default async function LessonPage({ params }: PageProps<"/[locale]/lesson
                     : undefined
                 }
               />
+            </div>
+          )}
+
+          {commentProps && (
+            <div className="mt-8">
+              <LessonComments {...commentProps} />
             </div>
           )}
         </div>

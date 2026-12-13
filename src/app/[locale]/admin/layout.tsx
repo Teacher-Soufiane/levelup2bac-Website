@@ -6,6 +6,8 @@ import { requireAdmin } from "@/lib/auth";
 import { AdminSidebar, type SidebarGroup } from "@/components/admin/admin-sidebar";
 import { missingSetupFiles } from "@/lib/courses";
 import { emailStrings } from "@/lib/emails/strings";
+import { commentStrings } from "@/lib/comments/strings";
+import { getUnansweredCount } from "@/lib/comments/data";
 
 const ICONS = {
   home: "M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10",
@@ -14,6 +16,7 @@ const ICONS = {
   commerce: "M3 5h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M9 20.5h.01M17 20.5h.01",
   website: "M3 5h18v14H3zM3 9h18M7 7h.01M10 7h.01",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  comments: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12ZM8.5 10.5h7M8.5 13.5h4",
 };
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/[locale]/admin">) {
@@ -23,7 +26,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
   const dict = getDictionary(locale);
   const t = dict.admin;
   const n = dict.adminNav;
-  const missing = await missingSetupFiles();
+  const [missing, unanswered] = await Promise.all([missingSetupFiles(), getUnansweredCount()]);
+  const commentsLabel = commentStrings(locale).navComments + (unanswered > 0 ? ` (${unanswered})` : "");
   const a = `/${locale}/admin`;
 
   // Only features that exist on the site; pricing and certificates live in each course's settings.
@@ -59,6 +63,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
         { href: `${a}/payments#settings`, label: n.paymentSettings },
       ],
     },
+    { key: "comments", label: commentsLabel, icon: ICONS.comments, items: [{ href: `${a}/comments`, label: commentsLabel }] },
     { key: "emails", label: emailStrings(locale).navEmails, icon: ICONS.mail, items: [{ href: `${a}/emails`, label: emailStrings(locale).navEmails }] },
     {
       key: "website",
