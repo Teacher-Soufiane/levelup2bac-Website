@@ -552,7 +552,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
           )}
         </Card>
 
-        <div className="sticky bottom-0 z-10 -mx-1 grid gap-3 rounded-2xl border border-navy-100 bg-white/95 p-4 shadow-[0_-8px_24px_-12px_rgba(14,35,96,0.25)] backdrop-blur">
+        <div className="z-10 -mx-1 grid gap-3 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0 rounded-2xl border border-navy-100 bg-white/95 p-4 shadow-[0_-8px_24px_-12px_rgba(14,35,96,0.25)] backdrop-blur">
           {error && <ErrorBox>{error}</ErrorBox>}
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={btn.yellow} disabled={saving || errors.length > 0 || !f.explanation.trim()} onClick={() => save("published")} title={errors.length ? "Fix the problems first" : !f.explanation.trim() ? "Add an explanation first" : undefined}>

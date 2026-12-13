@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { adminMessage, QTYPE_INFO, isQType } from "@/lib/game-zone/admin";
-import { Card, EmptyState, ErrorBox, PageHead, Pill, btn } from "@/components/game-zone-admin/ui";
+import { Card, EmptyState, ErrorBox, PageHead, Pill } from "@/components/game-zone-admin/ui";
+import { btn } from "@/components/game-zone-admin/styles";
 
 type Stats = {
   questions: { total: number; published: number; draft: number; archived: number; no_explanation: number };
@@ -78,7 +79,7 @@ export default async function GameAdminOverview({ params }: PageProps<"/[locale]
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-6 grid gap-6">
         <Card className="overflow-hidden p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100 px-5 py-4">
             <div>
@@ -90,7 +91,7 @@ export default async function GameAdminOverview({ params }: PageProps<"/[locale]
             </Link>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm">
+            <table className="w-full min-w-[36rem] text-sm">
               <thead>
                 <tr className="bg-navy-50/60 text-left text-xs font-semibold text-muted">
                   <th className="px-5 py-2.5">Unit</th>
@@ -148,7 +149,7 @@ export default async function GameAdminOverview({ params }: PageProps<"/[locale]
           </div>
         </Card>
 
-        <div className="grid content-start gap-6">
+        <div className="grid content-start gap-6 lg:grid-cols-2">
           <Card>
             <h3 className="font-semibold text-navy-900">Questions by type</h3>
             {s.by_type.length === 0 ? (

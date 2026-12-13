@@ -247,7 +247,12 @@ export function QuestionTable({
             </button>
           </div>
         </div>
-        <div className="gz-preview max-h-[75dvh] overflow-y-auto">{preview && <QuestionPreview form={preview.form} />}</div>
+        {preview && (
+          // Focus goes here (not to a header button) so Enter checks the answer.
+          <div tabIndex={-1} autoFocus className="gz-preview max-h-[75dvh] overflow-y-auto outline-none">
+            <QuestionPreview form={preview.form} />
+          </div>
+        )}
       </dialog>
     </>
   );

@@ -6,7 +6,8 @@ import { adminMessage, isQType, LEVELS, STATUSES, type BankRow } from "@/lib/gam
 import { loadEditorData } from "@/lib/game-zone/admin-server";
 import { BankFilters } from "@/components/game-zone-admin/bank-filters";
 import { QuestionTable } from "@/components/game-zone-admin/question-table";
-import { ErrorBox, PageHead, btn } from "@/components/game-zone-admin/ui";
+import { ErrorBox, PageHead } from "@/components/game-zone-admin/ui";
+import { btn } from "@/components/game-zone-admin/styles";
 
 const PAGE_SIZE = 25;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
