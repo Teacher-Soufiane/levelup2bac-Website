@@ -14,6 +14,8 @@ const ICONS = {
   commerce: "M3 5h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M9 20.5h.01M17 20.5h.01",
   website: "M3 5h18v14H3zM3 9h18M7 7h.01M10 7h.01",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  games:
+    "M6 12h4M8 10v4M15 11h.01M18 13h.01M17.3 5H6.7a4 4 0 0 0-3.95 3.37l-.95 6.1A3 3 0 0 0 4.76 18c.8 0 1.56-.32 2.12-.88L8.5 15.5h7l1.62 1.62c.56.56 1.32.88 2.12.88a3 3 0 0 0 2.96-3.53l-.95-6.1A4 4 0 0 0 17.3 5Z",
 };
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/[locale]/admin">) {
@@ -37,6 +39,18 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
         { href: `${a}/courses`, label: n.allCourses },
         { href: `${a}/courses#new-course`, label: n.newCourse },
         { href: `${a}/videos`, label: n.videos },
+      ],
+    },
+    {
+      // The Game Admin is in English, like the Game Zone itself.
+      key: "games",
+      label: "Game Zone",
+      icon: ICONS.games,
+      items: [
+        { href: `${a}/game-zone`, label: "Overview" },
+        { href: `${a}/game-zone/questions`, label: "Question Bank" },
+        { href: `${a}/game-zone/games`, label: "Games" },
+        { href: `${a}/game-zone/import`, label: "Import / Export" },
       ],
     },
     {

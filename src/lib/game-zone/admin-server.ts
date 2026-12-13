@@ -1,0 +1,24 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type { EditorData, EditorStage } from "@/components/game-zone-admin/question-editor";
+
+/** Units, skills and game stages for the question editor and the bank filters. RLS: admins read all. */
+export async function loadEditorData(): Promise<EditorData & { games: { id: string; title: string }[] }> {
+  const supabase = await createClient();
+  const [units, areas, stages, games] = await Promise.all([
+    supabase.from("gz_units").select("unit, title").order("unit"),
+    supabase.from("gz_areas").select("id, title").order("position"),
+    supabase.from("gz_stages").select("game_id, stage, title, mode, is_active").order("game_id").order("stage"),
+    supabase.from("gz_games").select("id, title, position").order("position").order("title"),
+  ]);
+  const gameTitle = new Map((games.data ?? []).map((g) => [g.id as string, g.title as string]));
+  const order = new Map((games.data ?? []).map((g, i) => [g.id as string, i]));
+  return {
+    units: (units.data ?? []) as EditorData["units"],
+    areas: (areas.data ?? []) as EditorData["areas"],
+    games: (games.data ?? []).map((g) => ({ id: g.id as string, title: g.title as string })),
+    stages: ((stages.data ?? []) as Omit<EditorStage, "game_title">[])
+      .map((s) => ({ ...s, game_title: gameTitle.get(s.game_id) ?? s.game_id }))
+      .sort((a, b) => (order.get(a.game_id) ?? 99) - (order.get(b.game_id) ?? 99) || a.stage - b.stage),
+  };
+}

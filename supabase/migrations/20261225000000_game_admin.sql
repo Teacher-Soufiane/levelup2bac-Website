@@ -164,7 +164,7 @@ update public.gz_questions set qtype = case
     when kind = 'letters' then 'guess_word'
     when skill = 'word_formation' then 'word_formation'
     when skill = 'odd_one_out' then 'odd_one_out'
-    when skill in ('context', 'expression') then 'context_vocab'
+    when skill in ('context', 'expression') and prompt ~ '_{3,}' then 'context_vocab'
     else 'multiple_choice'
   end,
   status = case when is_published then 'published' else 'archived' end;
@@ -1128,8 +1128,8 @@ begin
     if qtype in ('context_vocab', 'fill_blank', 'word_formation') and not has_blank then
       errs := array_append(errs, 'Put a blank (___) in the sentence where the answer goes.');
     end if;
-    if qtype = 'word_formation' and root is null then
-      errs := array_append(errs, 'Give the root word students must transform (for example: decide → decision).');
+    if qtype = 'word_formation' and root is null and coalesce(prompt, '') !~ '\(\s*[[:alpha:]''-]+\s*\)' then
+      errs := array_append(errs, 'Give the root word students must transform (for example: decide → decision), or write it in brackets after the blank.');
     end if;
     payload := jsonb_build_object('options', (
       select coalesce(jsonb_agg(jsonb_build_object('id', chr(96 + n::int), 'text', o) order by n), '[]'::jsonb)
@@ -1170,8 +1170,8 @@ begin
     if (select count(distinct public.normalize_answer(x)) from unnest(answers) x) < cardinality(answers) then
       errs := array_append(errs, 'The same accepted answer is listed twice.');
     end if;
-    if qtype = 'word_formation' and root is null then
-      errs := array_append(errs, 'Give the root word students must transform (for example: decide → decision).');
+    if qtype = 'word_formation' and root is null and coalesce(prompt, '') !~ '\(\s*[[:alpha:]''-]+\s*\)' then
+      errs := array_append(errs, 'Give the root word students must transform (for example: decide → decision), or write it in brackets after the blank.');
     end if;
     if root is not null then
       payload := jsonb_build_object('root', root);
@@ -1236,11 +1236,6 @@ begin
           end if;
         end loop;
       end if;
-      foreach a in array answers[2:] loop
-        if char_length(a) <> char_length(word) then
-          errs := array_append(errs, format('Other accepted answer "%s" must have the same length as "%s".', a, word));
-        end if;
-      end loop;
     end if;
     skill := case when given_skill in ('missing_letters', 'definition_guess', 'riddle', 'challenge') then given_skill else 'definition_guess' end;
     prompt := coalesce(prompt, case skill when 'missing_letters' then 'Complete the missing letters.'
@@ -1360,6 +1355,94 @@ begin
   end if;
 
   return jsonb_build_object('id', qid, 'created', is_new, 'warnings', b -> 'warnings');
+end;
+$$;
+
+-- The question as the editor shows it: the reverse of gz_admin_build.
+create or replace function public.gz_admin_form(p_id text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  q public.gz_questions;
+  k jsonb;
+  f jsonb;
+  opts jsonb;
+begin
+  perform public.gz_require_admin();
+  select * into q from public.gz_questions where id = p_id;
+  if not found then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  select answer into k from public.gz_question_keys where question_id = p_id;
+  k := coalesce(k, '[]'::jsonb);
+  f := jsonb_build_object('id', q.id, 'qtype', q.qtype, 'unit', q.unit, 'difficulty', q.difficulty, 'area', q.area,
+                          'status', q.status, 'prompt', q.prompt, 'explanation', q.explanation, 'skill', q.skill,
+                          'is_sample', q.is_sample, 'root', q.payload ->> 'root');
+  if q.kind = 'choice' and q.qtype = 'true_false' then
+    f := f || jsonb_build_object('truth', k ->> 0 = 't');
+  elsif q.kind = 'choice' then
+    opts := coalesce(q.payload -> 'options', '[]'::jsonb);
+    f := f || jsonb_build_object(
+      'options', (select coalesce(jsonb_agg(o ->> 'text' order by n), '[]'::jsonb) from jsonb_array_elements(opts) with ordinality t(o, n)),
+      'correct', (select n - 1 from jsonb_array_elements(opts) with ordinality t(o, n) where o ->> 'id' = k ->> 0));
+  elsif q.kind = 'text' then
+    f := f || jsonb_build_object('answers', k);
+  elsif q.kind = 'match' then
+    f := f || jsonb_build_object('pair', k ->> 0, 'relation', q.skill);
+  elsif q.kind = 'letters' then
+    f := f || jsonb_build_object('clue', q.payload ->> 'clue', 'mask', q.payload ->> 'mask', 'answers', k);
+  elsif q.kind = 'order' then
+    f := f || jsonb_build_object('tokens', q.payload -> 'tokens',
+                                 'answers', (select coalesce(jsonb_agg(x order by n), '[]'::jsonb)
+                                             from jsonb_array_elements(k) with ordinality t(x, n) where n > 1));
+  end if;
+  return f || jsonb_build_object(
+    'placements', (select coalesce(jsonb_agg(jsonb_build_object('game', game_id, 'stage', stage) order by game_id, stage), '[]'::jsonb)
+                   from public.gz_game_questions where question_id = p_id),
+    'answered', (select count(*) from public.gz_answers where question_id = p_id),
+    'updated_at', q.updated_at);
+end;
+$$;
+
+-- Figures for the Game Admin overview (real data only).
+create or replace function public.gz_admin_stats(p_game text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.gz_require_admin();
+  return jsonb_build_object(
+    'questions', (select jsonb_build_object('total', count(*),
+                    'published', count(*) filter (where status = 'published'),
+                    'draft', count(*) filter (where status = 'draft'),
+                    'archived', count(*) filter (where status = 'archived'),
+                    'no_explanation', count(*) filter (where status <> 'archived' and explanation = ''))
+                  from public.gz_questions),
+    'by_unit', (select coalesce(jsonb_agg(jsonb_build_object('unit', u.unit, 'title', u.title, 'is_active', u.is_active,
+                    'published', (select count(*) from public.gz_questions q where q.unit = u.unit and q.status = 'published'),
+                    'draft', (select count(*) from public.gz_questions q where q.unit = u.unit and q.status = 'draft'))
+                  order by u.unit), '[]'::jsonb) from public.gz_units u),
+    'by_type', (select coalesce(jsonb_agg(x order by x ->> 'qtype'), '[]'::jsonb) from (
+                  select jsonb_build_object('qtype', qtype, 'total', count(*), 'published', count(*) filter (where status = 'published')) x
+                  from public.gz_questions group by qtype) t),
+    'games', (select jsonb_build_object('total', count(*), 'live', count(*) filter (where is_published and is_active)) from public.gz_games),
+    'players', (select count(distinct user_id) from public.gz_sessions),
+    'sessions', (select jsonb_build_object('total', count(*), 'finished', count(*) filter (where status = 'finished'),
+                    'started_7d', count(*) filter (where started_at > now() - interval '7 days'),
+                    'finished_7d', count(*) filter (where finished_at > now() - interval '7 days'))
+                 from public.gz_sessions),
+    'xp_total', (select coalesce(sum(amount), 0) from public.gz_xp_events),
+    'answers', (select jsonb_build_object('total', count(*), 'correct', count(*) filter (where is_correct))
+                from public.gz_answers where answered_at is not null),
+    'readiness', (select coalesce(jsonb_agg(jsonb_build_object('unit', u.unit, 'stage', st.stage, 'title', st.title, 'need', st.need,
+                    'is_active', st.is_active, 'mode', st.mode,
+                    'published', (select count(*) from public.gz_game_questions gq join public.gz_questions q on q.id = gq.question_id
+                                  where gq.game_id = st.game_id and gq.stage = st.stage and q.unit = u.unit and q.status = 'published'))
+                  order by u.unit, st.stage), '[]'::jsonb)
+                  from public.gz_units u cross join public.gz_stages st where st.game_id = p_game),
+    'recent', (select coalesce(jsonb_agg(x order by (x ->> 'at') desc), '[]'::jsonb) from (
+                 select jsonb_build_object('at', l.created_at, 'action', l.action, 'entity', l.entity, 'entity_id', l.entity_id,
+                                           'summary', l.summary, 'by', coalesce(nullif(pr.full_name, ''), pr.email, 'system')) x
+                 from public.gz_admin_log l left join public.profiles pr on pr.id = l.admin_id
+                 order by l.created_at desc limit 8) t)
+  );
 end;
 $$;
 
@@ -1508,7 +1591,9 @@ end;
 $$;
 
 -- Sets the questions of a stage, in order (replaces the list).
-create or replace function public.gz_admin_set_stage_questions(p_game text, p_stage int, p_ids text[])
+-- Sets the questions of one stage for one unit, in order. Other units' questions
+-- in the stage are not touched.
+create or replace function public.gz_admin_set_stage_questions(p_game text, p_stage int, p_unit int, p_ids text[])
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   st public.gz_stages;
@@ -1529,7 +1614,12 @@ begin
   if exists (select 1 from unnest(p_ids) x where not exists (select 1 from public.gz_questions where id = x)) then
     raise exception 'invalid: Some questions no longer exist. Reload the page.' using errcode = '22023';
   end if;
-  delete from public.gz_game_questions where game_id = p_game and stage = p_stage and not (question_id = any (p_ids));
+  select q.id into bad from public.gz_questions q where q.id = any (p_ids) and q.unit <> p_unit limit 1;
+  if bad is not null then
+    raise exception 'invalid: Question % belongs to another unit.', bad using errcode = '22023';
+  end if;
+  delete from public.gz_game_questions gq where gq.game_id = p_game and gq.stage = p_stage and not (gq.question_id = any (p_ids))
+    and exists (select 1 from public.gz_questions q where q.id = gq.question_id and q.unit = p_unit);
   insert into public.gz_game_questions (game_id, stage, question_id, position)
   select p_game, p_stage, x, n from unnest(p_ids) with ordinality t(x, n)
   on conflict (game_id, stage, question_id) do update set position = excluded.position;
@@ -1590,13 +1680,13 @@ $$;
 
 revoke execute on function public.gz_require_admin(), public.gz_admin_build(jsonb), public.gz_admin_save_question(jsonb),
   public.gz_admin_check_questions(jsonb), public.gz_admin_import_questions(jsonb, boolean),
-  public.gz_admin_delete_question(text), public.gz_admin_duplicate_question(text), public.gz_admin_set_status(text[], text),
-  public.gz_admin_set_stage_questions(text, int, text[]), public.gz_admin_duplicate_game(text, text, text),
+  public.gz_admin_delete_question(text), public.gz_admin_duplicate_question(text), public.gz_admin_set_status(text[], text), public.gz_admin_form(text), public.gz_admin_stats(text),
+  public.gz_admin_set_stage_questions(text, int, int, text[]), public.gz_admin_duplicate_game(text, text, text),
   public.gz_admin_delete_game(text), public.gz_admin_delete_badge(text) from public, anon;
 grant execute on function public.gz_admin_build(jsonb), public.gz_admin_save_question(jsonb),
   public.gz_admin_check_questions(jsonb), public.gz_admin_import_questions(jsonb, boolean),
-  public.gz_admin_delete_question(text), public.gz_admin_duplicate_question(text), public.gz_admin_set_status(text[], text),
-  public.gz_admin_set_stage_questions(text, int, text[]), public.gz_admin_duplicate_game(text, text, text),
+  public.gz_admin_delete_question(text), public.gz_admin_duplicate_question(text), public.gz_admin_set_status(text[], text), public.gz_admin_form(text), public.gz_admin_stats(text),
+  public.gz_admin_set_stage_questions(text, int, int, text[]), public.gz_admin_duplicate_game(text, text, text),
   public.gz_admin_delete_game(text), public.gz_admin_delete_badge(text) to authenticated; -- each checks is_admin()
 revoke execute on function public.gz_clean(text), public.gz_list(jsonb), public.gz_auto_mask(text),
   public.gz_next_stage(smallint[], int), public.gz_rule_default(text) from public, anon;

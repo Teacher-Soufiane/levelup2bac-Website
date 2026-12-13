@@ -8,7 +8,7 @@
 export type Difficulty = "easy" | "medium" | "hard";
 export const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
-export type QuestionKind = "match" | "letters" | "choice";
+export type QuestionKind = "match" | "letters" | "choice" | "text" | "order";
 
 export type GzSession = {
   id: string;
@@ -37,7 +37,9 @@ export type GzQuestion = {
   kind: QuestionKind;
   skill: string;
   prompt: string;
-  payload: { options?: { id: string; text: string }[]; clue?: string; mask?: string };
+  /** The admin's question type (multiple_choice, sentence_order...). */
+  qtype?: string;
+  payload: { options?: { id: string; text: string }[]; clue?: string; mask?: string; tokens?: string[]; root?: string };
   answered: boolean;
   correct: boolean;
   /** Matching pairs already played: the target they belong to. */

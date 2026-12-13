@@ -31,6 +31,19 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   ok((await one("select max(need)::int from public.gz_stages")) === 8 && (await one("select max(value)::int from public.gz_reward_rules where rule = 'correct'")) === 10,
     "a student's updates to stages and rewards change nothing");
 
+  // --- Every Unit 1 question opens in the editor and saves back unchanged ---------
+  const roundTrip = await asAdmin(() => db.query(`
+    select q.id, b -> 'errors' as errors,
+           (b -> 'row' -> 'payload') = q.payload and (b -> 'key') = k.answer and (b -> 'row' ->> 'skill') = q.skill
+             and (b -> 'row' ->> 'kind') = q.kind and (b -> 'row' ->> 'prompt') = q.prompt as same
+    from public.gz_questions q join public.gz_question_keys k on k.question_id = q.id,
+         lateral public.gz_admin_build(public.gz_admin_form(q.id)) b
+    where q.unit = 1`));
+  const broken = roundTrip.rows.filter((r) => r.errors.length || !r.same);
+  ok(roundTrip.rows.length === 120 && broken.length === 0,
+    `all 120 Unit 1 questions open in the editor and save back unchanged${broken.length ? `: ${broken.slice(0, 3).map((r) => `${r.id} ${JSON.stringify(r.errors)}${r.same ? "" : " (changed)"}`).join("; ")}` : ""}`);
+  ok((await as(B, () => err(db.query("select public.gz_admin_form('u1-def-e1')"))))?.includes("not_allowed"), "a student cannot open a question with its answer");
+
   // --- Validation: every type, good and bad -------------------------------------
   const good = {
     multiple_choice: { qtype: "multiple_choice", unit: 2, difficulty: "easy", prompt: "Which word means funny?", options: ["humorous", "serious", "sad"], correct: 0, explanation: "Humorous = funny.", status: "published" },
@@ -183,11 +196,13 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   // --- Fixed order -------------------------------------------------------------------
   await asAdmin(async () => {
     await db.query("update public.gz_stages set order_mode = 'fixed' where game_id = 'lost-treasure' and stage = 4");
-    await db.query("select public.gz_admin_set_stage_questions('lost-treasure', 4, $1)", [[ids.word_formation, ids.true_false]]);
+    await db.query("select public.gz_admin_set_stage_questions('lost-treasure', 4, 2, $1)", [[ids.word_formation, ids.true_false]]);
   });
-  const order = await asAdmin(() => db.query("select question_id from public.gz_game_questions where game_id = 'lost-treasure' and stage = 4 order by position"));
+  const order = await asAdmin(() => db.query("select gq.question_id from public.gz_game_questions gq join public.gz_questions q on q.id = gq.question_id where gq.game_id = 'lost-treasure' and gq.stage = 4 and q.unit = 2 order by gq.position"));
+  ok((await one("select count(*)::int from public.gz_game_questions gq join public.gz_questions q on q.id = gq.question_id where gq.stage = 4 and q.unit = 1")) > 0,
+    "ordering one unit's stage leaves the other units' questions in place");
   ok(order.rows.map((r) => r.question_id).join() === [ids.word_formation, ids.true_false].join(), "the teacher's order is saved");
-  ok((await asAdmin(() => err(db.query("select public.gz_admin_set_stage_questions('lost-treasure', 4, $1)", [[ids.matching]]))))?.includes("matching stage"),
+  ok((await asAdmin(() => err(db.query("select public.gz_admin_set_stage_questions('lost-treasure', 4, 2, $1)", [[ids.matching]]))))?.includes("matching stage"),
     "a matching question cannot be put in a one-at-a-time stage from the stage page either");
 
   // --- Delete protection, duplicate -------------------------------------------------
@@ -235,6 +250,14 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   const log = await asAdmin(() => db.query("select action, entity, admin_id from public.gz_admin_log"));
   ok(log.rows.length > 20 && log.rows.every((r) => r.admin_id === D), `every admin change is in the audit log (${log.rows.length} entries, all by the admin)`);
   ok(log.rows.some((r) => r.entity === "reward_rules" && r.action === "update") && log.rows.some((r) => r.action === "import"), "reward changes and imports are logged");
+
+  // --- Overview figures ----------------------------------------------------------------
+  const stats = await asAdmin(() => one("select public.gz_admin_stats('lost-treasure') as j"));
+  ok(stats.questions.total > 120 && stats.by_unit.length === 10 && stats.readiness.length === 50 && stats.players >= 3 && stats.recent.length === 8,
+    `overview figures: ${stats.questions.total} questions, ${stats.players} players, ${stats.xp_total} XP, ${stats.answers.total} answers`);
+  const r1 = stats.readiness.filter((r) => r.unit === 1);
+  ok(r1.every((r) => r.published >= r.need), `unit 1 has enough questions in every stage (${r1.map((r) => r.published).join("/")})`);
+  ok((await as(B, () => err(db.query("select public.gz_admin_stats('lost-treasure')"))))?.includes("not_allowed"), "a student cannot read the overview figures");
 
   // Game 01 questions still all published and placed
   ok((await one("select count(*)::int from public.gz_questions where id like 'u1-%' and status = 'published'")) === 120, "the 120 Unit 1 questions stay published");

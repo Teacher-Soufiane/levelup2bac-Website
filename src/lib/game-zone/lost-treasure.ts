@@ -105,6 +105,10 @@ export const SKILL_LABELS: Record<string, string> = {
   collocation: "collocation",
   odd_one_out: "odd one out",
   challenge: "guardian challenge",
+  multiple_choice: "multiple choice",
+  true_false: "true or false",
+  fill_blank: "fill in the blank",
+  sentence_order: "sentence order",
 };
 
 export const BADGES: Record<string, { icon: string; name: string; text: string }> = {
