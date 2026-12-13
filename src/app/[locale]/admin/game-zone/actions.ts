@@ -249,3 +249,79 @@ export async function deleteArea(id: string): Promise<AdminResult> {
   refresh();
   return { ok: true, data: undefined };
 }
+
+// --- Stages -------------------------------------------------------------------
+
+export type StageInput = {
+  game_id: string;
+  stage: number;
+  title: string;
+  label: string;
+  tagline: string;
+  description: string;
+  how_to: string[];
+  hint_ar: string;
+  need: number;
+  time_factor: number;
+  level_shift: number;
+  order_mode: "random" | "fixed";
+  is_active: boolean;
+};
+
+/** Saves a stage's texts and rules. The stage number and its kind (matching boards or single questions) never change. */
+export async function saveStage(s: StageInput): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!SLUG_RE.test(s?.game_id ?? "") || !(s.stage >= 1 && s.stage <= 5)) return { ok: false, error: adminMessage("not_found") };
+  const title = (s.title ?? "").trim();
+  if (!title || title.length > 80) return { ok: false, error: "Give the stage a title (80 characters at most)." };
+  if ((s.label ?? "").length > 60) return { ok: false, error: "The skill label is too long (60 characters at most)." };
+  if ((s.tagline ?? "").length > 160) return { ok: false, error: "The tagline is too long (160 characters at most)." };
+  if ((s.description ?? "").length > 1000) return { ok: false, error: "The description is too long (1000 characters at most)." };
+  if ((s.hint_ar ?? "").length > 400) return { ok: false, error: "The Arabic hint is too long (400 characters at most)." };
+  const howTo = (s.how_to ?? []).map((x) => String(x).trim()).filter(Boolean);
+  if (howTo.length > 6 || howTo.some((x) => x.length > 200)) return { ok: false, error: "Keep the “how to play” list to 6 short steps." };
+  const need = Math.round(Number(s.need));
+  if (!(need >= 1 && need <= 50)) return { ok: false, error: "Correct answers needed must be between 1 and 50." };
+  const tf = Math.round(Number(s.time_factor) * 100) / 100;
+  if (!(tf >= 0.3 && tf <= 3)) return { ok: false, error: "The timer must be between 0.3× and 3×." };
+  const shift = Math.round(Number(s.level_shift));
+  if (![-1, 0, 1].includes(shift)) return { ok: false, error: "Choose a level." };
+  if (!["random", "fixed"].includes(s.order_mode)) return { ok: false, error: "Choose a question order." };
+  const { error, count } = await supabase
+    .from("gz_stages")
+    .update(
+      {
+        title,
+        label: (s.label ?? "").trim(),
+        tagline: (s.tagline ?? "").trim(),
+        description: (s.description ?? "").trim(),
+        how_to: howTo,
+        hint_ar: (s.hint_ar ?? "").trim(),
+        need,
+        time_factor: tf,
+        level_shift: shift,
+        order_mode: s.order_mode,
+        is_active: s.is_active !== false,
+      },
+      { count: "exact" },
+    )
+    .eq("game_id", s.game_id)
+    .eq("stage", s.stage);
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  if (!count) return { ok: false, error: adminMessage("not_found") };
+  refresh();
+  revalidatePath("/[locale]/games", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** The questions of one unit in one stage, in order (other units of the stage are untouched). */
+export async function setStageQuestions(game: string, stage: number, unit: number, ids: string[]): Promise<AdminResult> {
+  if (!SLUG_RE.test(game) || !(stage >= 1 && stage <= 5) || !(unit >= 1 && unit <= 10)) return { ok: false, error: adminMessage("not_found") };
+  const clean = (Array.isArray(ids) ? ids : []).filter((i) => typeof i === "string" && ID_RE.test(i));
+  if (clean.length !== ids.length || new Set(clean).size !== clean.length || clean.length > 500) return { ok: false, error: "The list of questions is not valid. Reload the page." };
+  const r = await call<null>("gz_admin_set_stage_questions", { p_game: game, p_stage: stage, p_unit: unit, p_ids: clean });
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true, data: undefined };
+}
