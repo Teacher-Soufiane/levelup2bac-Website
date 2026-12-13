@@ -34,7 +34,8 @@ export default async function ActivityPage({ params, searchParams }: PageProps<"
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
-  if (entity) q = q.eq("entity", entity);
+  // Answer-key rows only repeat the question change next to them.
+  q = entity ? q.eq("entity", entity) : q.neq("entity", "question_keys");
   if (action) q = q.eq("action", action);
   const { data, count, error } = await q;
   const base = `/${locale}/admin/game-zone`;
