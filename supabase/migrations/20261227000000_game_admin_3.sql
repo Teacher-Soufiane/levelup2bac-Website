@@ -119,6 +119,8 @@ $$;
 
 -- Saves a batch of new or changed questions in one go: all of them or none.
 -- Every row must pass the check; duplicates are refused unless kept on purpose.
+-- p_status 'published' publishes the batch; a row sent with status 'draft' stays a
+-- draft (the teacher sees and confirms this, e.g. rows still without an explanation).
 -- The same batch id is never imported twice (a second click does nothing).
 create or replace function public.gz_admin_bulk_create(p jsonb, p_status text, p_batch uuid, p_keep_duplicates boolean default false)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -134,6 +136,7 @@ declare
   ids text[] := '{}';
   created int := 0;
   updated int := 0;
+  published int := 0;
 begin
   perform public.gz_require_admin();
   if p_batch is null then
@@ -151,7 +154,8 @@ begin
   end if;
 
   for item in select * from jsonb_array_elements(p) loop
-    items := items || jsonb_build_array(item || jsonb_build_object('status', p_status));
+    items := items || jsonb_build_array(item || jsonb_build_object('status',
+      case when p_status = 'published' and item ->> 'status' is distinct from 'draft' then 'published' else 'draft' end));
   end loop;
   checks := public.gz_admin_check(items);
   for c in select * from jsonb_array_elements(checks) loop
@@ -175,13 +179,15 @@ begin
     res := public.gz_admin_save(item);
     ids := array_append(ids, res ->> 'id');
     if (res ->> 'created')::boolean then created := created + 1; else updated := updated + 1; end if;
+    if item ->> 'status' = 'published' then published := published + 1; end if;
   end loop;
 
   insert into public.gz_admin_log (admin_id, action, entity, entity_id, summary, details)
   values ((select auth.uid()), 'import', 'questions', 'bulk:' || p_batch::text,
-          format('Bulk creator: %s added, %s updated, as %s', created, updated, case when p_status = 'published' then 'published' else 'drafts' end),
+          format('Bulk creator: %s added, %s updated; %s published, %s drafts', created, updated, published, created + updated - published),
           jsonb_build_object('ids', to_jsonb(ids)));
-  return jsonb_build_object('created', created, 'updated', updated, 'ids', to_jsonb(ids), 'status', p_status);
+  return jsonb_build_object('created', created, 'updated', updated, 'published', published,
+                            'drafts', created + updated - published, 'ids', to_jsonb(ids));
 end;
 $$;
 
