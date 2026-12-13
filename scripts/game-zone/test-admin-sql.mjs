@@ -279,6 +279,25 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   ok(rebuilt.errors.length === 0 && JSON.stringify(rebuilt.row.payload) === JSON.stringify(original.payload), `export → import round trip keeps the question unchanged${rebuilt.errors.length || JSON.stringify(rebuilt.row.payload) !== JSON.stringify(original.payload) ? " " + JSON.stringify({ exportRow, payload: again.payload, errors: again.errors, b: rebuilt.errors, got: rebuilt.row?.payload, want: original.payload }) : ""}`);
   ok(!("placements" in (csv.rowToPayload({ ...exportRow, stages: "" }, 2).payload ?? {})), "an empty stages cell leaves the question's stages alone");
 
+  // --- Student Progress and Analytics (real data only) -------------------------------------
+  ok((await as(B, () => err(db.query("select public.gz_admin_students(null, null)"))))?.includes("not_allowed"), "a student cannot list students");
+  ok((await as(B, () => err(db.query("select public.gz_admin_analytics('lost-treasure', 30)"))))?.includes("not_allowed"), "a student cannot read analytics");
+  ok((await as(A, () => err(db.query("select public.gz_admin_student($1)", [B]))))?.includes("not_allowed"), "a student cannot read another student's record");
+  const studs = await asAdmin(() => one("select public.gz_admin_students('lost-treasure', null, 25, 0) as j"));
+  const sa = studs.rows.find((r) => r.id === A);
+  const realA = await one("select count(*)::int as n from public.gz_sessions where user_id = $1 and game_id = 'lost-treasure'", [A]);
+  const xpA = await one("select coalesce(sum(x.amount),0)::int from public.gz_xp_events x join public.gz_sessions s on s.id = x.session_id where x.user_id = $1 and s.game_id = 'lost-treasure'", [A]);
+  ok(sa && sa.adventures === realA && sa.xp === xpA, `student list matches the data (A: ${sa?.adventures} adventures, ${sa?.xp} XP)`);
+  ok((await asAdmin(() => one("select public.gz_admin_students(null, 'zzz-nobody', 25, 0) as j"))).total === 0, "search with no match gives an empty list");
+  const rec = await asAdmin(() => one("select public.gz_admin_student($1) as j", [A]));
+  ok(rec.sessions.length === (await one("select count(*)::int from public.gz_sessions where user_id = $1", [A])) && rec.by_unit.length > 0 && Array.isArray(rec.missed), "a student's record lists every adventure, units and missed questions");
+  const an = await asAdmin(() => one("select public.gz_admin_analytics('lost-treasure', 30) as j"));
+  const realTotal = await one("select count(*)::int from public.gz_sessions where game_id = 'lost-treasure'");
+  ok(an.totals.adventures === realTotal && an.per_day.length === 30 && an.by_stage.length > 0, `analytics count every adventure (${an.totals.adventures}) over 30 days`);
+  ok(an.per_day.reduce((t, d) => t + d.adventures, 0) === realTotal, "daily figures add up to the total");
+  const empty = await asAdmin(() => one("select public.gz_admin_analytics('treasure-two', 7) as j"));
+  ok(empty.totals.adventures === 0 && empty.per_day.length === 7 && empty.hardest.length === 0, "a game nobody played gives zeros, not errors");
+
   // --- Audit log ---------------------------------------------------------------------------
   const log = await asAdmin(() => db.query("select action, entity, admin_id from public.gz_admin_log"));
   ok(log.rows.length > 20 && log.rows.every((r) => r.admin_id === D), `every admin change is in the audit log (${log.rows.length} entries, all by the admin)`);

@@ -375,3 +375,78 @@ export async function exportQuestions(unit: number | null, withArchived: boolean
   }
   return { ok: true, data: out };
 }
+
+// --- Rewards ------------------------------------------------------------------
+
+const REWARD_RULES = ["correct", "speed", "combo", "combo_every", "stage", "game", "fast_easy", "fast_medium", "fast_hard"] as const;
+const ruleRange = (r: string): [number, number] => (r === "combo_every" ? [2, 20] : r.startsWith("fast_") ? [1, 120] : [0, 1000]);
+
+/** XP values of one game. Only XP earned from now on changes: past XP stays. */
+export async function saveRewardRules(game: string, values: Record<string, number>): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!SLUG_RE.test(game)) return { ok: false, error: adminMessage("not_found") };
+  const rows = [];
+  for (const rule of REWARD_RULES) {
+    const v = Number(values?.[rule]);
+    const [lo, hi] = ruleRange(rule);
+    if (!Number.isInteger(v) || v < lo || v > hi) return { ok: false, error: `“${rule}” must be a whole number from ${lo} to ${hi}.` };
+    rows.push({ game_id: game, rule, value: v });
+  }
+  const { error } = await supabase.from("gz_reward_rules").upsert(rows, { onConflict: "game_id,rule" });
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  refresh();
+  revalidatePath("/[locale]/games", "layout");
+  return { ok: true, data: undefined };
+}
+
+export type BadgeInput = {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  game_id: string | null;
+  rule: "finish_game" | "perfect_game" | "finish_hard" | "xp_total" | "games_finished";
+  threshold: number;
+  position: number;
+  is_active: boolean;
+};
+const BADGE_RULES = ["finish_game", "perfect_game", "finish_hard", "xp_total", "games_finished"];
+
+export async function saveBadge(b: BadgeInput, isNew: boolean): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!/^[a-z0-9_]{2,40}$/.test(b?.id ?? "")) return { ok: false, error: "The badge ID may only use small letters, numbers and _ (2 to 40 characters)." };
+  const title = (b.title ?? "").trim();
+  if (!title || title.length > 60) return { ok: false, error: "Give the badge a name (60 characters at most)." };
+  if ((b.description ?? "").length > 300) return { ok: false, error: "The description is too long (300 characters at most)." };
+  const icon = (b.icon ?? "").trim() || "🏅";
+  if ([...icon].length > 4) return { ok: false, error: "Use one emoji as the icon." };
+  if (!BADGE_RULES.includes(b.rule)) return { ok: false, error: "Choose how the badge is earned." };
+  if (b.game_id !== null && !SLUG_RE.test(b.game_id)) return { ok: false, error: "Choose a game." };
+  const threshold = Math.round(Number(b.threshold) || 0);
+  if (b.rule === "xp_total" && !(threshold >= 1 && threshold <= 1000000)) return { ok: false, error: "Give the XP needed (1 to 1,000,000)." };
+  if (b.rule === "games_finished" && !(threshold >= 1 && threshold <= 10000)) return { ok: false, error: "Give the number of adventures needed (1 to 10,000)." };
+  const row = {
+    title,
+    description: (b.description ?? "").trim(),
+    icon,
+    game_id: b.game_id,
+    rule: b.rule,
+    threshold: ["xp_total", "games_finished"].includes(b.rule) ? threshold : 0,
+    position: Math.max(0, Math.min(1000, Math.round(Number(b.position) || 0))),
+    is_active: b.is_active !== false,
+  };
+  const { error } = isNew ? await supabase.from("gz_badge_defs").insert({ id: b.id, ...row }) : await supabase.from("gz_badge_defs").update(row).eq("id", b.id);
+  if (error) return { ok: false, error: error.code === "23505" ? `A badge with the ID "${b.id}" already exists.` : adminMessage(error.message) };
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+export async function deleteBadge(id: string): Promise<AdminResult> {
+  if (!/^[a-z0-9_]{2,40}$/.test(id)) return { ok: false, error: adminMessage("not_found") };
+  const r = await call<null>("gz_admin_delete_badge", { p_id: id });
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true, data: undefined };
+}
