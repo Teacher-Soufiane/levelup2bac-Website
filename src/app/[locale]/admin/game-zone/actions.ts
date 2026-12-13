@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { adminMessage, formPayload, isQType, normalizeForm, STATUSES, type QStatus, type QuestionForm } from "@/lib/game-zone/admin";
+import { adminMessage, filterBank, formPayload, isQType, normalizeForm, readBankFilter, STATUSES, type QStatus, type QuestionForm } from "@/lib/game-zone/admin";
 
 /**
  * Game Admin server actions. Each one checks the admin role here first, then
@@ -46,7 +46,7 @@ export async function checkQuestion(form: QuestionForm): Promise<AdminResult<Bui
 export async function saveQuestion(form: QuestionForm): Promise<AdminResult<{ id: string; created: boolean; warnings: string[] }>> {
   if (!isQType(form?.qtype)) return { ok: false, error: "Choose a question type." };
   if (form.id && !ID_RE.test(form.id)) return { ok: false, error: "The question ID may only use small letters, numbers and dashes." };
-  const r = await call<{ id: string; created: boolean; warnings: string[] }>("gz_admin_save_question", { p: formPayload(normalizeForm(form)) });
+  const r = await call<{ id: string; created: boolean; warnings: string[] }>("gz_admin_save", { p: formPayload(normalizeForm(form)) });
   if (r.ok) refresh();
   return r;
 }
@@ -350,6 +350,104 @@ export async function importQuestions(items: Record<string, unknown>[], keepDupl
     revalidatePath("/[locale]/games", "layout");
   }
   return r;
+}
+
+// --- Bulk Question Creator ---------------------------------------------------------
+
+const MAX_BULK = 500;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validForms = (forms: unknown): forms is QuestionForm[] =>
+  Array.isArray(forms) && forms.length > 0 && forms.length <= MAX_BULK && forms.every((f) => f && typeof f === "object" && isQType((f as QuestionForm).qtype));
+
+export type BulkResult = { created: number; updated: number; published: number; drafts: number; ids: string[] };
+
+/** Checks questions of the bulk creator against the database rules (nothing is saved). */
+export async function checkBulk(forms: QuestionForm[]): Promise<AdminResult<ImportCheck[]>> {
+  if (!validForms(forms)) return { ok: false, error: `Send between 1 and ${MAX_BULK} questions.` };
+  return call<ImportCheck[]>("gz_admin_check", { p: forms.map((f) => ({ ...formPayload(normalizeForm(f)), status: "draft" })) });
+}
+
+/**
+ * Saves the bulk creator's questions in one transaction: all or none, once per batch id.
+ * publish: rows with publish=false stay drafts (the teacher was shown which and why).
+ */
+export async function bulkCreate(
+  forms: QuestionForm[],
+  publish: boolean[],
+  mode: "draft" | "published",
+  batch: string,
+  keepDuplicates: boolean,
+): Promise<AdminResult<BulkResult>> {
+  if (!validForms(forms) || !Array.isArray(publish) || publish.length !== forms.length) return { ok: false, error: `Send between 1 and ${MAX_BULK} questions.` };
+  if (!UUID_RE.test(batch)) return { ok: false, error: "Missing batch id. Reload the page." };
+  if (mode !== "draft" && mode !== "published") return { ok: false, error: "Choose to save as drafts or to publish." };
+  const items = forms.map((f, i) => ({ ...formPayload(normalizeForm({ ...f, id: null })), status: mode === "published" && publish[i] === true ? "published" : "draft" }));
+  const r = await call<BulkResult>("gz_admin_bulk_create", { p: items, p_status: mode, p_batch: batch, p_keep_duplicates: keepDuplicates === true });
+  if (r.ok) {
+    refresh();
+    revalidatePath("/[locale]/games", "layout");
+  }
+  return r;
+}
+
+/** Editor forms of many questions (25 at a time). */
+async function formsOf(supabase: NonNullable<Awaited<ReturnType<typeof adminClient>>>, ids: string[]): Promise<AdminResult<QuestionForm[]>> {
+  const out: QuestionForm[] = [];
+  for (let i = 0; i < ids.length; i += 25) {
+    const batch = await Promise.all(ids.slice(i, i + 25).map((id) => supabase.rpc("gz_admin_form", { p_id: id })));
+    for (const b of batch) {
+      if (b.error) return { ok: false, error: adminMessage(b.error.message) };
+      out.push(normalizeForm(b.data as QuestionForm));
+    }
+  }
+  return { ok: true, data: out };
+}
+
+/** The questions the Question Bank shows with these filters (all pages), for the CSV export. */
+export async function exportBank(sp: Record<string, string>): Promise<AdminResult<QuestionForm[]>> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  const f = readBankFilter(sp && typeof sp === "object" ? sp : {});
+  const placed = f.game || f.stage ? "gz_game_questions!inner(game_id, stage)" : "gz_game_questions(game_id, stage)";
+  const q = filterBank(supabase.from("gz_questions").select(`id, ${placed}`).order("unit").order("qtype").order("id").limit(5000), f);
+  const { data, error } = await q;
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  return formsOf(supabase, (data ?? []).map((r) => r.id as string));
+}
+
+export type BulkEdit = { unit?: number; area?: string; difficulty?: string; addStage?: { game: string; stage: number }; removeStage?: { game: string; stage: number } };
+
+/**
+ * Changes several questions at once. Each question is saved through the same
+ * checks as the editor; the ones that cannot take the change come back with the reason.
+ */
+export async function bulkEditQuestions(ids: string[], change: BulkEdit): Promise<AdminResult<{ changed: number; refused: { id: string; reason: string }[] }>> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  const clean = (Array.isArray(ids) ? ids : []).filter((i) => typeof i === "string" && ID_RE.test(i)).slice(0, 100);
+  if (!clean.length) return { ok: false, error: "Select at least one question." };
+  const c = change ?? {};
+  const stageOk = (s?: { game: string; stage: number }) => !s || (/^[a-z0-9-]{2,60}$/.test(s.game) && Number.isInteger(s.stage) && s.stage >= 1 && s.stage <= 5);
+  if ((c.unit !== undefined && !(Number.isInteger(c.unit) && c.unit >= 1 && c.unit <= 10)) || (c.area !== undefined && !/^[a-z_]{2,30}$/.test(c.area)) ||
+    (c.difficulty !== undefined && !["easy", "medium", "hard"].includes(c.difficulty)) || !stageOk(c.addStage) || !stageOk(c.removeStage))
+    return { ok: false, error: "Choose what to change." };
+  const forms = await formsOf(supabase, clean);
+  if (!forms.ok) return forms;
+  let changed = 0;
+  const refused: { id: string; reason: string }[] = [];
+  for (const f of forms.data) {
+    const next: QuestionForm = { ...f };
+    if (c.unit !== undefined) next.unit = c.unit;
+    if (c.area !== undefined) next.area = c.area;
+    if (c.difficulty !== undefined) next.difficulty = c.difficulty as QuestionForm["difficulty"];
+    if (c.addStage && !next.placements.some((p) => p.game === c.addStage!.game && p.stage === c.addStage!.stage)) next.placements = [...next.placements, c.addStage];
+    if (c.removeStage) next.placements = next.placements.filter((p) => !(p.game === c.removeStage!.game && p.stage === c.removeStage!.stage));
+    const { error } = await supabase.rpc("gz_admin_save", { p: formPayload(next) });
+    if (error) refused.push({ id: f.id ?? "", reason: adminMessage(error.message) });
+    else changed++;
+  }
+  if (changed) refresh();
+  return { ok: true, data: { changed, refused } };
 }
 
 /** Every question (optionally one unit) as the editor sees it, for the CSV export. */

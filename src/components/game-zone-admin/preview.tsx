@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import "@/components/game-zone/game-zone.css";
-import { ChoiceQuestion, LettersQuestion, MatchBoard, OrderQuestion, TextQuestion } from "@/components/game-zone/questions";
+import { ChoiceQuestion, LettersQuestion, MatchBoard, OrderQuestion, QuestionMedia, TextQuestion } from "@/components/game-zone/questions";
 import { QTYPE_INFO, type QuestionForm } from "@/lib/game-zone/admin";
 import type { GzAnswerResult, GzQuestion, GzRound } from "@/lib/game-zone/types";
 
@@ -128,6 +128,11 @@ export function QuestionPreview({ form }: { form: QuestionForm }) {
 
   return (
     <div key={round} className="p-5 sm:p-6">
+      {question.kind === "match" ? (
+        (form.media?.image || form.media?.audio) && <p className="mb-3 text-xs text-white/60">Matching boards do not show pictures or sounds.</p>
+      ) : (
+        <QuestionMedia media={{ image: form.media?.image ?? undefined, audio: form.media?.audio ?? undefined }} />
+      )}
       {question.kind === "choice" && <ChoiceQuestion {...props} />}
       {question.kind === "letters" && <LettersQuestion {...props} />}
       {question.kind === "text" && <TextQuestion {...props} />}
@@ -143,7 +148,18 @@ export function QuestionPreview({ form }: { form: QuestionForm }) {
       {shown && (
         <div className={`mt-5 rounded-xl px-4 py-3 text-sm ${shown.correct ? "bg-[#2fbf71]/20" : "bg-[#ef4d5a]/20"}`}>
           <p className="font-bold">{shown.correct ? "✓ Correct!" : "✗ Not quite."}</p>
+          {!shown.correct && display && (
+            <p className="mt-1 text-white/80">
+              Correct answer: <strong className="text-[#ffd84d]">{display}</strong>
+            </p>
+          )}
           {form.explanation && <p className="mt-1 text-white/80">{form.explanation}</p>}
+          {form.media?.example?.trim() && (
+            <p className="mt-1 text-white/80">
+              <span className="font-bold text-[#ffd84d]">Example: </span>
+              <em>{form.media.example.trim()}</em>
+            </p>
+          )}
           <button type="button" className="gz-btn gz-btn-ghost mt-3 text-sm" onClick={() => { setShown(null); setRound((r) => r + 1); }}>
             Try again
           </button>

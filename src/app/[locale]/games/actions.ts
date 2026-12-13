@@ -61,7 +61,7 @@ export async function nextRound(sessionId: string): Promise<GzActionResult<{ ses
   return { ok: true, data: data as { session: GzSession; round: GzRound | null } };
 }
 
-export async function submitAnswer(sessionId: string, questionId: string, response: string[]): Promise<GzActionResult<GzAnswerResult>> {
+export async function submitAnswer(sessionId: string, questionId: string, response: string[], withExample = false): Promise<GzActionResult<GzAnswerResult>> {
   if (!UUID_RE.test(sessionId) || !QUESTION_RE.test(questionId)) return { ok: false, error: "not_found" };
   const clean = (Array.isArray(response) ? response : [])
     .filter((v): v is string => typeof v === "string")
@@ -70,7 +70,13 @@ export async function submitAnswer(sessionId: string, questionId: string, respon
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("gz_answer", { p_session: sessionId, p_question: questionId, p_response: clean });
   if (error || !data) return failure(error);
-  return { ok: true, data: data as GzAnswerResult };
+  const result = data as GzAnswerResult;
+  if (withExample === true) {
+    // The example sentence is only readable once the question is answered.
+    const extra = await supabase.rpc("gz_after_answer", { p_session: sessionId, p_question: questionId });
+    result.example = (extra.data as { example?: string } | null)?.example ?? null;
+  }
+  return { ok: true, data: result };
 }
 
 export async function getResults(sessionId: string): Promise<GzActionResult<GzResults>> {

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { checkQuestion, deleteQuestion, duplicateQuestion, saveQuestion, type BuildResult } from "@/app/[locale]/admin/game-zone/actions";
-import { LEVELS, LEVEL_LABEL, QTYPES, QTYPE_INFO, type QStatus, type QType, type QuestionForm } from "@/lib/game-zone/admin";
+import { LEVELS, LEVEL_LABEL, QTYPES, QTYPE_INFO, normalizeForm, type QStatus, type QType, type QuestionForm } from "@/lib/game-zone/admin";
+import { MediaFields } from "./media-fields";
 import { QuestionPreview } from "./preview";
 import { Card, ErrorBox, Pill, Spinner, StatusPill, btn, input, label, useConfirm, useToast } from "./ui";
 
@@ -163,6 +164,44 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
     return () => clearTimeout(t);
   }, [outgoing]);
 
+  // Draft recovery: unsaved changes are kept in this browser and offered back next time.
+  const draftKey = `gz-question-draft:${initial.id ?? "new"}`;
+  const [recovered, setRecovered] = useState<{ form: QuestionForm; at: number } | null>(null);
+  useEffect(() => {
+    // Read after the first paint: the browser's storage does not exist on the server.
+    const t = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(draftKey);
+        if (!raw) return;
+        const d = JSON.parse(raw) as { form: QuestionForm; at: number; base?: string };
+        // Offer it only if it was made from the version that is saved now.
+        if (d.base === (initial.updated_at ?? "") && JSON.stringify(d.form) !== JSON.stringify(initial)) setRecovered(d);
+        else localStorage.removeItem(draftKey);
+      } catch {
+        /* storage unavailable: nothing to recover */
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [draftKey, initial]);
+  useEffect(() => {
+    if (!dirty || recovered) return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ form: f, at: Date.now(), base: initial.updated_at ?? "" }));
+      } catch {
+        /* storage full or blocked: autosave is a convenience only */
+      }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [f, dirty, recovered, draftKey, initial.updated_at]);
+  const forgetDraft = () => {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      /* ignore */
+    }
+  };
+
   // Warn before leaving with unsaved changes.
   useEffect(() => {
     if (!dirty) return;
@@ -181,6 +220,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
         toast("error", "Not saved. See the message above the buttons.");
         return;
       }
+      forgetDraft();
       const after = { ...f, status, id: r.data.id };
       setF(after);
       setSaved(JSON.stringify(after));
@@ -229,6 +269,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
     const r = await deleteQuestion(f.id);
     setBusy(null);
     if (!r.ok) return toast("error", r.error);
+    forgetDraft();
     setSaved(JSON.stringify(f));
     toast("ok", "Question deleted.");
     router.push(`${base}/questions`);
@@ -252,7 +293,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
     up("prompt", v);
   };
 
-  const compatibleStages = data.stages.filter((s) => (s.mode === "board") === isMatchType(f.qtype));
+  const fits = (s: EditorStage) => (s.mode === "board") === isMatchType(f.qtype);
   const togglePlacement = (game: string, stage: number) =>
     up(
       "placements",
@@ -279,6 +320,33 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
           {!isNew && <span className="font-mono text-xs text-muted">{f.id}</span>}
           {dirty && <Pill tone="gold">Unsaved changes</Pill>}
         </div>
+        {recovered && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gold-300 bg-gold-100 px-4 py-2.5 text-sm text-navy-900">
+            <span className="flex-1">
+              ↺ You have unsaved changes from {new Date(recovered.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.
+            </span>
+            <button
+              type="button"
+              className={btn.primary}
+              onClick={() => {
+                setF(normalizeForm(recovered.form));
+                setRecovered(null);
+              }}
+            >
+              Restore them
+            </button>
+            <button
+              type="button"
+              className={btn.ghost}
+              onClick={() => {
+                forgetDraft();
+                setRecovered(null);
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        )}
         {locked && (
           <p className="rounded-xl bg-navy-50 px-4 py-2.5 text-sm text-navy-800">
             ℹ Students have answered this question {initial.answered} time{initial.answered === 1 ? "" : "s"}. You can correct it; it cannot be deleted, only archived.
@@ -487,7 +555,9 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
               Explanation <span className="font-normal text-muted">(students see it after answering; needed to publish)</span>
             </label>
             <textarea id="gz-expl" className={`${input} min-h-20`} value={f.explanation} onChange={(e) => up("explanation", e.target.value)} maxLength={1000} dir="ltr" />
+            <p className="mt-1 text-xs text-muted">Say why the right answer is right, so a student who got it wrong learns something. It is never shown before they answer.</p>
           </div>
+          <MediaFields value={f.media ?? {}} onChange={(m) => up("media", m)} />
         </Card>
 
         <Card className="grid gap-5 sm:grid-cols-2">
@@ -527,23 +597,34 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
             Tick the stages where this question can appear. One question can be used in several games.
             {isMatchType(f.qtype) ? " Matching questions go in matching-board stages." : " Matching-board stages only take matching questions."}
           </p>
-          {compatibleStages.length === 0 ? (
-            <p className="text-sm text-muted">No stage takes this type of question yet.</p>
+          {data.stages.length === 0 ? (
+            <p className="text-sm text-muted">No game has stages yet.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              {compatibleStages.map((s) => {
+              {data.stages.map((s) => {
                 const on = f.placements.some((p) => p.game === s.game_id && p.stage === s.stage);
+                const ok = fits(s);
                 return (
-                  <label key={`${s.game_id}-${s.stage}`} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${on ? "border-[#2f5bea] bg-[#eef2ff]" : "border-navy-100 hover:border-[#2f5bea]/50"}`}>
-                    <input type="checkbox" className="mt-0.5 accent-[#2f5bea]" checked={on} onChange={() => togglePlacement(s.game_id, s.stage)} />
+                  <label
+                    key={`${s.game_id}-${s.stage}`}
+                    className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${
+                      !ok ? "cursor-not-allowed border-dashed border-navy-100 bg-navy-50/50" : on ? "cursor-pointer border-[#2f5bea] bg-[#eef2ff]" : "cursor-pointer border-navy-100 hover:border-[#2f5bea]/50"
+                    }`}
+                  >
+                    <input type="checkbox" className="mt-0.5 accent-[#2f5bea]" checked={on} disabled={!ok && !on} onChange={() => togglePlacement(s.game_id, s.stage)} />
                     <span>
-                      <span className="block font-semibold text-navy-900">
+                      <span className={`block font-semibold ${ok ? "text-navy-900" : "text-muted"}`}>
                         Stage {s.stage} · {s.title}
                       </span>
                       <span className="text-xs text-muted">
                         {s.game_title}
                         {!s.is_active && " · stage off"}
                       </span>
+                      {!ok && (
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {s.mode === "board" ? "Matching board: takes Matching and Synonyms / Antonyms questions only." : "One question at a time: does not take matching-board questions."}
+                        </span>
+                      )}
                     </span>
                   </label>
                 );

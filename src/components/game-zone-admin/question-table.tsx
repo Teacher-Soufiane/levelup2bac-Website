@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { deleteQuestion, duplicateQuestion, loadQuestion, setQuestionStatus } from "@/app/[locale]/admin/game-zone/actions";
+import { bulkEditQuestions, deleteQuestion, duplicateQuestion, exportBank, loadQuestion, setQuestionStatus, type BulkEdit } from "@/app/[locale]/admin/game-zone/actions";
+import { formToRow, toCsv } from "@/lib/game-zone/csv";
+import type { EditorData } from "./question-editor";
 import { LEVEL_LABEL, QTYPE_INFO, questionTitle, type BankRow, type QStatus, type QuestionForm } from "@/lib/game-zone/admin";
 import { QuestionPreview } from "./preview";
 import { EmptyState, Pill, Spinner, StatusPill, btn, useConfirm, useToast } from "./ui";
@@ -17,12 +19,17 @@ export function QuestionTable({
   total,
   filtered,
   gameTitle,
+  editor,
+  params,
 }: {
   rows: Row[];
   base: string;
   total: number;
   filtered: boolean;
   gameTitle: Record<string, string>;
+  editor: EditorData;
+  /** The filters in the address bar, for the CSV export. */
+  params: Record<string, string>;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -55,6 +62,44 @@ export function QuestionTable({
     if (refused.length) toast("error", `${refused.length} not published: ${refused.slice(0, 3).map((x) => `${x.id} (${x.reason})`).join(", ")}${refused.length > 3 ? "…" : ""}`);
     setPicked(new Set());
     router.refresh();
+  };
+
+  const [editing, setEditing] = useState(false);
+  const [edit, setEdit] = useState<{ unit: string; area: string; difficulty: string; add: string; drop: string }>({ unit: "", area: "", difficulty: "", add: "", drop: "" });
+  const stageOf = (v: string) => (v ? { game: v.split(":")[0], stage: Number(v.split(":")[1]) } : undefined);
+  const applyEdit = async () => {
+    const change: BulkEdit = {
+      ...(edit.unit ? { unit: Number(edit.unit) } : {}),
+      ...(edit.area ? { area: edit.area } : {}),
+      ...(edit.difficulty ? { difficulty: edit.difficulty } : {}),
+      ...(edit.add ? { addStage: stageOf(edit.add) } : {}),
+      ...(edit.drop ? { removeStage: stageOf(edit.drop) } : {}),
+    };
+    if (!Object.keys(change).length) return toast("error", "Choose at least one thing to change.");
+    const list = visiblePicked;
+    if (!(await confirm({ title: `Change ${list.length} question${list.length === 1 ? "" : "s"}?`, body: "Each question is checked like in the editor. Questions that cannot take the change are left as they are and listed.", confirm: "Apply" }))) return;
+    setBusy("edit");
+    const r = await bulkEditQuestions(list, change);
+    setBusy(null);
+    if (!r.ok) return toast("error", r.error);
+    toast("ok", `${r.data.changed} question${r.data.changed === 1 ? "" : "s"} changed.`);
+    if (r.data.refused.length) toast("error", `${r.data.refused.length} not changed: ${r.data.refused.slice(0, 2).map((x) => `${x.id} (${x.reason})`).join(", ")}${r.data.refused.length > 2 ? "…" : ""}`);
+    setEditing(false);
+    setEdit({ unit: "", area: "", difficulty: "", add: "", drop: "" });
+    setPicked(new Set());
+    router.refresh();
+  };
+  const exportCsv = async () => {
+    setBusy("export");
+    const r = await exportBank(params);
+    setBusy(null);
+    if (!r.ok) return toast("error", r.error);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([toCsv(r.data.map(formToRow))], { type: "text/csv;charset=utf-8" }));
+    a.download = `question-bank-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("ok", `${r.data.length} question${r.data.length === 1 ? "" : "s"} exported.`);
   };
 
   const remove = async (r: Row) => {
@@ -130,16 +175,43 @@ export function QuestionTable({
             <button type="button" className={btn.ghost} disabled={busy !== null} onClick={() => bulk("archived")}>
               {busy === "bulk-archived" ? <Spinner /> : "🗄"} Archive
             </button>
+            <button type="button" className={btn.ghost} disabled={busy !== null} aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+              ⚙ Edit…
+            </button>
             <button type="button" className="text-muted hover:underline" onClick={() => setPicked(new Set())}>
               Clear selection
             </button>
           </>
         ) : (
           <span className="text-muted">
-            {total} question{total === 1 ? "" : "s"}. Tick questions to publish or archive several at once.
+            {total} question{total === 1 ? "" : "s"}. Tick questions to publish, archive or edit several at once.
           </span>
         )}
+        {visiblePicked.length === 0 && (
+          <button type="button" className={`${btn.ghost} ml-auto`} disabled={busy !== null} onClick={exportCsv}>
+            {busy === "export" ? <Spinner /> : "⬇"} Export {total} as CSV
+          </button>
+        )}
       </div>
+
+      {editing && visiblePicked.length > 0 && (
+        <div className="mb-3 grid gap-3 rounded-2xl border border-navy-100 bg-white p-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+          <p className="font-semibold text-navy-900 sm:col-span-3 lg:col-span-6">Change the {visiblePicked.length} selected questions · leave a box empty to keep it as it is</p>
+          <EditSelect label="Unit" value={edit.unit} onChange={(v) => setEdit((e) => ({ ...e, unit: v }))} options={editor.units.map((u) => [String(u.unit), `Unit ${u.unit} · ${u.title}`])} />
+          <EditSelect label="Skill" value={edit.area} onChange={(v) => setEdit((e) => ({ ...e, area: v }))} options={editor.areas.filter((a) => a.is_active !== false).map((a) => [a.id, a.title])} />
+          <EditSelect label="Difficulty" value={edit.difficulty} onChange={(v) => setEdit((e) => ({ ...e, difficulty: v }))} options={[["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]} />
+          <EditSelect label="Add to stage" value={edit.add} onChange={(v) => setEdit((e) => ({ ...e, add: v }))} options={editor.stages.map((st) => [`${st.game_id}:${st.stage}`, `${st.game_title} · ${st.stage}. ${st.title}`])} />
+          <EditSelect label="Remove from stage" value={edit.drop} onChange={(v) => setEdit((e) => ({ ...e, drop: v }))} options={editor.stages.map((st) => [`${st.game_id}:${st.stage}`, `${st.game_title} · ${st.stage}. ${st.title}`])} />
+          <div className="flex items-end gap-2">
+            <button type="button" className={btn.primary} disabled={busy !== null} onClick={applyEdit}>
+              {busy === "edit" ? <Spinner /> : null} Apply
+            </button>
+            <button type="button" className={btn.ghost} onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-navy-100 bg-white">
         <div className="overflow-x-auto">
@@ -255,5 +327,21 @@ export function QuestionTable({
         )}
       </dialog>
     </>
+  );
+}
+
+function EditSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <label className="grid gap-1">
+      <span className="text-xs font-semibold text-navy-900">{label}</span>
+      <select className="rounded-lg border border-navy-100 bg-white px-2 py-1.5 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">— no change —</option>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

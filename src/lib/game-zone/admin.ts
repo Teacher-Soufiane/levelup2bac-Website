@@ -1,3 +1,4 @@
+import { supabaseUrl } from "@/lib/supabase/env";
 /**
  * Game Admin: shared definitions for the admin screens (client and server).
  * The database (gz_admin_build) is the authority on what is valid; these only
@@ -130,6 +131,26 @@ export const SKILL_NAMES: Record<string, string> = {
   sentence_order: "Sentence order",
 };
 
+export type QuestionMedia = { image?: string | null; audio?: string | null; example?: string | null };
+
+export const MEDIA_BUCKET = "game-media";
+export const IMAGE_EXT = ["jpg", "png", "webp", "gif"];
+export const AUDIO_EXT = ["mp3", "m4a", "mp4", "wav", "ogg", "webm"];
+
+/** Path for a new picture or sound of a question: q/<random>.<ext> (the database checks this shape). */
+export function newMediaPath(file: File, kind: "image" | "audio") {
+  const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace("jpeg", "jpg");
+  const ok = kind === "image" ? IMAGE_EXT : AUDIO_EXT;
+  if (!ok.includes(ext)) return null;
+  return `q/${crypto.randomUUID()}.${ext}`;
+}
+
+/** Public address of a picture or sound of a question. */
+export function mediaUrl(path: string | null | undefined) {
+  if (!path) return null;
+  return `${supabaseUrl}/storage/v1/object/public/game-media/${path}`;
+}
+
 /** What the editor sends (and what gz_admin_form returns). */
 export type QuestionForm = {
   id?: string | null;
@@ -153,6 +174,8 @@ export type QuestionForm = {
   mask: string;
   root: string;
   placements: { game: string; stage: number }[];
+  /** Optional picture, sound (paths in the game-media bucket) and example sentence. */
+  media: QuestionMedia;
   /** Read only: how many answers students gave, and when it last changed. */
   answered?: number;
   updated_at?: string;
@@ -180,6 +203,7 @@ export function emptyForm(qtype: QType = "multiple_choice", unit = 1): QuestionF
     mask: "",
     root: "",
     placements: [],
+    media: {},
   };
 }
 
@@ -197,6 +221,7 @@ export function normalizeForm(raw: Partial<QuestionForm> & { qtype: QType }): Qu
     truth: raw.truth ?? null,
     relation: (raw.relation as QuestionForm["relation"]) ?? base.relation,
     placements: raw.placements ?? [],
+    media: raw.media ?? {},
   } as QuestionForm;
 }
 
@@ -218,6 +243,11 @@ export function formPayload(f: QuestionForm) {
     skill: f.skill || null,
     prompt: f.prompt.trim() || null,
     placements: f.placements,
+    media: {
+      image: f.media?.image || null,
+      audio: f.media?.audio || null,
+      example: f.media?.example?.trim() || null,
+    },
   };
   if (fields.has("options")) {
     // Empty option rows are dropped; the correct index follows its option.
@@ -274,4 +304,52 @@ export function adminMessage(message: string | undefined) {
   if (m.includes("violates foreign key")) return "This is still used elsewhere, so it cannot be changed or removed.";
   if (m.includes("violates check constraint")) return "One of the values is not allowed. Check the form and try again.";
   return "Something went wrong. Nothing was changed; please try again.";
+}
+
+/** The Question Bank filters, read from the address bar and checked against fixed lists. */
+export type BankFilter = {
+  q: string;
+  unit: number;
+  type: string;
+  difficulty: string;
+  status: string;
+  area: string;
+  game: string;
+  stage: number;
+  missing: boolean;
+  sort: "updated" | "unit";
+};
+
+export function readBankFilter(sp: Record<string, string | string[] | undefined>): BankFilter {
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+  return {
+    // The search text is stripped of characters that mean something in PostgREST filters.
+    q: one(sp.q).replace(/[,()%*\\:"]/g, " ").trim().slice(0, 80),
+    unit: Math.max(0, Math.min(10, Number(one(sp.unit)) || 0)),
+    type: isQType(one(sp.type)) ? one(sp.type) : "",
+    difficulty: (LEVELS as readonly string[]).includes(one(sp.difficulty)) ? one(sp.difficulty) : "",
+    status: (STATUSES as readonly string[]).includes(one(sp.status)) || one(sp.status) === "all" ? one(sp.status) : "",
+    area: /^[a-z_]{2,30}$/.test(one(sp.area)) ? one(sp.area) : "",
+    game: /^[a-z0-9-]{2,60}$/.test(one(sp.game)) ? one(sp.game) : "",
+    stage: Math.max(0, Math.min(5, Number(one(sp.stage)) || 0)),
+    missing: one(sp.missing) === "explanation",
+    sort: one(sp.sort) === "unit" ? "unit" : "updated",
+  };
+}
+
+/** Applies the bank filters to a gz_questions query (the stage filter needs gz_game_questions joined). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST builder types differ per select
+export function filterBank<Q extends { eq: any; neq: any; or: any }>(query: Q, f: BankFilter): Q {
+  let q = query;
+  if (f.unit >= 1) q = q.eq("unit", f.unit);
+  if (f.type) q = q.eq("qtype", f.type);
+  if (f.difficulty) q = q.eq("difficulty", f.difficulty);
+  if (f.area) q = q.eq("area", f.area);
+  if (f.status && f.status !== "all") q = q.eq("status", f.status);
+  else if (!f.status) q = q.neq("status", "archived");
+  if (f.missing) q = q.eq("explanation", "");
+  if (f.game) q = q.eq("gz_game_questions.game_id", f.game);
+  if (f.stage >= 1) q = q.eq("gz_game_questions.stage", f.stage);
+  if (f.q) q = q.or(`prompt.ilike.%${f.q}%,id.ilike.%${f.q}%,payload->>clue.ilike.%${f.q}%,explanation.ilike.%${f.q}%`);
+  return q;
 }
