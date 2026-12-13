@@ -348,3 +348,149 @@ export function MatchBoard({
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Type the answer (fill in the blank, word formation)
+// ---------------------------------------------------------------------------
+export function TextQuestion({
+  question,
+  busy,
+  shown,
+  onSubmit,
+}: {
+  question: GzQuestion;
+  busy: boolean;
+  shown: Shown;
+  onSubmit: (response: string[]) => void;
+}) {
+  const [value, setValue] = useState("");
+  const locked = busy || shown !== null;
+  const ready = value.trim().length > 0;
+  return (
+    <div>
+      <div className="mb-2"><SkillTag skill={question.skill} /></div>
+      <h2 className="text-xl leading-relaxed font-bold sm:text-2xl" dir="ltr">
+        <WithBlanks text={question.prompt} />
+      </h2>
+      {question.payload.root && (
+        <p className="mt-3 text-sm text-white/75" dir="ltr">
+          Use the word: <strong className="rounded-md bg-white/10 px-2 py-0.5 text-[#ffd84d] uppercase">{question.payload.root}</strong>
+        </p>
+      )}
+      <form
+        className="mt-6 flex flex-col items-center gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready && !locked) onSubmit([value.trim()]);
+        }}
+      >
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={locked}
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={120}
+          dir="ltr"
+          aria-label="Your answer"
+          placeholder="Type your answer…"
+          data-state={shown ? (shown.correct ? "right" : "wrong") : "idle"}
+          className={`gz-text-input w-full max-w-md ${shown && !shown.correct ? "gz-shake" : ""}`}
+        />
+        {shown && !shown.correct && shown.answer && (
+          <p className="text-center text-sm text-white/70">
+            The answer was <strong className="text-[#ffd84d]" dir="ltr">{shown.answer}</strong>
+          </p>
+        )}
+        {!shown && (
+          <button type="submit" className="gz-btn gz-btn-gold min-w-48" disabled={!ready || busy}>
+            {busy ? "Checking…" : "Check answer"}
+          </button>
+        )}
+      </form>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sentence ordering: tap the parts in order to build the sentence
+// ---------------------------------------------------------------------------
+export function OrderQuestion({
+  question,
+  busy,
+  shown,
+  onSubmit,
+}: {
+  question: GzQuestion;
+  busy: boolean;
+  shown: Shown;
+  onSubmit: (response: string[]) => void;
+}) {
+  const tokens = useMemo(() => question.payload.tokens ?? [], [question.payload.tokens]);
+  // Indexes into tokens, in the order the student placed them (parts can repeat, so not by text).
+  const [placed, setPlaced] = useState<number[]>([]);
+  const locked = busy || shown !== null;
+  const full = placed.length === tokens.length && tokens.length > 0;
+  const sentence = placed.map((i) => tokens[i]).join(" ");
+
+  return (
+    <div>
+      <div className="mb-2"><SkillTag skill={question.skill} /></div>
+      <h2 className="text-xl leading-relaxed font-bold sm:text-2xl">{question.prompt}</h2>
+
+      <div
+        dir="ltr"
+        aria-label="Your sentence"
+        className={`gz-order-line mt-6 ${shown ? (shown.correct ? "gz-order-right" : "gz-order-wrong gz-shake") : ""}`}
+      >
+        {placed.length === 0 && <span className="text-sm text-white/45">Tap the words below in the right order.</span>}
+        {placed.map((i, n) => (
+          <button
+            key={`${i}-${n}`}
+            type="button"
+            disabled={locked}
+            onClick={() => setPlaced((p) => p.filter((_, k) => k !== n))}
+            className="gz-chip gz-chip-placed"
+            aria-label={`Remove ${tokens[i]}`}
+          >
+            {tokens[i]}
+          </button>
+        ))}
+      </div>
+
+      {shown && !shown.correct && shown.answer && (
+        <p className="mt-3 text-center text-sm text-white/70">
+          The sentence was <strong className="text-[#ffd84d]" dir="ltr">{shown.answer}</strong>
+        </p>
+      )}
+
+      {!shown && (
+        <>
+          <div dir="ltr" className="mt-5 flex flex-wrap justify-center gap-2">
+            {tokens.map((t, i) => (
+              <button
+                key={i}
+                type="button"
+                disabled={locked || placed.includes(i)}
+                onClick={() => setPlaced((p) => [...p, i])}
+                className="gz-chip"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button type="button" className="gz-btn gz-btn-ghost" disabled={locked || placed.length === 0} onClick={() => setPlaced([])}>
+              Start again
+            </button>
+            <button type="button" className="gz-btn gz-btn-gold min-w-48" disabled={!full || busy} onClick={() => onSubmit([sentence])}>
+              {busy ? "Checking…" : "Check sentence"}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

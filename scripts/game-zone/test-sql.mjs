@@ -37,7 +37,14 @@ insert into public.profiles (id, email, is_active) values ('${A}', 'a@x', true),
 `);
 await db.exec(readFileSync(`${repo}/supabase/migrations/20261224000000_game_zone.sql`, "utf8"));
 await db.exec(readFileSync(`${repo}/supabase/migrations/20261224000100_game_zone_unit_01_questions.sql`, "utf8"));
-ok(true, "migration and Unit 1 bank load");
+// GZ_ONLY_GAME=1 tests the game as first shipped; by default the Game Admin migration is loaded too,
+// and the same game tests must still pass (the admin changes must not change how the game plays).
+const WITH_ADMIN = process.env.GZ_ONLY_GAME !== "1";
+if (WITH_ADMIN) {
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20261225000010_game_admin.sql`, "utf8"));
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20261225000100_game_admin_2.sql`, "utf8"));
+}
+ok(true, `migrations load${WITH_ADMIN ? " (with Game Admin)" : ""}`);
 
 const keys = new Map((await db.query("select question_id, answer from public.gz_question_keys")).rows.map((r) => [r.question_id, r.answer]));
 const kinds = new Map((await db.query("select id, kind from public.gz_questions")).rows.map((r) => [r.id, r.kind]));
@@ -158,6 +165,11 @@ const ov = await as(A, () => one("select public.gz_overview('lost-treasure') as 
 ok(ov.xp_total > 0 && ov.history.length === 3 && ov.units["1"] === 120 && ov.active === null, `overview: ${ov.xp_total} XP, ${ov.history.length} finished runs, unit 1 has ${ov.units["1"]} questions`);
 const noUnit = await as(A, () => err(db.query("select public.gz_start('lost-treasure', 2, 'easy', true)")));
 ok(noUnit && noUnit.includes("no_questions"), "units without questions cannot be started");
+
+if (WITH_ADMIN) {
+  const { adminTests } = await import("./test-admin-sql.mjs");
+  failures += await adminTests({ db, as, one, rpc, err, ok: (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); return c; }, A, B, keys });
+}
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
 process.exit(failures ? 1 : 0);

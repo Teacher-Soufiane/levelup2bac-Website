@@ -22,10 +22,10 @@ export function LockIcon({ className = "h-5 w-5" }: { className?: string }) {
   );
 }
 
-export function KeyRibbon({ keys, highlight }: { keys: number; highlight?: number | null }) {
+export function KeyRibbon({ keys, highlight, total = 5 }: { keys: number; highlight?: number | null; total?: number }) {
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2" role="img" aria-label={`${keys} of 5 golden keys`}>
-      {[1, 2, 3, 4, 5].map((n) => (
+    <div className="flex items-center gap-1.5 sm:gap-2" role="img" aria-label={`${keys} of ${total} golden keys`}>
+      {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
         <span key={n} className={`gz-key-slot ${highlight === n ? "gz-key-fly" : ""}`} data-on={n <= keys ? "1" : "0"}>
           {n <= keys ? <KeyIcon className="h-5 w-5 text-[#5a3c00]" /> : <LockIcon className="h-4 w-4 text-white/40" />}
         </span>

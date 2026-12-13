@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getResults, nextRound, startAdventure, submitAnswer } from "@/app/[locale]/games/actions";
-import { BADGES, LEVELS, STAGES, STORY, UNITS } from "@/lib/game-zone/lost-treasure";
-import type { Difficulty, GzAnswerResult, GzError, GzOverview, GzResults, GzRound, GzSession } from "@/lib/game-zone/types";
+import { GAME_ID, LEVELS, STORY, UNITS, badgeLabel, stagesFrom } from "@/lib/game-zone/lost-treasure";
+import type { Difficulty, GzAnswerResult, GzBadgeInfo, GzError, GzGameMeta, GzOverview, GzResults, GzRound, GzSession } from "@/lib/game-zone/types";
 import { DIFFICULTIES } from "@/lib/game-zone/types";
 import { IslandMap } from "./island-map";
-import { ChoiceQuestion, LettersQuestion, MatchBoard } from "./questions";
+import { ChoiceQuestion, LettersQuestion, MatchBoard, OrderQuestion, TextQuestion } from "./questions";
 import { play, readPref, savePref, startMusic, stopMusic } from "./sound";
 import { Chest, Confetti, KeyIcon, KeyRibbon, TimerBar, useCountdown, XpPop } from "./ui";
 import "./game-zone.css";
@@ -42,7 +42,34 @@ function formatTime(seconds: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function LostTreasureGame({ locale, initial }: { locale: string; initial: GzOverview }) {
+type BadgeMap = Record<string, Pick<GzBadgeInfo, "title" | "icon" | "description">>;
+const toMap = (list: GzBadgeInfo[] | undefined): BadgeMap => Object.fromEntries((list ?? []).map((b) => [b.id, b]));
+
+/**
+ * One adventure game (The Lost Treasure, or any game made from it in the Game
+ * Admin). Story, stages, units, rewards and badges come from the database.
+ */
+export function LostTreasureGame({ locale, initial, game }: { locale: string; initial: GzOverview; game: GzGameMeta }) {
+  const isLT = game.id === GAME_ID;
+  const story = {
+    title: game.title,
+    eyebrow: isLT ? STORY.eyebrow : "LEVEL-UP GAME ZONE",
+    legend: game.instructions || (isLT ? STORY.legend : ""),
+    legendAr: isLT ? STORY.legendAr : "",
+    mission: game.description || (isLT ? STORY.mission : ""),
+  };
+  const unitNames = UNITS.map((u, i) => game.unit_titles?.[String(i + 1)] ?? u);
+  const R = {
+    correct: game.rewards?.correct ?? 10,
+    speed: game.rewards?.speed ?? 5,
+    combo: game.rewards?.combo ?? 15,
+    every: game.rewards?.combo_every ?? 3,
+    stage: game.rewards?.stage ?? 20,
+    game: game.rewards?.game ?? 50,
+  };
+  const [badgeInfo, setBadgeInfo] = useState<BadgeMap>(() =>
+    Object.fromEntries(initial.badges.filter((b) => b.title).map((b) => [b.badge, { title: b.title!, icon: b.icon ?? "🏅", description: b.description ?? "" }])),
+  );
   const [active, setActive] = useState<GzSession | null>(initial.active);
   const [screen, setScreen] = useState<Screen>("intro");
   const [session, setSession] = useState<GzSession | null>(initial.active);
@@ -111,7 +138,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
     sound("click");
     setBusy(true);
     setError(null);
-    const res = await startAdventure(unit, difficulty, true);
+    const res = await startAdventure(game.id, unit, difficulty, true);
     setBusy(false);
     if (!res.ok) return fail(res.error);
     setSession(res.data);
@@ -132,12 +159,13 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
   const handle = (r: GzAnswerResult) => {
     setSession(r.session);
     setLast(r);
+    if (r.new_badge_info?.length) setBadgeInfo((m) => ({ ...m, ...toMap(r.new_badge_info) }));
     setAnswered((n) => n + 1);
     if (r.correct) {
       sound(r.combo_hit ? "combo" : "correct");
-      pop(`+${10 + (r.fast ? 5 : 0)}`);
-      if (r.fast) setTimeout(() => pop("⚡ speed +5", "blue"), 250);
-      if (r.combo_hit) setTimeout(() => pop("🔥 combo +15", "gold"), 500);
+      pop(`+${R.correct + (r.fast ? R.speed : 0)}`);
+      if (r.fast && R.speed) setTimeout(() => pop(`⚡ speed +${R.speed}`, "blue"), 250);
+      if (r.combo_hit && R.combo) setTimeout(() => pop(`🔥 combo +${R.combo}`, "gold"), 500);
     } else {
       sound("wrong");
     }
@@ -188,6 +216,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
     setBusy(false);
     if (!res.ok) return fail(res.error);
     setResults(res.data);
+    if (res.data.badge_info?.length) setBadgeInfo((m) => ({ ...m, ...toMap(res.data.badge_info) }));
     setScreen("results");
   };
 
@@ -204,7 +233,9 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
   }, [left, timerOn, sound]);
 
   // ---- Layout -------------------------------------------------------------
-  const stageInfo = STAGES[Math.min(session?.stage ?? 1, 5) - 1];
+  const stages = stagesFrom(session?.stages ?? game.stages);
+  const plan = session?.stage_plan?.length ? session.stage_plan : [1, 2, 3, 4, 5];
+  const stageInfo = stages[Math.min(session?.stage ?? 1, 5) - 1];
   // Single-question rounds: the round object is not changed by answering, so this
   // stays the answered question while its feedback is shown.
   const playQuestion = round?.questions.find((q) => !q.answered);
@@ -217,7 +248,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
           <Link href={`/${locale}/games`} className="gz-btn gz-btn-ghost px-3 py-2 text-sm" aria-label="Back to the Game Zone">
             <span aria-hidden>←</span> <span className="hidden sm:inline">Game Zone</span>
           </Link>
-          {session && screen !== "intro" && screen !== "setup" && <KeyRibbon keys={session.keys} highlight={screen === "stageComplete" ? session.keys : null} />}
+          {session && screen !== "intro" && screen !== "setup" && <KeyRibbon keys={session.keys} total={plan.length} highlight={screen === "stageComplete" ? session.keys : null} />}
           <div className="ms-auto flex items-center gap-2">
             {session && screen !== "intro" && screen !== "setup" && (
               <span className="relative rounded-full bg-white/10 px-3 py-1.5 text-sm font-extrabold">
@@ -270,19 +301,19 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
           {screen === "intro" && (
             <section className="gz-rise grid items-center gap-8 md:grid-cols-[1.2fr_1fr]">
               <div>
-                <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">{STORY.eyebrow}</p>
-                <h1 className="gz-title mt-2 text-5xl leading-none sm:text-6xl">{STORY.title.toUpperCase()}</h1>
-                <p className="mt-5 text-lg leading-relaxed text-white/85 italic">“{STORY.legend}”</p>
-                <Ar className="mt-2">{STORY.legendAr}</Ar>
+                <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">{story.eyebrow}</p>
+                <h1 className="gz-title mt-2 text-5xl leading-none sm:text-6xl">{story.title.toUpperCase()}</h1>
+                {story.legend && <p className="mt-5 text-lg leading-relaxed text-white/85 italic">“{story.legend}”</p>}
+                {story.legendAr && <Ar className="mt-2">{story.legendAr}</Ar>}
                 <div className="gz-card mt-6 p-5">
                   <p className="text-sm font-black tracking-wider text-[#ffd84d] uppercase">Your mission</p>
-                  <p className="mt-1 text-white/85">{STORY.mission}</p>
+                  {story.mission && <p className="mt-1 text-white/85">{story.mission}</p>}
                   <ul className="mt-4 grid grid-cols-2 gap-2 text-sm text-white/80 sm:grid-cols-3">
-                    <li>✅ Correct answer: <b>+10 XP</b></li>
-                    <li>⚡ Fast answer: <b>+5</b></li>
-                    <li>🔥 3 in a row: <b>+15</b></li>
-                    <li>🗝️ Stage done: <b>+20</b></li>
-                    <li>🏆 Treasure: <b>+50</b></li>
+                    <li>✅ Correct answer: <b>+{R.correct} XP</b></li>
+                    {R.speed > 0 && <li>⚡ Fast answer: <b>+{R.speed}</b></li>}
+                    {R.combo > 0 && <li>🔥 {R.every} in a row: <b>+{R.combo}</b></li>}
+                    {R.stage > 0 && <li>🗝️ Stage done: <b>+{R.stage}</b></li>}
+                    {R.game > 0 && <li>🏆 {isLT ? "Treasure" : "Game finished"}: <b>+{R.game}</b></li>}
                     <li>💪 Mistakes cost <b>nothing</b></li>
                   </ul>
                 </div>
@@ -323,7 +354,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
 
               <h2 className="mt-7 text-sm font-black tracking-wider text-[#8fb2ff] uppercase">1 · Choose a unit</h2>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {UNITS.map((name, i) => {
+                {unitNames.map((name, i) => {
                   const n = i + 1;
                   const count = initial.units[String(n)] ?? 0;
                   return (
@@ -373,15 +404,17 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff]">
-                    UNIT {session.unit} · {UNITS[session.unit - 1]?.toUpperCase()} · {LEVELS[session.difficulty].label.toUpperCase()}
+                    UNIT {session.unit} · {unitNames[session.unit - 1]?.toUpperCase()} · {LEVELS[session.difficulty].label.toUpperCase()}
                   </p>
                   <h1 className="gz-title text-3xl sm:text-4xl">The island map</h1>
                 </div>
-                <p className="text-sm text-white/70">Keys: {session.keys} / 5</p>
+                <p className="text-sm text-white/70">Keys: {session.keys} / {plan.length}</p>
               </div>
               <div className="gz-card mt-4 overflow-hidden p-2 sm:p-3">
                 <IslandMap
                   stage={session.stage}
+                  plan={plan}
+                  names={stages.map((s) => s.name)}
                   onOpen={() => {
                     sound("click");
                     setScreen("stageIntro");
@@ -389,8 +422,9 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                 />
               </div>
               <ol className="mt-4 grid gap-2 sm:grid-cols-5">
-                {STAGES.map((s) => {
-                  const done = s.n < session.stage;
+                {stages.map((s) => {
+                  const inPlan = plan.includes(s.n);
+                  const done = inPlan && s.n < session.stage;
                   const current = s.n === session.stage;
                   return (
                     <li key={s.n}>
@@ -403,7 +437,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                       >
                         <span className="block text-xs font-black text-[#8fb2ff]">STAGE {s.n}</span>
                         <span className="font-bold">{s.name}</span>
-                        <span className="block text-xs text-white/60">{done ? "🗝️ Key collected" : current ? "▶ Open" : "🔒 Locked"}</span>
+                        <span className="block text-xs text-white/60">{!inPlan ? "— Not in this unit" : done ? "🗝️ Key collected" : current ? "▶ Open" : "🔒 Locked"}</span>
                       </button>
                     </li>
                   );
@@ -423,7 +457,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
             <section className="gz-rise mx-auto w-full max-w-2xl">
               <div className="gz-card p-6 sm:p-8">
                 <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">
-                  STAGE {stageInfo.n} OF 5 · {stageInfo.type.toUpperCase()}
+                  STAGE {Math.max(1, plan.indexOf(stageInfo.n) + 1)} OF {plan.length} · {stageInfo.type.toUpperCase()}
                 </p>
                 <h1 className="gz-title mt-1 text-4xl sm:text-5xl">{stageInfo.name}</h1>
                 <p className="mt-2 font-semibold text-[#ffd84d]">{stageInfo.tagline}</p>
@@ -459,7 +493,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
             <section className="mx-auto w-full max-w-3xl">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff]">STAGE {round.stage} · {STAGES[round.stage - 1].name.toUpperCase()}</p>
+                  <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff]">STAGE {round.stage} · {stages[round.stage - 1].name.toUpperCase()}</p>
                   <div className="mt-1 flex items-center gap-2">
                     <div className="h-2.5 w-40 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Stage progress" aria-valuenow={session.stage_correct} aria-valuemax={session.stage_need}>
                       <div
@@ -483,6 +517,10 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                   <MatchBoard round={round} expired={expired} onAnswer={answerPair} onFinished={afterRound} />
                 ) : playQuestion?.kind === "letters" ? (
                   <LettersQuestion key={playQuestion.id} question={playQuestion} busy={busy} shown={shown} onSubmit={answerSingle} />
+                ) : playQuestion?.kind === "text" ? (
+                  <TextQuestion key={playQuestion.id} question={playQuestion} busy={busy} shown={shown} onSubmit={answerSingle} />
+                ) : playQuestion?.kind === "order" ? (
+                  <OrderQuestion key={playQuestion.id} question={playQuestion} busy={busy} shown={shown} onSubmit={answerSingle} />
                 ) : playQuestion ? (
                   <ChoiceQuestion key={playQuestion.id} question={playQuestion} busy={busy} shown={shown} onSubmit={answerSingle} />
                 ) : null}
@@ -493,7 +531,7 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                       {shown.correct ? "✓ Correct!" : left <= 0 && !shown.correct ? "⏱ Time's up!" : "✗ Not quite."}
                       {shown.correct && (
                         <span className="ms-2 text-sm font-bold text-[#ffd84d]">
-                          +{shown.points - (shown.stage_complete ? 20 : 0) - (shown.game_complete ? 50 : 0)} points
+                          +{shown.points - (shown.stage_complete ? R.stage : 0) - (shown.game_complete ? R.game : 0)} points
                           {shown.fast ? " · ⚡ fast" : ""}
                           {shown.combo_hit ? " · 🔥 combo" : ""}
                         </span>
@@ -524,9 +562,9 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                 <KeyIcon className="h-20 w-20 text-[#5a3c00]" />
               </div>
               <p className="mt-6 text-xs font-black tracking-[0.25em] text-[#8fb2ff]">STAGE {last.completed_stage} COMPLETE</p>
-              <h1 className="gz-title mt-1 text-4xl sm:text-5xl">Golden key {session.keys} of 5!</h1>
+              <h1 className="gz-title mt-1 text-4xl sm:text-5xl">Golden key {session.keys} of {plan.length}!</h1>
               <p className="mt-3 text-white/80">
-                {STAGES[(last.completed_stage ?? 1) - 1].name} is behind you. <b className="text-[#ffd84d]">+20 points</b> stage bonus.
+                {stages[(last.completed_stage ?? 1) - 1].name} is behind you.{R.stage > 0 && <> <b className="text-[#ffd84d]">+{R.stage} points</b> stage bonus.</>}
               </p>
               <Ar className="mt-2">أحسنت! حصلت على مفتاح ذهبي جديد.</Ar>
               <div className="mt-6 flex justify-center gap-6 text-sm">
@@ -561,9 +599,9 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
               <div className="flex justify-center">
                 <Chest open className="h-64 w-64 sm:h-80 sm:w-80" />
               </div>
-              <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">THE FINAL GUARDIAN IS DEFEATED</p>
-              <h1 className="gz-title mt-1 text-4xl sm:text-6xl">You found the Lost Treasure!</h1>
-              <Ar className="mt-2">مبروك! لقد وجدت الكنز المفقود.</Ar>
+              <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">{isLT ? "THE FINAL GUARDIAN IS DEFEATED" : "ALL STAGES COMPLETE"}</p>
+              <h1 className="gz-title mt-1 text-4xl sm:text-6xl">{isLT ? "You found the Lost Treasure!" : `You finished ${game.title}!`}</h1>
+              <Ar className="mt-2">{isLT ? "مبروك! لقد وجدت الكنز المفقود." : "مبروك! أنهيت اللعبة."}</Ar>
               <p className="mt-4 text-lg">
                 <b className="text-[#ffd84d]">{session.score}</b> points · <b className="text-[#ffd84d]">+{session.xp} XP</b> added to your Game Zone total
               </p>
@@ -571,9 +609,9 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   {last!.new_badges.map((b) => (
                     <div key={b} className="gz-card gz-pop px-5 py-3">
-                      <div className="text-3xl">{BADGES[b]?.icon ?? "🏅"}</div>
-                      <div className="font-black">{BADGES[b]?.name ?? b}</div>
-                      <div className="text-xs text-white/70">{BADGES[b]?.text}</div>
+                      <div className="text-3xl">{badgeLabel(b, badgeInfo).icon}</div>
+                      <div className="font-black">{badgeLabel(b, badgeInfo).name}</div>
+                      <div className="text-xs text-white/70">{badgeLabel(b, badgeInfo).text}</div>
                     </div>
                   ))}
                 </div>
@@ -589,6 +627,8 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
           {screen === "results" && results && (
             <ResultsView
               results={results}
+              stages={stages}
+              badges={badgeInfo}
               locale={locale}
               onReplay={() => {
                 setSession(null);
@@ -602,11 +642,24 @@ export function LostTreasureGame({ locale, initial }: { locale: string; initial:
   );
 }
 
-function ResultsView({ results, locale, onReplay }: { results: GzResults; locale: string; onReplay: () => void }) {
+function ResultsView({
+  results,
+  locale,
+  onReplay,
+  stages,
+  badges,
+}: {
+  results: GzResults;
+  locale: string;
+  onReplay: () => void;
+  stages: ReturnType<typeof stagesFrom>;
+  badges: BadgeMap;
+}) {
   const s = results.session;
+  const plan = s.stage_plan?.length ? s.stage_plan : [1, 2, 3, 4, 5];
   const total = s.correct + s.wrong;
   const accuracy = total ? Math.round((s.correct / total) * 100) : 0;
-  const stagesDone = Math.min(s.stage - 1, 5);
+  const stagesDone = plan.filter((n) => n < s.stage).length;
   const tiles = [
     ["Total score", `${s.score}`, "⭐"],
     ["XP earned", `+${s.xp}`, "✨"],
@@ -614,8 +667,8 @@ function ResultsView({ results, locale, onReplay }: { results: GzResults; locale
     ["Incorrect answers", `${s.wrong}`, "❌"],
     ["Accuracy", `${accuracy}%`, "🎯"],
     ["Completion time", formatTime(results.seconds), "⏱"],
-    ["Stages completed", `${stagesDone} / 5`, "🗺️"],
-    ["Keys collected", `${s.keys} / 5`, "🗝️"],
+    ["Stages completed", `${stagesDone} / ${plan.length}`, "🗺️"],
+    ["Keys collected", `${s.keys} / ${plan.length}`, "🗝️"],
     ["Best combo", `${s.best_combo}`, "🔥"],
   ] as const;
   const xp = results.xp_by_reason;
@@ -652,7 +705,7 @@ function ResultsView({ results, locale, onReplay }: { results: GzResults; locale
             <div className="mt-2 flex flex-wrap gap-2">
               {results.badges.map((b) => (
                 <span key={b} className="rounded-full bg-white/10 px-3 py-1 font-bold">
-                  {BADGES[b]?.icon} {BADGES[b]?.name ?? b}
+                  {badgeLabel(b, badges).icon} {badgeLabel(b, badges).name}
                 </span>
               ))}
             </div>
@@ -670,7 +723,7 @@ function ResultsView({ results, locale, onReplay }: { results: GzResults; locale
           {results.mistakes.map((m, i) => (
             <li key={i} className="gz-card p-4">
               <p className="text-xs font-black tracking-wider text-[#8fb2ff] uppercase">
-                Stage {m.stage} · {STAGES[m.stage - 1]?.name}
+                Stage {m.stage} · {stages[m.stage - 1]?.name}
               </p>
               <p className="mt-1 font-bold">{m.kind === "letters" ? m.clue : m.kind === "match" ? `Match: ${m.prompt}` : m.prompt}</p>
               <p className="mt-2 text-sm">

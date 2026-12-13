@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { requireProfile } from "@/lib/auth";
-import { BADGES, LEVELS, UNITS, UPCOMING_GAMES } from "@/lib/game-zone/lost-treasure";
+import { createClient } from "@/lib/supabase/server";
+import { courseImageUrl } from "@/lib/course-page";
+import { GAME_ID, LEVELS, UNITS, UPCOMING_GAMES, badgeLabel } from "@/lib/game-zone/lost-treasure";
+import type { GzOverview } from "@/lib/game-zone/types";
 import { getOverview } from "./actions";
+
+type HubGame = { id: string; title: string; description: string; thumbnail_path: string | null; category: string; units: number[] };
 
 export const metadata: Metadata = { title: "Game Zone" };
 
@@ -13,8 +18,27 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireProfile(locale);
-  const res = await getOverview();
+  // Games students can play: published and switched on, in the admin's order.
+  const supabase = await createClient();
+  const { data: list } = await supabase
+    .from("gz_games")
+    .select("id, title, description, thumbnail_path, category, units")
+    .eq("is_published", true)
+    .eq("is_active", true)
+    .order("position")
+    .order("title");
+  const games = (list ?? []) as HubGame[];
+  const res = await getOverview(games[0]?.id ?? GAME_ID);
   const o = res.ok ? res.data : null;
+  const overviews = new Map<string, GzOverview>();
+  if (o && games[0]) overviews.set(games[0].id, o);
+  await Promise.all(
+    games.slice(1).map(async (g) => {
+      const r = await getOverview(g.id);
+      if (r.ok) overviews.set(g.id, r.data);
+    }),
+  );
+  const unitName = (n: number) => o?.game?.unit_titles?.[String(n)] ?? UNITS[n - 1];
 
   return (
     <div className="bg-[linear-gradient(180deg,#0a1a47,#06102e)] text-white">
@@ -52,8 +76,8 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
                 {o.badges.length ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {o.badges.map((b) => (
-                      <span key={b.badge} title={BADGES[b.badge]?.text} className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">
-                        {BADGES[b.badge]?.icon} {BADGES[b.badge]?.name ?? b.badge}
+                      <span key={b.badge} title={b.description ?? badgeLabel(b.badge).text} className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">
+                        {b.icon ?? badgeLabel(b.badge).icon} {b.title ?? badgeLabel(b.badge).name}
                       </span>
                     ))}
                   </div>
@@ -63,30 +87,59 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
               </div>
             </div>
 
-            <h2 className="mt-12 text-xs font-black tracking-[0.25em] text-[#8fb2ff]" dir="ltr">GAME 01</h2>
-            <Link
-              href={`/${locale}/games/lost-treasure`}
-              dir="ltr"
-              className="group mt-3 grid overflow-hidden rounded-3xl border border-gold-400/40 bg-[radial-gradient(700px_300px_at_90%_0%,rgba(47,107,255,0.45),transparent),linear-gradient(135deg,#112c73,#0a1a47)] shadow-[0_30px_60px_-30px_rgba(241,201,86,0.5)] transition hover:-translate-y-1 sm:grid-cols-[1.4fr_1fr]"
-            >
-              <div className="p-7 sm:p-9">
-                <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff]">ADVENTURE · VOCABULARY</p>
-                <h3 className="mt-1 font-display text-4xl font-extrabold text-gold-300 sm:text-5xl">THE LOST TREASURE</h3>
-                <p className="mt-3 max-w-md text-white/80">
-                  Explore a forgotten island, beat five vocabulary challenges, collect five golden keys and open the legendary chest.
-                </p>
-                <p className="mt-4 text-sm text-white/60">
-                  Unit 1 · {UNITS[0]} · Easy / Medium / Hard
-                </p>
-                <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-black text-navy-950 shadow-[0_5px_0_#b8901f]">
-                  {o.active ? `▶ Continue (stage ${Math.min(o.active.stage, 5)} · ${LEVELS[o.active.difficulty].label})` : "▶ Play now"}
-                </span>
-              </div>
-              <div className="relative hidden items-center justify-center sm:flex" aria-hidden>
-                <div className="text-[9rem] leading-none drop-shadow-[0_10px_30px_rgba(241,201,86,0.45)] transition group-hover:scale-110">🏝️</div>
-                <div className="absolute end-10 bottom-8 text-6xl">🗝️</div>
-              </div>
-            </Link>
+            {games.length === 0 && (
+              <p className="mt-12 rounded-2xl border border-white/15 bg-white/5 px-5 py-6 text-white/80" dir="ltr">
+                No game is open right now. Come back soon!
+              </p>
+            )}
+            {games.map((g, i) => {
+              const ov = overviews.get(g.id);
+              const playable = Object.keys(ov?.units ?? {})
+                .map(Number)
+                .sort((x, y) => x - y);
+              const thumb = courseImageUrl(g.thumbnail_path);
+              const isLT = g.id === GAME_ID;
+              return (
+                <div key={g.id}>
+                  <h2 className="mt-12 text-xs font-black tracking-[0.25em] text-[#8fb2ff]" dir="ltr">
+                    GAME {String(i + 1).padStart(2, "0")}
+                  </h2>
+                  <Link
+                    href={`/${locale}/games/${g.id}`}
+                    dir="ltr"
+                    className="group mt-3 grid overflow-hidden rounded-3xl border border-gold-400/40 bg-[radial-gradient(700px_300px_at_90%_0%,rgba(47,107,255,0.45),transparent),linear-gradient(135deg,#112c73,#0a1a47)] shadow-[0_30px_60px_-30px_rgba(241,201,86,0.5)] transition hover:-translate-y-1 sm:grid-cols-[1.4fr_1fr]"
+                  >
+                    <div className="p-7 sm:p-9">
+                      <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff] uppercase">Adventure · {g.category}</p>
+                      <h3 className="mt-1 font-display text-4xl font-extrabold text-gold-300 uppercase sm:text-5xl">{g.title}</h3>
+                      {g.description && <p className="mt-3 max-w-md text-white/80">{g.description}</p>}
+                      <p className="mt-4 text-sm text-white/60">
+                        {playable.length === 0
+                          ? "Questions coming soon"
+                          : playable.length === 1
+                            ? `Unit ${playable[0]} · ${unitName(playable[0])}`
+                            : `Units ${playable.join(", ")}`}{" "}
+                        · Easy / Medium / Hard
+                      </p>
+                      <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-black text-navy-950 shadow-[0_5px_0_#b8901f]">
+                        {ov?.active ? `▶ Continue (stage ${Math.min(ov.active.stage, 5)} · ${LEVELS[ov.active.difficulty].label})` : "▶ Play now"}
+                      </span>
+                    </div>
+                    <div className="relative hidden items-center justify-center overflow-hidden sm:flex" aria-hidden>
+                      {thumb ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded picture of any size, served by storage
+                        <img src={thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:scale-105" />
+                      ) : (
+                        <>
+                          <div className="text-[9rem] leading-none drop-shadow-[0_10px_30px_rgba(241,201,86,0.45)] transition group-hover:scale-110">{isLT ? "🏝️" : "🎮"}</div>
+                          <div className="absolute end-10 bottom-8 text-6xl">🗝️</div>
+                        </>
+                      )}
+                    </div>
+                  </Link>
+                </div>
+              );
+            })}
 
             {o.history.length > 0 && (
               <div className="mt-8" dir="ltr">

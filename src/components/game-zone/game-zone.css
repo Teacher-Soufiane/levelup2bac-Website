@@ -25,6 +25,21 @@ body:has(.gz-root) > footer {
   position: relative;
   overflow-x: hidden;
 }
+/* The Game Admin preview: the same look in a box, without taking over the page. */
+.gz-preview {
+  --gz-navy: #0a1a47;
+  --gz-deep: #06102e;
+  --gz-cobalt: #1f4fd8;
+  --gz-cobalt-2: #2f6bff;
+  --gz-gold: #f1c956;
+  --gz-gold-2: #ffd84d;
+  --gz-green: #2fbf71;
+  --gz-red: #ef4d5a;
+  color: #fff;
+  background:
+    radial-gradient(600px 300px at 90% -20%, rgb(47 107 255 / 0.35), transparent 60%),
+    linear-gradient(180deg, var(--gz-navy), var(--gz-deep));
+}
 .gz-root::before {
   /* faint stars */
   content: "";
@@ -132,6 +147,82 @@ body:has(.gz-root) > footer {
 }
 .gz-option[data-state="dim"] {
   opacity: 0.45;
+}
+
+/* Type the answer */
+.gz-text-input {
+  border-radius: 1rem;
+  padding: 0.9rem 1.1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+  border: 2px solid rgb(255 255 255 / 0.2);
+  outline: none;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.gz-text-input::placeholder {
+  color: rgb(255 255 255 / 0.4);
+  font-weight: 500;
+}
+.gz-text-input:focus {
+  border-color: var(--gz-gold);
+  background: rgb(241 201 86 / 0.1);
+}
+.gz-text-input[data-state="right"] {
+  border-color: var(--gz-green);
+  background: rgb(47 191 113 / 0.2);
+}
+.gz-text-input[data-state="wrong"] {
+  border-color: var(--gz-red);
+  background: rgb(239 77 90 / 0.18);
+}
+
+/* Sentence ordering */
+.gz-order-line {
+  min-height: 4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  border: 2px dashed rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.04);
+}
+.gz-order-right {
+  border-style: solid;
+  border-color: var(--gz-green);
+  background: rgb(47 191 113 / 0.15);
+}
+.gz-order-wrong {
+  border-style: solid;
+  border-color: var(--gz-red);
+  background: rgb(239 77 90 / 0.14);
+}
+.gz-chip {
+  border-radius: 0.8rem;
+  padding: 0.55rem 0.9rem;
+  font-weight: 700;
+  background: rgb(255 255 255 / 0.1);
+  border: 2px solid rgb(255 255 255 / 0.18);
+  transition: transform 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+.gz-chip:not(:disabled):hover {
+  border-color: rgb(241 201 86 / 0.7);
+  transform: translateY(-1px);
+}
+.gz-chip:disabled {
+  opacity: 0.3;
+}
+.gz-chip-placed {
+  background: rgb(241 201 86 / 0.18);
+  border-color: rgb(241 201 86 / 0.6);
+}
+.gz-chip-placed:disabled {
+  opacity: 1;
 }
 
 .gz-letter {

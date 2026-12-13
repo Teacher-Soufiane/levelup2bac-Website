@@ -1,7 +1,6 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { GAME_ID } from "@/lib/game-zone/lost-treasure";
 import type {
   Difficulty,
   GzActionResult,
@@ -21,6 +20,7 @@ import type {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const QUESTION_RE = /^[a-z0-9-]{3,60}$/;
+const GAME_RE = /^[a-z0-9-]{2,40}$/;
 const KNOWN: GzError[] = ["not_allowed", "no_questions", "not_pending", "not_active", "not_found", "no_game"];
 
 function failure(error: { message?: string; code?: string } | null): { ok: false; error: GzError } {
@@ -30,19 +30,21 @@ function failure(error: { message?: string; code?: string } | null): { ok: false
   return { ok: false, error: KNOWN.find((c) => message.includes(c)) ?? "server" };
 }
 
-export async function getOverview(): Promise<GzActionResult<GzOverview>> {
+export async function getOverview(gameId: string): Promise<GzActionResult<GzOverview>> {
+  if (!GAME_RE.test(gameId)) return { ok: false, error: "no_game" };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("gz_overview", { p_game: GAME_ID });
+  const { data, error } = await supabase.rpc("gz_overview", { p_game: gameId });
   if (error || !data) return failure(error);
   return { ok: true, data: data as GzOverview };
 }
 
-export async function startAdventure(unit: number, difficulty: Difficulty, restart: boolean): Promise<GzActionResult<GzSession>> {
+export async function startAdventure(gameId: string, unit: number, difficulty: Difficulty, restart: boolean): Promise<GzActionResult<GzSession>> {
   const u = Math.round(Number(unit));
+  if (!GAME_RE.test(gameId)) return { ok: false, error: "no_game" };
   if (!(u >= 1 && u <= 10) || !["easy", "medium", "hard"].includes(difficulty)) return { ok: false, error: "server" };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("gz_start", {
-    p_game: GAME_ID,
+    p_game: gameId,
     p_unit: u,
     p_difficulty: difficulty,
     p_restart: restart === true,

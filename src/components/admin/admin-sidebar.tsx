@@ -94,10 +94,13 @@ function Nav({ groups, title, onNavigate }: { groups: SidebarGroup[]; title: str
               {expanded && (
                 <ul className="ms-[1.35rem] mt-1 space-y-0.5 border-s-2 border-line ps-3">
                   {g.items.map((it) => {
-                    const active =
-                      isActive(it.href, pathname, search, hash) ||
-                      // A page with no matching anchor: highlight the first link that shares its path.
-                      (groupActive && !hash && !search && it === g.items.find((x) => pathname.startsWith(x.href.split(/[?#]/)[0])));
+                    // A page with no matching anchor: highlight the link that shares the longest part of its path
+                    // (the first one when several share it).
+                    const fallback = g.items.reduce<SidebarGroup["items"][number] | undefined>((best, x) => {
+                      const p = x.href.split(/[?#]/)[0];
+                      return pathname.startsWith(p) && (!best || p.length > best.href.split(/[?#]/)[0].length) ? x : best;
+                    }, undefined);
+                    const active = isActive(it.href, pathname, search, hash) || (groupActive && !hash && !search && it === fallback);
                     return (
                       <li key={it.href}>
                         <Link
