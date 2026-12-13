@@ -91,6 +91,28 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 
 Students can never change their own role; only SQL (or the service key) can.
 
+## Game Zone (LEVEL-UP GAME ZONE)
+
+A games area at `/[locale]/games`, separate from the courses: its own question bank,
+sessions, XP and badges (`gz_*` tables). It never changes the course games' XP.
+
+**Game 01: The Lost Treasure** (`/[locale]/games/lost-treasure`): five stages (Word Hunter,
+Secret Code, Danger Bridge, Ancient Temple, Final Guardian), a golden key per stage,
+Easy / Medium / Hard, resume after a refresh, results with every mistake explained.
+
+- **Setup:** in the Supabase SQL Editor, run `supabase/migrations/20261224000000_game_zone.sql`,
+  then `20261224000100_game_zone_unit_01_questions.sql`.
+- **Scoring (decided by the database, never by the browser):** +10 per correct answer,
+  +5 if answered within 12/10/8 s (easy/medium/hard, server clock), +15 every 3 in a row,
+  +20 per stage, +50 for the treasure. Wrong answers cost nothing. XP is recorded once per
+  achievement (`gz_xp_events` has a unique key), so replays only earn XP for new questions/goals.
+- **Questions:** `content/game-zone/unit-01.json` (Unit 1 sample bank, 120 questions marked
+  `is_sample`). To edit or add a unit (`unit-02.json`…), change the JSON, run
+  `node scripts/game-zone/build-seed.mjs` (it checks every question and writes the SQL file),
+  then run the generated SQL file in Supabase. Units with no questions show "Coming soon".
+- **Tests:** `npm i --no-save @electric-sql/pglite && node scripts/game-zone/test-sql.mjs`
+  plays full games against the SQL in memory and checks scoring, duplicate rewards and security.
+
 ## Running locally
 
 ```bash

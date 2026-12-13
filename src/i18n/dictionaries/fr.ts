@@ -5,6 +5,8 @@ const fr = {
   },
   nav: {
     bacTools: "Outils Bac",
+    gameZone: "Game Zone",
+    gameZoneLead: "Apprends l’anglais en jouant : trésor, clés et XP.",
     skip: "Aller au contenu",
     home: "Accueil",
     login: "Se connecter",
