@@ -219,7 +219,7 @@ returns jsonb language sql volatile security definer set search_path = '' as $$
         'skill', q.skill,
         'prompt', q.prompt,
         -- Picture and sound only: the example sentence could give the answer away, so it comes after answering.
-        'media', q.media - 'example',
+        'media', (q.media - 'example') || case when q.media ? 'example' then '{"has_example": true}'::jsonb else '{}'::jsonb end,
         'payload', case
             when q.kind = 'choice' then
               jsonb_build_object('options', (select jsonb_agg(o order by random()) from jsonb_array_elements(q.payload -> 'options') o))

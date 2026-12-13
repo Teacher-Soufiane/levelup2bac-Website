@@ -46,7 +46,7 @@ export async function checkQuestion(form: QuestionForm): Promise<AdminResult<Bui
 export async function saveQuestion(form: QuestionForm): Promise<AdminResult<{ id: string; created: boolean; warnings: string[] }>> {
   if (!isQType(form?.qtype)) return { ok: false, error: "Choose a question type." };
   if (form.id && !ID_RE.test(form.id)) return { ok: false, error: "The question ID may only use small letters, numbers and dashes." };
-  const r = await call<{ id: string; created: boolean; warnings: string[] }>("gz_admin_save_question", { p: formPayload(normalizeForm(form)) });
+  const r = await call<{ id: string; created: boolean; warnings: string[] }>("gz_admin_save", { p: formPayload(normalizeForm(form)) });
   if (r.ok) refresh();
   return r;
 }

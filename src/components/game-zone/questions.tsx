@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SKILL_LABELS } from "@/lib/game-zone/lost-treasure";
 import type { GzAnswerResult, GzQuestion, GzRound } from "@/lib/game-zone/types";
+import { supabaseUrl } from "@/lib/supabase/env";
 import { WithBlanks } from "./ui";
 
 /**
@@ -11,6 +12,21 @@ import { WithBlanks } from "./ui";
  */
 
 type Shown = { correct: boolean; answer: string | null } | null;
+
+/** Optional picture and sound of a question, shown above it. */
+export function QuestionMedia({ media }: { media?: GzQuestion["media"] }) {
+  if (!media?.image && !media?.audio) return null;
+  const url = (path: string) => `${supabaseUrl}/storage/v1/object/public/game-media/${path}`;
+  return (
+    <div className="mb-4 grid justify-items-center gap-3">
+      {media.image && (
+        // eslint-disable-next-line @next/next/no-img-element -- teacher-uploaded picture served by storage
+        <img src={url(media.image)} alt="" className="max-h-56 w-auto max-w-full rounded-xl object-contain" />
+      )}
+      {media.audio && <audio controls preload="none" src={url(media.audio)} className="w-full max-w-sm" aria-label="Listen" />}
+    </div>
+  );
+}
 
 export function SkillTag({ skill }: { skill: string }) {
   return (

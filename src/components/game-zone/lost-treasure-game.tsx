@@ -7,7 +7,7 @@ import { GAME_ID, LEVELS, STORY, UNITS, badgeLabel, stagesFrom } from "@/lib/gam
 import type { Difficulty, GzAnswerResult, GzBadgeInfo, GzError, GzGameMeta, GzOverview, GzResults, GzRound, GzSession } from "@/lib/game-zone/types";
 import { DIFFICULTIES } from "@/lib/game-zone/types";
 import { IslandMap } from "./island-map";
-import { ChoiceQuestion, LettersQuestion, MatchBoard, OrderQuestion, TextQuestion } from "./questions";
+import { ChoiceQuestion, LettersQuestion, MatchBoard, OrderQuestion, QuestionMedia, TextQuestion } from "./questions";
 import { play, readPref, savePref, startMusic, stopMusic } from "./sound";
 import { Chest, Confetti, KeyIcon, KeyRibbon, TimerBar, useCountdown, XpPop } from "./ui";
 import "./game-zone.css";
@@ -177,7 +177,7 @@ export function LostTreasureGame({ locale, initial, game }: { locale: string; in
     const q = round.questions.find((x) => !x.answered);
     if (!q) return;
     setBusy(true);
-    const res = await submitAnswer(session.id, q.id, response);
+    const res = await submitAnswer(session.id, q.id, response, q.media?.has_example === true);
     setBusy(false);
     if (!res.ok) {
       if (res.error === "not_pending") return loadRound(session);
@@ -513,6 +513,7 @@ export function LostTreasureGame({ locale, initial, game }: { locale: string; in
               </div>
 
               <div className="gz-card gz-rise p-5 sm:p-8" key={round.round}>
+                {!isMatch && playQuestion && <QuestionMedia media={playQuestion.media} />}
                 {isMatch ? (
                   <MatchBoard round={round} expired={expired} onAnswer={answerPair} onFinished={afterRound} />
                 ) : playQuestion?.kind === "letters" ? (
@@ -543,6 +544,12 @@ export function LostTreasureGame({ locale, initial, game }: { locale: string; in
                       </p>
                     )}
                     {shown.explanation && <p className="mt-2 text-white/85">{shown.explanation}</p>}
+                    {shown.example && (
+                      <p className="mt-2 text-white/85">
+                        <span className="font-bold text-[#ffd84d]">Example: </span>
+                        <em>{shown.example}</em>
+                      </p>
+                    )}
                     {!shown.correct && <Ar className="mt-2">لا بأس! اقرأ الشرح وتابع، الخطأ لا يُنقص نقاطك.</Ar>}
                     <div className="mt-4 flex justify-end">
                       <button type="button" className="gz-btn gz-btn-gold min-w-40" onClick={afterRound} disabled={busy} autoFocus>

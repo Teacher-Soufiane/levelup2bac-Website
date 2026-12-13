@@ -51,6 +51,7 @@ export async function bulkTests({ db, as, one, err, ok: check }) {
   const served = round.round.questions.find((q) => q.id === saved.id) ?? round.round.questions[0];
   const raw = JSON.stringify(round);
   ok(!raw.includes("Every citizen should vote") && served.media && !("example" in served.media), "the example sentence is not sent before answering");
+  ok(served.id !== saved.id || served.media.has_example === true, "the game is told an example will follow");
   if (served.id === saved.id) ok(served.media.image === "q/0b5f6c2e-1a2b.webp" && served.media.audio === "q/0b5f6c2e-1a2c.mp3", "the picture and sound are sent with the question");
   else ok(j(served.media) === "{}", "a question without media is sent with empty media");
   ok(j(await as(S, () => one("select public.gz_after_answer($1, $2) as j", [s.id, served.id]))) === "null", "no example before the answer is given");

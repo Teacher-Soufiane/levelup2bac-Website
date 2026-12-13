@@ -1,3 +1,4 @@
+import { supabaseUrl } from "@/lib/supabase/env";
 /**
  * Game Admin: shared definitions for the admin screens (client and server).
  * The database (gz_admin_build) is the authority on what is valid; these only
@@ -130,6 +131,26 @@ export const SKILL_NAMES: Record<string, string> = {
   sentence_order: "Sentence order",
 };
 
+export type QuestionMedia = { image?: string | null; audio?: string | null; example?: string | null };
+
+export const MEDIA_BUCKET = "game-media";
+export const IMAGE_EXT = ["jpg", "png", "webp", "gif"];
+export const AUDIO_EXT = ["mp3", "m4a", "mp4", "wav", "ogg", "webm"];
+
+/** Path for a new picture or sound of a question: q/<random>.<ext> (the database checks this shape). */
+export function newMediaPath(file: File, kind: "image" | "audio") {
+  const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace("jpeg", "jpg");
+  const ok = kind === "image" ? IMAGE_EXT : AUDIO_EXT;
+  if (!ok.includes(ext)) return null;
+  return `q/${crypto.randomUUID()}.${ext}`;
+}
+
+/** Public address of a picture or sound of a question. */
+export function mediaUrl(path: string | null | undefined) {
+  if (!path) return null;
+  return `${supabaseUrl}/storage/v1/object/public/game-media/${path}`;
+}
+
 /** What the editor sends (and what gz_admin_form returns). */
 export type QuestionForm = {
   id?: string | null;
@@ -153,6 +174,8 @@ export type QuestionForm = {
   mask: string;
   root: string;
   placements: { game: string; stage: number }[];
+  /** Optional picture, sound (paths in the game-media bucket) and example sentence. */
+  media: QuestionMedia;
   /** Read only: how many answers students gave, and when it last changed. */
   answered?: number;
   updated_at?: string;
@@ -180,6 +203,7 @@ export function emptyForm(qtype: QType = "multiple_choice", unit = 1): QuestionF
     mask: "",
     root: "",
     placements: [],
+    media: {},
   };
 }
 
@@ -197,6 +221,7 @@ export function normalizeForm(raw: Partial<QuestionForm> & { qtype: QType }): Qu
     truth: raw.truth ?? null,
     relation: (raw.relation as QuestionForm["relation"]) ?? base.relation,
     placements: raw.placements ?? [],
+    media: raw.media ?? {},
   } as QuestionForm;
 }
 
@@ -218,6 +243,11 @@ export function formPayload(f: QuestionForm) {
     skill: f.skill || null,
     prompt: f.prompt.trim() || null,
     placements: f.placements,
+    media: {
+      image: f.media?.image || null,
+      audio: f.media?.audio || null,
+      example: f.media?.example?.trim() || null,
+    },
   };
   if (fields.has("options")) {
     // Empty option rows are dropped; the correct index follows its option.

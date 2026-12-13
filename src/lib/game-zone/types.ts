@@ -72,6 +72,8 @@ export type GzQuestion = {
   /** The admin's question type (multiple_choice, sentence_order...). */
   qtype?: string;
   payload: { options?: { id: string; text: string }[]; clue?: string; mask?: string; tokens?: string[]; root?: string };
+  /** Optional picture and sound (storage paths); has_example: an example sentence comes after answering. */
+  media?: { image?: string; audio?: string; has_example?: boolean };
   answered: boolean;
   correct: boolean;
   /** Matching pairs already played: the target they belong to. */
@@ -93,6 +95,8 @@ export type GzAnswerResult = {
   correct: boolean;
   answer: string | null;
   explanation: string;
+  /** Example sentence of the question, if it has one (read after answering). */
+  example?: string | null;
   points: number;
   fast: boolean;
   combo_hit: boolean;
