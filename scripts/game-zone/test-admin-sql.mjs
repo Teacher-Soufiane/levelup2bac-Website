@@ -191,6 +191,7 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   await asAdmin(() => db.query("update public.gz_units set is_active = true where unit = 2"));
   await asAdmin(() => db.query("update public.gz_games set is_active = false where id = 'lost-treasure'"));
   ok((await as(E, () => err(db.query("select public.gz_start('lost-treasure', 2, 'easy', true)"))))?.includes("no_game"), "a game switched off cannot be started");
+  ok((await asAdmin(() => err(db.query("select public.gz_start('lost-treasure', 1, 'easy', false)")))) === null, "an admin can still preview a game that is switched off");
   await asAdmin(() => db.query("update public.gz_games set is_active = true where id = 'lost-treasure'"));
 
   // --- Fixed order -------------------------------------------------------------------
@@ -217,6 +218,7 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   const g2 = await asAdmin(() => db.query("select (select count(*)::int from public.gz_stages where game_id = 'treasure-two') as st, (select count(*)::int from public.gz_game_questions where game_id = 'treasure-two') as q, (select title from public.gz_stages where game_id = 'treasure-two' and stage = 2) as t2, (select value from public.gz_reward_rules where game_id = 'treasure-two' and rule = 'correct') as xp"));
   ok(g2.rows[0].st === 5 && g2.rows[0].q > 100 && g2.rows[0].t2 === "The Secret Code" && g2.rows[0].xp === 25, "a duplicated game copies its stages, questions and XP values");
   ok((await asAdmin(() => err(db.query("select public.gz_admin_duplicate_game('lost-treasure', 'treasure-two', 'x')"))))?.includes("already uses"), "two games cannot share an address");
+  ok((await one("select thumbnail_path from public.gz_games where id = 'treasure-two'")) === null, "a duplicated game starts without the original's picture");
   await asAdmin(() => db.query("insert into public.gz_games (id, title) values ('empty-game', 'Empty')"));
   ok((await asAdmin(() => one("select count(*)::int from public.gz_stages where game_id = 'empty-game'"))) === 5, "a new game gets its five stages");
   ok((await asAdmin(() => err(db.query("select public.gz_admin_delete_game('empty-game')")))) === null, "an unplayed game can be deleted");

@@ -83,3 +83,169 @@ export async function setQuestionStatus(
   if (r.ok) refresh();
   return r;
 }
+
+// --- Games --------------------------------------------------------------------
+
+export type GameInput = {
+  id: string;
+  title: string;
+  description: string;
+  instructions: string;
+  thumbnail_path: string | null;
+  category: string;
+  difficulty: "easy" | "medium" | "hard" | "mixed";
+  units: number[];
+  position: number;
+  is_published: boolean;
+  is_active: boolean;
+};
+
+const SLUG_RE = /^[a-z0-9-]{2,40}$/;
+const GAME_DIFFICULTIES = ["easy", "medium", "hard", "mixed"];
+
+function checkGame(g: GameInput): string | null {
+  if (!SLUG_RE.test(g?.id ?? "")) return "The address may only use small letters, numbers and dashes (2 to 40 characters), e.g. word-race.";
+  const title = (g.title ?? "").trim();
+  if (!title || title.length > 120) return "Give the game a title (120 characters at most).";
+  if ((g.description ?? "").length > 2000) return "The description is too long (2000 characters at most).";
+  if ((g.instructions ?? "").length > 4000) return "The instructions are too long (4000 characters at most).";
+  if (!GAME_DIFFICULTIES.includes(g.difficulty)) return "Choose a difficulty.";
+  if (!/^[a-z_]{2,30}$/.test(g.category ?? "")) return "Choose a category.";
+  const units = [...new Set((g.units ?? []).map(Number))];
+  if (!units.length || units.some((u) => !Number.isInteger(u) || u < 1 || u > 10)) return "Tick at least one unit.";
+  if (g.thumbnail_path && (!g.thumbnail_path.startsWith(`game-zone/${g.id}/`) || g.thumbnail_path.includes("..") || !/^[\w./-]+$/.test(g.thumbnail_path)))
+    return "The picture could not be used. Upload it again.";
+  return null;
+}
+
+/** Only files in the game's own folder are ever removed. */
+const ownPicture = (id: string, path: string) => path.startsWith(`game-zone/${id}/`) && !path.includes("..");
+
+function gameRow(g: GameInput) {
+  return {
+    title: g.title.trim(),
+    description: (g.description ?? "").trim(),
+    instructions: (g.instructions ?? "").trim(),
+    thumbnail_path: g.thumbnail_path || null,
+    category: g.category,
+    difficulty: g.difficulty,
+    units: [...new Set(g.units.map(Number))].sort((a, b) => a - b),
+    position: Math.max(0, Math.min(1000, Math.round(Number(g.position) || 0))),
+    is_published: g.is_published === true,
+    is_active: g.is_active !== false,
+  };
+}
+
+/** Creates a game (with its 5 default stages and XP rules) or updates one. The address never changes. */
+export async function saveGame(g: GameInput, isNew: boolean): Promise<AdminResult<{ id: string }>> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  const bad = checkGame(g);
+  if (bad) return { ok: false, error: bad };
+  const row = gameRow(g);
+  if (isNew) {
+    const { error } = await supabase.from("gz_games").insert({ id: g.id, ...row });
+    if (error) return { ok: false, error: error.code === "23505" ? `Another game already uses the address "${g.id}".` : adminMessage(error.message) };
+  } else {
+    const { data: before } = await supabase.from("gz_games").select("thumbnail_path").eq("id", g.id).maybeSingle();
+    if (!before) return { ok: false, error: adminMessage("not_found") };
+    const { error } = await supabase.from("gz_games").update(row).eq("id", g.id);
+    if (error) return { ok: false, error: adminMessage(error.message) };
+    // The old picture is no longer used.
+    if (before.thumbnail_path && before.thumbnail_path !== row.thumbnail_path && ownPicture(g.id, before.thumbnail_path))
+      await supabase.storage.from("course-images").remove([before.thumbnail_path]);
+  }
+  refresh();
+  revalidatePath("/[locale]/games", "layout");
+  return { ok: true, data: { id: g.id } };
+}
+
+/** Publish / unpublish, switch on / off. */
+export async function setGameFlag(id: string, flag: "is_published" | "is_active", value: boolean): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!SLUG_RE.test(id) || !["is_published", "is_active"].includes(flag)) return { ok: false, error: adminMessage("not_found") };
+  const { error, count } = await supabase.from("gz_games").update({ [flag]: value === true }, { count: "exact" }).eq("id", id);
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  if (!count) return { ok: false, error: adminMessage("not_found") };
+  refresh();
+  revalidatePath("/[locale]/games", "layout");
+  return { ok: true, data: undefined };
+}
+
+export async function duplicateGame(source: string, id: string, title: string): Promise<AdminResult<string>> {
+  if (!SLUG_RE.test(source) || !SLUG_RE.test(id)) return { ok: false, error: "The address may only use small letters, numbers and dashes (2 to 40 characters)." };
+  if (!title.trim() || title.length > 120) return { ok: false, error: "Give the copy a title." };
+  const r = await call<null>("gz_admin_duplicate_game", { p_source: source, p_id: id, p_title: title.trim() });
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true, data: id };
+}
+
+export async function deleteGame(id: string): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!SLUG_RE.test(id)) return { ok: false, error: adminMessage("not_found") };
+  const { data: g } = await supabase.from("gz_games").select("thumbnail_path").eq("id", id).maybeSingle();
+  const { error } = await supabase.rpc("gz_admin_delete_game", { p_id: id });
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  if (g?.thumbnail_path && ownPicture(id, g.thumbnail_path)) await supabase.storage.from("course-images").remove([g.thumbnail_path]);
+  refresh();
+  revalidatePath("/[locale]/games", "layout");
+  return { ok: true, data: undefined };
+}
+
+// --- Curriculum ---------------------------------------------------------------
+
+export async function saveUnit(u: { unit: number; title: string; description: string; is_active: boolean }): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  const unit = Math.round(Number(u?.unit));
+  const title = (u?.title ?? "").trim();
+  if (!(unit >= 1 && unit <= 10)) return { ok: false, error: adminMessage("not_found") };
+  if (!title || title.length > 80) return { ok: false, error: "Give the unit a title (80 characters at most)." };
+  if ((u.description ?? "").length > 500) return { ok: false, error: "The description is too long (500 characters at most)." };
+  const { error } = await supabase
+    .from("gz_units")
+    .update({ title, description: (u.description ?? "").trim(), is_active: u.is_active !== false })
+    .eq("unit", unit);
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  refresh();
+  revalidatePath("/[locale]/games", "layout");
+  return { ok: true, data: undefined };
+}
+
+const AREA_RE = /^[a-z_]{2,30}$/;
+
+export async function saveArea(
+  a: { id: string; title: string; description: string; position: number; is_active: boolean },
+  isNew: boolean,
+): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!AREA_RE.test(a?.id ?? "")) return { ok: false, error: "The skill ID may only use small letters and _ (2 to 30 characters), e.g. listening." };
+  const title = (a.title ?? "").trim();
+  if (!title || title.length > 60) return { ok: false, error: "Give the skill a name (60 characters at most)." };
+  if ((a.description ?? "").length > 500) return { ok: false, error: "The description is too long (500 characters at most)." };
+  const row = { title, description: (a.description ?? "").trim(), position: Math.max(0, Math.min(100, Math.round(Number(a.position) || 0))), is_active: a.is_active !== false };
+  const { error } = isNew ? await supabase.from("gz_areas").insert({ id: a.id, ...row }) : await supabase.from("gz_areas").update(row).eq("id", a.id);
+  if (error) return { ok: false, error: error.code === "23505" ? `A skill with the ID "${a.id}" already exists.` : adminMessage(error.message) };
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+export async function deleteArea(id: string): Promise<AdminResult> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  if (!AREA_RE.test(id)) return { ok: false, error: adminMessage("not_found") };
+  const [{ count: q }, { count: g }] = await Promise.all([
+    supabase.from("gz_questions").select("id", { count: "exact", head: true }).eq("area", id),
+    supabase.from("gz_games").select("id", { count: "exact", head: true }).eq("category", id),
+  ]);
+  if ((q ?? 0) + (g ?? 0) > 0)
+    return { ok: false, error: `This skill is used by ${q ?? 0} question(s) and ${g ?? 0} game(s). Switch it off instead, or move them to another skill first.` };
+  const { error } = await supabase.from("gz_areas").delete().eq("id", id);
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  refresh();
+  return { ok: true, data: undefined };
+}

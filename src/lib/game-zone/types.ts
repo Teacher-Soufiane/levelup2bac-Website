@@ -30,6 +30,38 @@ export type GzSession = {
   stage_need: number;
   stage_correct: number;
   has_pending: boolean;
+  /** The stages this adventure includes (stages without questions are skipped). */
+  stage_plan?: number[];
+  stages?: GzStageMeta[];
+};
+
+export type GzStageMeta = {
+  stage: number;
+  title: string;
+  label: string;
+  tagline: string;
+  description: string;
+  how_to: string[];
+  hint_ar: string;
+  mode: "board" | "single";
+  need: number;
+  is_active?: boolean;
+  in_plan?: boolean;
+};
+
+export type GzBadgeInfo = { id: string; title: string; description: string; icon: string };
+
+/** A game as the database describes it (gz_overview.game). */
+export type GzGameMeta = {
+  id: string;
+  title: string;
+  description: string;
+  instructions: string;
+  thumbnail_path: string | null;
+  is_active: boolean;
+  unit_titles: Record<string, string>;
+  stages: GzStageMeta[];
+  rewards: Partial<Record<"correct" | "speed" | "combo" | "combo_every" | "stage" | "game", number>>;
 };
 
 export type GzQuestion = {
@@ -69,6 +101,7 @@ export type GzAnswerResult = {
   completed_stage: number | null;
   game_complete: boolean;
   new_badges: string[];
+  new_badge_info?: GzBadgeInfo[];
   session: GzSession;
 };
 
@@ -87,6 +120,7 @@ export type GzResults = {
   session: GzSession;
   seconds: number;
   badges: string[];
+  badge_info?: GzBadgeInfo[];
   xp_by_reason: Partial<Record<keyof Omit<GzXp, "total">, number>>;
   mistakes: GzMistake[];
 };
@@ -105,12 +139,14 @@ export type GzHistoryItem = {
 
 export type GzOverview = {
   xp_total: number;
-  badges: { badge: string; earned_at: string }[];
+  badges: ({ badge: string; earned_at: string } & Partial<Omit<GzBadgeInfo, "id">>)[];
   can_play: boolean;
   active: GzSession | null;
   history: GzHistoryItem[];
   /** Published questions per unit ("1" → 120). */
   units: Record<string, number>;
+  /** Null when the game does not exist or is not published. */
+  game: GzGameMeta | null;
 };
 
 export type GzActionResult<T> = { ok: true; data: T } | { ok: false; error: GzError };

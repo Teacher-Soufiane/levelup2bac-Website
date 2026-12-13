@@ -1,6 +1,5 @@
 "use client";
 
-import { STAGES } from "@/lib/game-zone/lost-treasure";
 
 /**
  * The adventure map: an island with a trail through the five stages to the
@@ -16,7 +15,18 @@ const NODES = [
 ];
 const TREASURE = { x: 900, y: 170 };
 
-export function IslandMap({ stage, onOpen }: { stage: number; onOpen: (n: number) => void }) {
+export function IslandMap({
+  stage,
+  onOpen,
+  plan = [1, 2, 3, 4, 5],
+  names,
+}: {
+  stage: number;
+  onOpen: (n: number) => void;
+  /** Stages in this adventure; the others are shown as skipped. */
+  plan?: number[];
+  names: string[];
+}) {
   const trail = `M ${NODES[0].x} ${NODES[0].y} ` + [...NODES.slice(1), TREASURE].map((p, i, all) => {
     const prev = i === 0 ? NODES[0] : all[i - 1];
     const cx = (prev.x + p.x) / 2;
@@ -69,7 +79,8 @@ export function IslandMap({ stage, onOpen }: { stage: number; onOpen: (n: number
         </g>
         {NODES.map((p, i) => {
           const n = i + 1;
-          const done = n < stage;
+          const skipped = !plan.includes(n);
+          const done = !skipped && n < stage;
           const current = n === stage;
           return (
             <g
@@ -79,7 +90,7 @@ export function IslandMap({ stage, onOpen }: { stage: number; onOpen: (n: number
               role="button"
               tabIndex={current ? 0 : -1}
               aria-disabled={!current}
-              aria-label={`Stage ${n}: ${STAGES[i].name}${done ? " (key collected)" : current ? " (open)" : " (locked)"}`}
+              aria-label={`Stage ${n}: ${names[i]}${skipped ? " (not in this unit)" : done ? " (key collected)" : current ? " (open)" : " (locked)"}`}
               onClick={() => current && onOpen(n)}
               onKeyDown={(e) => {
                 if (current && (e.key === "Enter" || e.key === " ")) {
@@ -89,8 +100,11 @@ export function IslandMap({ stage, onOpen }: { stage: number; onOpen: (n: number
               }}
             >
               {current && <circle r="54" fill="#f1c956" opacity="0.35" className="gz-pulse" />}
-              <circle r="40" fill={done ? "#f1c956" : current ? "#2f6bff" : "#3a466d"} stroke="#fff" strokeWidth="5" />
-              {done ? (
+              {skipped && <circle r="40" fill="#06102e" opacity="0.5" />}
+              <circle r="40" fill={done ? "#f1c956" : current ? "#2f6bff" : "#3a466d"} stroke="#fff" strokeWidth="5" opacity={skipped ? 0.35 : 1} />
+              {skipped ? (
+                <text y="10" textAnchor="middle" fill="#c6cde3" fontWeight="900" fontSize="30">–</text>
+              ) : done ? (
                 <g transform="translate(-16 -16) scale(1.35)" stroke="#5a3c00" strokeWidth="2.2" fill="none" strokeLinecap="round">
                   <circle cx="7.5" cy="12" r="4.2" />
                   <path d="M11.5 12h9M17 12v3.2M20 12v2.4" />
@@ -105,7 +119,7 @@ export function IslandMap({ stage, onOpen }: { stage: number; onOpen: (n: number
               )}
               <g transform="translate(0 66)">
                 <rect x="-92" y="-20" width="184" height="30" rx="15" fill="#06102e" opacity="0.75" />
-                <text y="1" textAnchor="middle" fill={current ? "#ffd84d" : "#fff"} fontWeight="700" fontSize="17">{STAGES[i].name}</text>
+                <text y="1" textAnchor="middle" fill={current ? "#ffd84d" : "#fff"} fontWeight="700" fontSize="17">{names[i]}</text>
               </g>
             </g>
           );

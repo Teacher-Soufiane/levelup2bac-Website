@@ -11,7 +11,7 @@ import { Card, ErrorBox, Pill, Spinner, StatusPill, btn, input, label, useConfir
 export type EditorStage = { game_id: string; game_title: string; stage: number; title: string; mode: "board" | "single"; is_active: boolean };
 export type EditorData = {
   units: { unit: number; title: string }[];
-  areas: { id: string; title: string }[];
+  areas: { id: string; title: string; is_active?: boolean }[];
   stages: EditorStage[];
 };
 
@@ -508,7 +508,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
               Skill
             </label>
             <select id="gz-area" className={input} value={f.area} onChange={(e) => up("area", e.target.value)}>
-              {data.areas.map((a) => (
+              {data.areas.filter((a) => a.is_active !== false || a.id === f.area).map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.title}
                 </option>

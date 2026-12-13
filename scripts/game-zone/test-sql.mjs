@@ -40,7 +40,10 @@ await db.exec(readFileSync(`${repo}/supabase/migrations/20261224000100_game_zone
 // GZ_ONLY_GAME=1 tests the game as first shipped; by default the Game Admin migration is loaded too,
 // and the same game tests must still pass (the admin changes must not change how the game plays).
 const WITH_ADMIN = process.env.GZ_ONLY_GAME !== "1";
-if (WITH_ADMIN) await db.exec(readFileSync(`${repo}/supabase/migrations/20261225000000_game_admin.sql`, "utf8"));
+if (WITH_ADMIN) {
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20261225000000_game_admin.sql`, "utf8"));
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20261225000100_game_admin_2.sql`, "utf8"));
+}
 ok(true, `migrations load${WITH_ADMIN ? " (with Game Admin)" : ""}`);
 
 const keys = new Map((await db.query("select question_id, answer from public.gz_question_keys")).rows.map((r) => [r.question_id, r.answer]));

@@ -7,7 +7,7 @@ export async function loadEditorData(): Promise<EditorData & { games: { id: stri
   const supabase = await createClient();
   const [units, areas, stages, games] = await Promise.all([
     supabase.from("gz_units").select("unit, title").order("unit"),
-    supabase.from("gz_areas").select("id, title").order("position"),
+    supabase.from("gz_areas").select("id, title, is_active").order("position"),
     supabase.from("gz_stages").select("game_id, stage, title, mode, is_active").order("game_id").order("stage"),
     supabase.from("gz_games").select("id, title, position").order("position").order("title"),
   ]);

@@ -3,7 +3,7 @@
  * Rules that decide points (goals, timers, XP) live in the database; the numbers
  * here are only for display and must match gz_stage_need / gz_time_limit.
  */
-import type { Difficulty } from "./types";
+import type { Difficulty, GzBadgeInfo, GzStageMeta } from "./types";
 
 export const GAME_ID = "lost-treasure";
 
@@ -140,3 +140,32 @@ export const UPCOMING_GAMES = [
   { name: "Grammar Battle", icon: "⚔️" },
   { name: "National Exam Boss Battle", icon: "🐉" },
 ];
+
+const ICONS: StageInfo["icon"][] = ["hunter", "code", "bridge", "temple", "guardian"];
+
+/** The stages as the database describes them, over the built-in texts (used for anything missing). */
+export function stagesFrom(meta: GzStageMeta[] | undefined | null): StageInfo[] {
+  return STAGES.map((base, i) => {
+    const m = meta?.find((x) => x.stage === base.n);
+    if (!m) return base;
+    return {
+      n: base.n,
+      name: m.title || base.name,
+      type: m.label || base.type,
+      tagline: m.tagline ?? base.tagline,
+      story: m.description ?? base.story,
+      howTo: m.how_to?.length ? m.how_to : base.howTo,
+      hintAr: m.hint_ar ?? base.hintAr,
+      need: m.need ?? base.need,
+      icon: ICONS[i],
+    };
+  });
+}
+
+/** Badge names and icons: the database first, then the built-in list, then the id. */
+export function badgeLabel(id: string, known?: Record<string, Pick<GzBadgeInfo, "title" | "icon" | "description">>) {
+  const k = known?.[id];
+  if (k) return { icon: k.icon || "🏅", name: k.title, text: k.description };
+  const b = BADGES[id];
+  return b ?? { icon: "🏅", name: id.replace(/_/g, " "), text: "" };
+}
