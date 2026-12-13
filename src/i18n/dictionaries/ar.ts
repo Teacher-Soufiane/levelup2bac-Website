@@ -7,6 +7,8 @@ const ar: Dictionary = {
   },
   nav: {
     bacTools: "أدوات الباك",
+    gameZone: "منطقة الألعاب",
+    gameZoneLead: "تعلّم الإنجليزية وأنت تلعب: كنز، مفاتيح ونقاط.",
     skip: "انتقل إلى المحتوى",
     home: "الرئيسية",
     login: "تسجيل الدخول",

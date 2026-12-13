@@ -7,6 +7,8 @@ const en: Dictionary = {
   },
   nav: {
     bacTools: "Bac tools",
+    gameZone: "Game Zone",
+    gameZoneLead: "Learn English by playing: treasure, keys and XP.",
     skip: "Skip to content",
     home: "Home",
     login: "Sign in",

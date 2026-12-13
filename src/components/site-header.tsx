@@ -33,6 +33,21 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             </svg>
             <span className="hidden whitespace-nowrap sm:inline">{t.bacTools}</span>
           </Link>
+          {profile && (
+            <Link
+              href={`/${locale}/games`}
+              aria-label={t.gameZone}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-navy-800 hover:bg-navy-50 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2"
+            >
+              <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 text-crimson-600" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2.5" y="7" width="19" height="11" rx="5" />
+                <path d="M7.5 10.5v4M5.5 12.5h4" />
+                <circle cx="15.5" cy="11.5" r="0.9" fill="currentColor" />
+                <circle cx="17.5" cy="13.8" r="0.9" fill="currentColor" />
+              </svg>
+              <span className="hidden whitespace-nowrap lg:inline">{t.gameZone}</span>
+            </Link>
+          )}
           <ThemeToggle labels={{ dark: t.darkMode, light: t.lightMode }} />
           <LanguageSwitcher locale={locale} label={t.language} />
           {profile ? (

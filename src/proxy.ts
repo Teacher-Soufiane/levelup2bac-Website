@@ -4,7 +4,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE } from "@/lib/device-cookie";
 
 const JUST_SIGNED_IN = "just_signed_in";
-const PROTECTED = ["dashboard", "admin", "courses", "lessons", "progress", "reset-password", "devices"];
+const PROTECTED = ["dashboard", "admin", "courses", "lessons", "progress", "reset-password", "devices", "games"];
 
 /** The language last used on this browser, else Arabic (the browser's language isn't used). */
 function preferredLocale(request: NextRequest): Locale {

@@ -96,6 +96,19 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
           )}
         </section>
         <div className="space-y-6">
+          <Link
+            href={`/${locale}/games`}
+            className="group block rounded-[var(--radius-card)] bg-[linear-gradient(135deg,#112c73,#0a1a47)] p-6 text-white shadow-card transition hover:-translate-y-0.5"
+          >
+            <span className="text-xs font-black tracking-[0.2em] text-gold-300" dir="ltr">
+              LEARN. PLAY. LEVEL UP.
+            </span>
+            <span className="mt-1 flex items-center gap-2 text-lg font-semibold">
+              🏝️ {dict.nav.gameZone}
+              <span aria-hidden className="ms-auto inline-block transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+            </span>
+            <span className="mt-1 block text-sm text-white/75">{dict.nav.gameZoneLead}</span>
+          </Link>
           <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
             <h2 className="text-lg font-semibold text-navy-900">{t.progressTitle}</h2>
             {!report || !totals || totals.started === 0 ? (
