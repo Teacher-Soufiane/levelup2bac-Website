@@ -248,6 +248,37 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   ok(imp.created === 2 && imp.skipped.length === 3 && imp.rows === 5, `import: ${imp.created} added, ${imp.skipped.length} skipped with reasons, none silently dropped`);
   ok(imp.skipped.every((s) => s.reason.length > 0), "each skipped row says why");
 
+  // --- CSV file → check → import (the admin screen's own code) ----------------------------
+  const { createJiti } = await import("jiti");
+  const jiti = createJiti(import.meta.url, { alias: { "@": new URL("../../src", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1") } });
+  const csv = await jiti.import("../../src/lib/game-zone/csv.ts");
+  const tpl = csv.TEMPLATE_ROWS.map((r, i) => csv.rowToPayload(r, i + 2));
+  ok(tpl.every((r) => r.errors.length === 0 && r.payload), "every template row reads without local errors");
+  const tplCheck = await asAdmin(() => one("select public.gz_admin_check_questions($1::jsonb) as j", [JSON.stringify(tpl.map((r) => r.payload))]));
+  const tplBad = tplCheck.filter((c) => c.errors.length);
+  ok(tplBad.length === 0, `the database accepts all ${tpl.length} template rows (one per type)${tplBad.length ? ": " + JSON.stringify(tplBad) : ""}`);
+  // A teacher's file saved by French Excel: semicolons, quotes, a BOM, CRLF, an unknown column.
+  const file = "\uFEFFtype;unit;difficulty;status;prompt;options;correct;explanation;notes\r\n" +
+    'multiple_choice;4;easy;published;"Recycling helps the planet; true?";yes | no;yes;"It saves ""resources""";x\r\n' +
+    "true_false;4;easy;draft;The sun is cold.;;faux;It is hot.;\r\n" +
+    "multiple_choice;4;easy;draft;Which?;a | b;c;;\r\n" +
+    "riddle;12;easy;draft;?;;;;\r\n";
+  const parsed = csv.parseCsv(file);
+  ok(parsed.delimiter === ";" && parsed.rows.length === 4 && parsed.rows[0][4] === "Recycling helps the planet; true?" && parsed.rows[0][7] === 'It saves "resources"',
+    "CSV parser: semicolons, quoted cells, doubled quotes, BOM and CRLF");
+  ok(csv.checkHeader(parsed.header).warnings.some((w) => w.includes("notes")), "an unknown column is reported, not silently used");
+  const objs = parsed.rows.map((cells) => Object.fromEntries(parsed.header.map((h, i) => [h, cells[i] ?? ""])));
+  const pr = objs.map((r, i) => csv.rowToPayload(r, i + 2));
+  ok(pr[0].payload?.correct === 0 && pr[1].payload?.truth === false, "correct choice by text, and “faux” read as false");
+  ok(pr[2].errors.some((e) => e.includes("not one of the options")) && pr[2].warnings.includes("No explanation."), "a correct answer that is not an option is an error; a missing explanation is flagged");
+  ok(pr[3].errors.some((e) => e.includes("Unknown type")) && pr[3].errors.some((e) => e.includes("Unit")), "unknown type and bad unit are both reported");
+  const exportRow = csv.formToRow(await asAdmin(() => one("select public.gz_admin_form($1) as j", [ids.multiple_choice])));
+  const again = csv.rowToPayload(Object.fromEntries(Object.entries(exportRow)), 2);
+  const rebuilt = await asAdmin(() => one("select public.gz_admin_build($1::jsonb) as j", [JSON.stringify(again.payload)]));
+  const original = { payload: await one("select payload from public.gz_questions where id = $1", [ids.multiple_choice]) };
+  ok(rebuilt.errors.length === 0 && JSON.stringify(rebuilt.row.payload) === JSON.stringify(original.payload), `export → import round trip keeps the question unchanged${rebuilt.errors.length || JSON.stringify(rebuilt.row.payload) !== JSON.stringify(original.payload) ? " " + JSON.stringify({ exportRow, payload: again.payload, errors: again.errors, b: rebuilt.errors, got: rebuilt.row?.payload, want: original.payload }) : ""}`);
+  ok(!("placements" in (csv.rowToPayload({ ...exportRow, stages: "" }, 2).payload ?? {})), "an empty stages cell leaves the question's stages alone");
+
   // --- Audit log ---------------------------------------------------------------------------
   const log = await asAdmin(() => db.query("select action, entity, admin_id from public.gz_admin_log"));
   ok(log.rows.length > 20 && log.rows.every((r) => r.admin_id === D), `every admin change is in the audit log (${log.rows.length} entries, all by the admin)`);

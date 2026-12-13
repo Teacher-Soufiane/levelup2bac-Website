@@ -414,7 +414,7 @@ export function StageEditor({
               key={s.stage}
               href={href({ stage: s.stage })}
               aria-current={on ? "page" : undefined}
-              className={`rounded-2xl border px-3 py-3 transition ${on ? "border-[#2f5bea] bg-[#eef2ff] shadow-sm" : "border-navy-100 bg-white hover:border-navy-200"}`}
+              className={`rounded-2xl border px-3 py-3 transition ${on ? "border-[#2f5bea] bg-[#eef2ff] shadow-sm" : "border-navy-100 bg-white hover:border-navy-700/40"}`}
             >
               <span className="block text-xs font-semibold text-muted">Stage {s.stage}</span>
               <span className="block truncate font-semibold text-navy-900">{s.title}</span>

@@ -325,3 +325,53 @@ export async function setStageQuestions(game: string, stage: number, unit: numbe
   refresh();
   return { ok: true, data: undefined };
 }
+
+// --- CSV import / export ------------------------------------------------------
+
+export type ImportCheck = { row: number; errors: string[]; warnings: string[]; duplicate: boolean };
+export type ImportSummary = { rows: number; created: number; updated: number; skipped: { row: number; reason: string[] }[] };
+
+const MAX_IMPORT = 1000;
+const validItems = (items: unknown) =>
+  Array.isArray(items) && items.length > 0 && items.length <= MAX_IMPORT && items.every((x) => x && typeof x === "object" && !Array.isArray(x));
+
+/** Checks rows without saving anything. Row numbers follow the array sent. */
+export async function checkImport(items: Record<string, unknown>[]): Promise<AdminResult<ImportCheck[]>> {
+  if (!validItems(items)) return { ok: false, error: `Send between 1 and ${MAX_IMPORT} rows.` };
+  return call<ImportCheck[]>("gz_admin_check_questions", { p: items });
+}
+
+/** Saves the rows that pass the check; every other row comes back with its reason. */
+export async function importQuestions(items: Record<string, unknown>[], keepDuplicates: boolean): Promise<AdminResult<ImportSummary>> {
+  if (!validItems(items)) return { ok: false, error: `Send between 1 and ${MAX_IMPORT} rows.` };
+  const r = await call<ImportSummary>("gz_admin_import_questions", { p: items, p_keep_duplicates: keepDuplicates === true });
+  if (r.ok) {
+    refresh();
+    revalidatePath("/[locale]/games", "layout");
+  }
+  return r;
+}
+
+/** Every question (optionally one unit) as the editor sees it, for the CSV export. */
+export async function exportQuestions(unit: number | null, withArchived: boolean): Promise<AdminResult<QuestionForm[]>> {
+  const supabase = await adminClient();
+  if (!supabase) return { ok: false, error: adminMessage("not_allowed") };
+  let q = supabase.from("gz_questions").select("id").order("unit").order("qtype").order("id").limit(5000);
+  if (unit !== null) {
+    if (!(unit >= 1 && unit <= 10)) return { ok: false, error: "Choose a unit from 1 to 10." };
+    q = q.eq("unit", unit);
+  }
+  if (!withArchived) q = q.neq("status", "archived");
+  const { data, error } = await q;
+  if (error) return { ok: false, error: adminMessage(error.message) };
+  const ids = (data ?? []).map((r) => r.id as string);
+  const out: QuestionForm[] = [];
+  for (let i = 0; i < ids.length; i += 25) {
+    const batch = await Promise.all(ids.slice(i, i + 25).map((id) => supabase.rpc("gz_admin_form", { p_id: id })));
+    for (const b of batch) {
+      if (b.error) return { ok: false, error: adminMessage(b.error.message) };
+      out.push(b.data as QuestionForm);
+    }
+  }
+  return { ok: true, data: out };
+}
