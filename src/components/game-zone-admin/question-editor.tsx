@@ -14,7 +14,7 @@ export type EditorStage = {
   game_title: string;
   stage: number;
   title: string;
-  mode: "board" | "single";
+  mode: "board" | "single" | "dialogue";
   is_active: boolean;
   /** The only skill this game takes (null: any). */
   only_area?: string | null;
