@@ -49,7 +49,7 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
   // --- The exam-based starter dialogues ---------------------------------------------------
   const SEED = `${repo}/supabase/migrations/20261230000100_talk_town_dialogues.sql`;
   await db.exec(readFileSync(SEED, "utf8"));
-  const forms = talkTownDialogues();
+  const forms = talkTownDialogues(1);
   const nLines = forms.reduce((a, f) => a + f.turns.length, 0);
   ok((await one("select count(*)::int from public.gz_dialogues")) === 39 && forms.length === 39, "39 dialogues: three per function");
   const lines = (await db.query(`select q.*, k.answer from public.gz_questions q join public.gz_question_keys k on k.question_id = q.id
@@ -74,10 +74,24 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
   const moved = await one("select jsonb_object_agg(id, place) from public.gz_dialogues where id in ('tt-opinion-1', 'tt-requests-2', 'tt-complaining-2')");
   ok(moved["tt-opinion-1"] === "Park" && moved["tt-requests-2"] === "Classroom" && moved["tt-complaining-2"] === "Restaurant",
     `starter conversations get more places (${j(moved)})`);
+  // More places (batch 2): six new drafts, each a new place for its function.
+  const MORE = `${repo}/supabase/migrations/20270101000000_talk_town_more_places.sql`;
+  await db.exec(readFileSync(MORE, "utf8"));
+  const more = talkTownDialogues(2);
+  const moreLines = (await db.query(`select q.status, q.is_sample, q.dialogue_id from public.gz_questions q where q.dialogue_id = any($1)`, [more.map((f) => f.id)])).rows;
+  ok(more.length === 6 && (await one("select count(*)::int from public.gz_dialogues")) === 45, "six more conversations (45 in all)");
+  ok(moreLines.length === more.reduce((a, f) => a + f.turns.length, 0) && moreLines.every((q) => q.status === "draft" && q.is_sample),
+    `their ${moreLines.length} lines are drafts`);
+  ok((await one(`select count(*)::int from public.gz_game_questions g join public.gz_questions q on q.id = g.question_id
+      where g.game_id = '${G}' and g.stage = 1 and q.dialogue_id = any(array[${more.map((f) => `'${f.id}'`).join(",")}])`)) === moreLines.length,
+    "they are in the conversation stage");
+  ok((await err(db.exec(readFileSync(MORE, "utf8")))) === null && (await one("select count(*)::int from public.gz_dialogues")) === 45, "running it twice adds nothing");
+  const reqPlaces = await one("select jsonb_agg(distinct place) from public.gz_dialogues where topic = 'requests'");
+  ok(["Shop", "Restaurant", "Classroom", "Library"].every((p) => reqPlaces.includes(p)), `making requests: ${reqPlaces.join(", ")}`);
   const placesOf = await one(`select jsonb_object_agg(topic, n) from (select topic, count(distinct place)::int n from public.gz_dialogues group by topic) x`);
-  ok(Object.values(placesOf).filter((n) => n >= 2).length >= 8, `most functions can be practised in two or more places (${j(placesOf)})`);
+  ok(Object.values(placesOf).every((n) => n >= 2), `every function can be practised in two or more places (${j(placesOf)})`);
   const rerun = await err(db.exec(readFileSync(SEED, "utf8")));
-  ok(rerun === null && (await one("select count(*)::int from public.gz_questions where dialogue_id is not null")) === nLines, "running the seed again adds nothing");
+  ok(rerun === null && (await one("select count(*)::int from public.gz_questions where dialogue_id is not null")) === nLines + moreLines.length, "running the seed again adds nothing");
 
   // --- A dialogue's lines stay in conversation stages, and nothing else goes there --------
   const vocab = await one("select (select id from public.gz_questions where area = 'functions' and dialogue_id is null limit 1) as id")
