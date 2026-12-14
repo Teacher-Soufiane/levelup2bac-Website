@@ -938,8 +938,152 @@ add({
 
 // ---------------------------------------------------------------------------
 /** The dialogue editor's form for each dialogue (see gz_admin_save_dialogue). */
-export function talkTownDialogues() {
-  return D.map((d) => ({
+// ---------------------------------------------------------------------------
+// More places (batch 2): written for Talk Town, not taken from one exam paper.
+// They are drafts in 20270101000000_talk_town_more_places.sql.
+// ---------------------------------------------------------------------------
+add({
+  id: "tt-requests-4", topic: "requests", level: "easy", src: null, batch: 2,
+  title: "A new pair of shoes", place: "Shop", place_icon: "🛍️", character: "Mr Naciri, the shopkeeper", character_icon: "👨", voice: "male",
+  intro: "You need new shoes for the school sports day. You go into a shoe shop.",
+  outro: "Thank you for your visit. Good luck on sports day!",
+  turns: [
+    ["Good afternoon! Can I help you?",
+      "Yes, please. Could you show me those white trainers?", "I'm sorry to hear that.", "In my opinion, shoes are expensive.",
+      "\"Could you show me…?\" asks for something politely."],
+    ["Of course. What size are you?",
+      "Size 42. Can I try them on, please?", "Size 42. What a pity!", "I wish I were taller.",
+      "\"Can I try them on, please?\" is a polite request in a shop."],
+    ["Here you are. How do they feel?",
+      "They're a bit small. Could you bring me a bigger size, please?", "Congratulations!", "Let's go to the beach.",
+      "Make a new request when something is not right."],
+    ["Here's a 43. Better?",
+      "Yes, they're perfect. Could you give me a bag, please?", "No, I'm afraid I disagree.", "Sorry, what do you mean by \"bag\"?",
+      "One more polite request at the end of your shopping."],
+    ["Sure. Here's your bag and your receipt.",
+      "Thank you very much.", "Never mind.", "I'm sure you're right.",
+      "Thank the person who helped you."],
+  ],
+});
+add({
+  id: "tt-requests-5", topic: "requests", level: "medium", src: null, batch: 2,
+  title: "A table by the window", place: "Restaurant", place_icon: "🍽️", character: "Youssef, the waiter", character_icon: "🧑", voice: "male",
+  intro: "You are having lunch with your family at a restaurant in Marrakech.",
+  outro: "Enjoy your meal, and come back soon!",
+  turns: [
+    ["Good afternoon. Welcome! A table for four?",
+      "Yes, please. Would you mind giving us a table by the window?", "Yes, I'm sure it's four.", "What a shame!",
+      "\"Would you mind + -ing…?\" is a very polite request."],
+    ["Not at all. Follow me, please. Here's the menu.",
+      "Thank you. Could you tell us what today's special is?", "I'm afraid I can't follow you.", "You should eat more vegetables.",
+      "\"Could you tell us…?\" asks for information politely."],
+    ["Today we have a chicken tajine with lemon and olives.",
+      "That sounds delicious. Could we have four tajines, please?", "I regret coming here.", "Sorry, I didn't mean to.",
+      "\"Could we have…, please?\" orders food politely."],
+    ["Certainly. Anything to drink?",
+      "Yes. Would it be possible to have a bottle of cold water?", "No, thanks. I'm leaving.", "I'm sorry to hear that.",
+      "\"Would it be possible to…?\" is another polite request."],
+    ["Of course. Can I ask you a favour? Could you move your bag? It's in the way.",
+      "Oh, sorry. Sure, no problem.", "No, I won't. It's my bag.", "Congratulations on your job!",
+      "\"Sure, no problem\" accepts a request."],
+  ],
+});
+add({
+  id: "tt-clarification-4", topic: "clarification", level: "medium", src: null, batch: 2,
+  title: "The doctor's words", place: "Hospital", place_icon: "🏥", character: "Dr Tahiri", character_icon: "👩", voice: "female",
+  intro: "You hurt your ankle playing basketball. Dr Tahiri looks at your X-ray.",
+  outro: "Rest well. You'll be back on the court in a few weeks!",
+  turns: [
+    ["Well, the X-ray shows a sprain, not a fracture.",
+      "Sorry, I don't understand. What's the difference?", "I'm sure it's a fracture.", "Congratulations, doctor!",
+      "\"Sorry, I don't understand\" shows that you are lost."],
+    ["A fracture is a broken bone. A sprain means the ligaments are stretched.",
+      "Ligaments? Could you explain what they are, please?", "That's a good idea!", "I wish I played football.",
+      "\"Could you explain…?\" asks for clarification."],
+    ["They are the strong bands that hold your bones together.",
+      "I see. Thank you, that's clear now.", "I'm sorry, I broke it.", "Why don't we go out?",
+      "\"I see / That's clear now\" shows that you understand."],
+    ["You must keep your foot elevated and apply ice twice a day.",
+      "Sorry, I didn't catch that. Could you say it again more slowly?", "Yes, I'd love to.", "I'm afraid I disagree with you.",
+      "\"I didn't catch that\" asks the speaker to repeat."],
+    ["Keep your foot up on a pillow, and put ice on it in the morning and in the evening.",
+      "So you mean I should rest and use ice twice a day?", "What a pity!", "Could you lend me a pillow?",
+      "\"So you mean…?\" checks that you have understood correctly."],
+  ],
+});
+add({
+  id: "tt-suggestions-4", topic: "suggestions", level: "medium", src: null, batch: 2,
+  title: "A birthday surprise", place: "Café", place_icon: "☕", character: "Ghita, your friend", character_icon: "👧", voice: "female",
+  intro: "You meet Ghita at a café. Your friend Zineb's birthday is next Friday.",
+  outro: "Perfect! Zineb is going to love it. Not a word to her!",
+  turns: [
+    ["Zineb's birthday is on Friday. We should do something special!",
+      "Why don't we organise a surprise party?", "I'm sorry, I forgot.", "Could you repeat that, please?",
+      "\"Why don't we…?\" makes a suggestion."],
+    ["Good idea! Where can we have it?",
+      "How about having it here, at this café?", "I'm sure she's at home.", "I'm afraid I can't help you.",
+      "\"How about + -ing?\" makes a suggestion."],
+    ["Shall we buy her a big chocolate cake?",
+      "I'm not sure. She's on a diet. Let's buy a fruit cake instead.", "Yes, I regret it.", "What do you mean by \"cake\"?",
+      "Refuse a suggestion politely and suggest something else."],
+    ["Fine. What if we invite all the class?",
+      "That's a great idea! I'll send them a message tonight.", "I'm sorry to hear that.", "Would you mind closing the window?",
+      "\"That's a great idea!\" accepts a suggestion."],
+    ["And what present shall we give her?",
+      "If I were you, I'd buy her a book. She loves reading.", "I'm sure she's twenty.", "Thanks, but I'm full.",
+      "\"If I were you, I'd…\" suggests something too."],
+  ],
+});
+add({
+  id: "tt-permission-4", topic: "permission", level: "easy", src: null, batch: 2,
+  title: "In the English class", place: "Classroom", place_icon: "🏫", character: "Mrs Benkirane, the English teacher", character_icon: "👩", voice: "female",
+  intro: "It's a hot day, and the English test is about to begin.",
+  outro: "Good. Now, everybody, you have one hour. Good luck!",
+  turns: [
+    ["Good morning, everyone. Please sit down.",
+      "Excuse me, miss. May I open the window? It's very hot.", "I'm sorry to hear that, miss.", "Congratulations, miss!",
+      "\"May I…?\" asks for permission politely."],
+    ["Yes, of course. Go ahead.",
+      "Thank you. Can I use my dictionary during the test?", "I wish it were Sunday.", "That's a good idea!",
+      "\"Can I…?\" asks for permission."],
+    ["No, I'm afraid you can't. Dictionaries are not allowed in tests.",
+      "OK, I understand. Could I borrow a pen from Ali? Mine doesn't work.", "Never mind, I'll use it.", "In my opinion, tests are boring.",
+      "Accept the refusal, then ask for permission politely with \"Could I…?\"."],
+    ["Yes, you can. Anything else?",
+      "Is it all right if I sit at the front? I can't see the board well.", "No, thank you.", "What a pity!",
+      "\"Is it all right if I…?\" asks for permission."],
+    ["Sure, take the empty seat near my desk.",
+      "Thank you very much, miss.", "I'm sorry, I didn't mean it.", "Could you explain that again?",
+      "Thank the person who gives you permission."],
+  ],
+});
+add({
+  id: "tt-defining-4", topic: "defining", level: "hard", src: null, batch: 2,
+  title: "The quiz night", place: "Library", place_icon: "📚", character: "Mr Zniber, the librarian", character_icon: "👴", voice: "male",
+  intro: "The city library organises a vocabulary quiz. Mr Zniber asks the questions.",
+  outro: "Bravo! You have won this month's quiz. Here's your prize: a new dictionary!",
+  turns: [
+    ["First question: what is an encyclopedia?",
+      "It's a book which gives information about many different subjects.", "I'm sure it's heavy.", "Could I go to the toilet?",
+      "Define a thing with \"…is a book which…\"."],
+    ["Correct! Who is an author?",
+      "An author is a person who writes books or articles.", "I'm sorry to hear about the author.", "Why don't we read?",
+      "Define a person with \"…is a person who…\"."],
+    ["Well done. And what is an archive?",
+      "It's a place where old documents and records are kept.", "In my opinion, it's very old.", "What a shame!",
+      "Define a place with \"…is a place where…\"."],
+    ["Excellent! What does \"illiteracy\" mean?",
+      "Illiteracy means not being able to read or write.", "I wish I could read.", "Yes, I'd love to.",
+      "\"…means…\" gives the meaning of a word."],
+    ["Last question: what do we call a person whose job is to translate books?",
+      "A translator is someone whose job is to translate texts into another language.", "Sorry, I didn't mean to translate.", "Let's translate it together!",
+      "\"…someone whose job is…\" defines a person by their work."],
+  ],
+});
+
+/** The dialogues as editor forms; batch: only one batch (1 = starter seed, 2 = more places). */
+export function talkTownDialogues(batch) {
+  return D.filter((d) => batch === undefined || (d.batch ?? 1) === batch).map((d) => ({
     id: d.id,
     topic: d.topic,
     title: d.title,
@@ -958,7 +1102,7 @@ export function talkTownDialogues() {
       npc,
       options: [right, w1, w2],
       correct: 0,
-      explanation: i === 0 ? `${why} (Based on the ${d.src} national exam${d.src.includes(",") ? "s" : ""}.)` : why,
+      explanation: i === 0 && d.src ? `${why} (Based on the ${d.src} national exam${d.src.includes(",") ? "s" : ""}.)` : why,
     })),
   }));
 }
