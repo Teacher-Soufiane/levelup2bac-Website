@@ -8,6 +8,7 @@ import { TALK_LEVELS, TOPIC_AR } from "@/lib/game-zone/talk-town";
 import type { Difficulty, GzAnswerResult, GzBadgeInfo, GzDialogueInfo, GzError, GzGameMeta, GzOverview, GzQuestion, GzResults, GzRound, GzSession, GzTopic } from "@/lib/game-zone/types";
 import { DIFFICULTIES } from "@/lib/game-zone/types";
 import { supabaseUrl } from "@/lib/supabase/env";
+import { PlaceArt } from "./place-art";
 import { play, readPref, savePref } from "./sound";
 import { readVoicePref, saveVoicePref, say, speechSupported, stopSpeaking, warmUpVoices, type Gender } from "./speech";
 import { Confetti, TimerBar, useCountdown, XpPop } from "./ui";
@@ -85,6 +86,9 @@ function useTypewriter(text: string, cps: number, running: boolean, resetKey: st
 export function TalkTownGame({ locale, initial, game }: { locale: string; initial: GzOverview; game: GzGameMeta }) {
   const R = { correct: game.rewards?.correct ?? 10, speed: game.rewards?.speed ?? 5, combo: game.rewards?.combo ?? 15, every: game.rewards?.combo_every ?? 3, stage: game.rewards?.stage ?? 20, game: game.rewards?.game ?? 50 };
   const topics: GzTopic[] = initial.topics ?? [];
+  // Students see the places they can visit now; the others are only named as "opening soon".
+  const openTopics = topics.filter((t) => t.dialogues > 0);
+  const soonTopics = topics.filter((t) => t.dialogues === 0);
 
   const [badgeInfo, setBadgeInfo] = useState<BadgeMap>(() =>
     Object.fromEntries(initial.badges.filter((b) => b.title).map((b) => [b.badge, { title: b.title!, icon: b.icon ?? "🏅", description: b.description ?? "" }])),
@@ -365,58 +369,67 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                 </button>
               )}
               <h2 className="mt-8 text-sm font-black tracking-wider text-white/70 uppercase">Where do you want to go?</h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {topics.map((t) => {
-                  const open = t.dialogues > 0;
-                  return (
+              <Ar className="mt-1">اختر مكاناً لتبدأ المحادثة</Ar>
+              {openTopics.length > 0 ? (
+                <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {openTopics.map((t) => (
                     <li key={t.id}>
                       <button
                         type="button"
-                        disabled={!open}
                         onClick={() => {
                           sound("click");
                           setTopic(t.id);
                           setScreen("level");
                         }}
-                        className="gz-card flex h-full w-full items-start gap-3 p-4 text-start transition enabled:hover:-translate-y-0.5 enabled:hover:border-[#ffd84d]/60 disabled:opacity-45"
+                        className="gz-card tt-place flex h-full w-full flex-col overflow-hidden p-0 text-start"
                       >
-                        <span className="text-4xl leading-none" aria-hidden>
-                          {t.icon}
+                        <span className="block bg-[radial-gradient(300px_140px_at_50%_0%,rgba(47,107,255,0.35),transparent)] px-6 pt-4">
+                          <PlaceArt place={t.place} className="mx-auto block w-full max-w-[15rem]" />
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2 text-xs font-black tracking-wider text-[#8fb2ff] uppercase">
+                        <span className="block flex-1 p-4 pt-3">
+                          <span className="flex items-center gap-2 text-xl font-black">
                             {t.place}
-                            {t.done && <span className="rounded-full bg-[#2fbf71]/25 px-2 text-[#6fd3a8]">✓ done</span>}
+                            {t.done && <span className="rounded-full bg-[#2fbf71]/25 px-2 text-xs text-[#6fd3a8]">✓ visited</span>}
                           </span>
-                          <span className="mt-0.5 block leading-snug font-bold">{t.title}</span>
+                          <span className="mt-1 block text-sm leading-snug font-semibold text-[#ffd84d]">{t.title}</span>
                           {TOPIC_AR[t.id] && (
-                            <span dir="rtl" lang="ar" className="mt-1 block text-xs text-white/55">
+                            <span dir="rtl" lang="ar" className="mt-1 block text-xs text-white/60">
                               {TOPIC_AR[t.id]}
                             </span>
                           )}
-                          <span className="mt-1 block text-xs text-white/50">
-                            {open ? `${t.dialogues} conversation${t.dialogues > 1 ? "s" : ""}` : "Coming soon"}
+                          <span className="mt-2 block text-xs text-white/55">
+                            💬 {t.dialogues} conversation{t.dialogues > 1 ? "s" : ""}
                           </span>
                         </span>
                       </button>
                     </li>
-                  );
-                })}
-              </ul>
-              {topics.every((t) => t.dialogues === 0) && <p className="mt-4 text-white/70">The conversations are being prepared. Come back soon!</p>}
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-white/70">The conversations are being prepared. Come back soon!</p>
+              )}
+              {soonTopics.length > 0 && (
+                <p className="mt-6 text-sm text-white/50">
+                  <span className="font-bold text-white/65">Opening soon:</span> {soonTopics.map((t) => `${t.icon} ${t.place}`).join(" · ")}
+                </p>
+              )}
             </section>
           )}
 
           {/* ---- Choose a level ---- */}
           {screen === "level" && topicInfo && (
             <section className="gz-rise mx-auto w-full max-w-2xl">
-              <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff] uppercase">
-                {topicInfo.icon} {topicInfo.place}
-              </p>
-              <h1 className="gz-title mt-1 text-3xl sm:text-4xl">{topicInfo.title}</h1>
-              {topicInfo.description && <p className="mt-2 text-white/80">{topicInfo.description}</p>}
-              {TOPIC_AR[topicInfo.id] && <Ar className="mt-1">{TOPIC_AR[topicInfo.id]}</Ar>}
+              <div className="flex flex-wrap items-center gap-5">
+                <PlaceArt place={topicInfo.place} className="w-36 shrink-0 sm:w-44" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff] uppercase">{topicInfo.place}</p>
+                  <h1 className="gz-title mt-1 text-3xl sm:text-4xl">{topicInfo.title}</h1>
+                  {topicInfo.description && <p className="mt-2 text-white/80">{topicInfo.description}</p>}
+                  {TOPIC_AR[topicInfo.id] && <Ar className="mt-1">{TOPIC_AR[topicInfo.id]}</Ar>}
+                </div>
+              </div>
               <h2 className="mt-6 text-sm font-black tracking-wider text-white/70 uppercase">Choose your level</h2>
+              <Ar className="mt-1">اختر المستوى ثم اضغط «Go there»</Ar>
               <div className="mt-3 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Level">
                 {DIFFICULTIES.map((d) => (
                   <button
@@ -428,8 +441,11 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                       sound("click");
                       setDifficulty(d);
                     }}
-                    className={`gz-card p-4 text-start transition ${difficulty === d ? "border-[#ffd84d] ring-2 ring-[#ffd84d]/60" : "hover:border-white/30"}`}
+                    className="gz-card tt-choice relative p-4 text-start"
                   >
+                    {difficulty === d && (
+                      <span className="absolute end-3 top-3 rounded-full bg-[#ffd84d] px-2 py-0.5 text-xs font-black text-[#0a1a47]">✓ Chosen</span>
+                    )}
                     <span className="text-lg font-black">
                       {TALK_LEVELS[d].icon} {TALK_LEVELS[d].label}
                     </span>
@@ -443,10 +459,17 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
               {!canSpeak && <p className="mt-4 text-sm text-white/60">Your browser cannot speak the lines: read them on the screen.</p>}
               <div className="mt-7 flex flex-wrap gap-3">
                 <button type="button" className="gz-btn gz-btn-gold min-w-48" onClick={startNew} disabled={busy}>
-                  {busy ? "Walking…" : "🚶 Go there"}
+                  {busy ? "Walking…" : `🚶 Go there · ${TALK_LEVELS[difficulty].label}`}
                 </button>
-                <button type="button" className="gz-btn gz-btn-ghost" onClick={() => setScreen("town")}>
-                  Choose another place
+                <button
+                  type="button"
+                  className="gz-btn gz-btn-ghost"
+                  onClick={() => {
+                    sound("click");
+                    setScreen("town");
+                  }}
+                >
+                  🗺️ Choose another place
                 </button>
               </div>
             </section>
@@ -459,7 +482,9 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                 <div className="tt-walker">
                   <Stickman walking />
                 </div>
-                <div className="tt-door">{scene.place_icon}</div>
+                <div className="tt-door">
+                  <PlaceArt place={scene.place} className="w-full" />
+                </div>
               </div>
               <p className="mt-5 text-xs font-black tracking-[0.25em] text-[#8fb2ff] uppercase">{scene.place}</p>
               <h1 className="gz-title mt-1 text-3xl sm:text-4xl">{scene.title}</h1>
