@@ -468,7 +468,7 @@ body:has(.gz-root) > footer {
 }
 @keyframes tt-walk-in {
   to {
-    left: calc(94% - 10rem);
+    left: calc(94% - 12rem);
   }
 }
 @keyframes tt-swing {
@@ -485,6 +485,6 @@ body:has(.gz-root) > footer {
     animation: none !important;
   }
   .tt-walker {
-    left: calc(94% - 10rem);
+    left: calc(94% - 12rem);
   }
 }
