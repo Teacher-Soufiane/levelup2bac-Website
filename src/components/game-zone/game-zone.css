@@ -433,7 +433,7 @@ body:has(.gz-root) > footer {
   width: 11rem;
   filter: drop-shadow(0 10px 25px rgb(241 201 86 / 0.25));
 }
-/* Town map places and level cards: these rules come after .gz-card so they win over it. */
+/* Town map and place cards: this rule comes after .gz-card so it wins over it. */
 .tt-place {
   transition: transform 0.15s, border-color 0.15s;
 }
@@ -441,18 +441,7 @@ body:has(.gz-root) > footer {
   transform: translateY(-3px);
   border-color: rgb(255 216 77 / 0.7);
 }
-.tt-choice {
-  transition: border-color 0.15s, background 0.15s, transform 0.15s;
-}
-.tt-choice:hover {
-  border-color: rgb(255 255 255 / 0.35);
-}
-.tt-choice[aria-checked="true"] {
-  border: 2px solid #ffd84d;
-  background: linear-gradient(180deg, rgb(255 216 77 / 0.22), rgb(255 216 77 / 0.08));
-  box-shadow: 0 0 0 4px rgb(255 216 77 / 0.25), 0 20px 50px -24px rgb(0 0 0 / 0.6);
-  transform: translateY(-2px);
-}
+
 .tt-bubble {
   position: relative;
   max-width: 85%;
