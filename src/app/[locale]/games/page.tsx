@@ -5,6 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { courseImageUrl } from "@/lib/course-page";
+import { GRAMMAR_BATTLE_ID, unitLabel } from "@/lib/game-zone/grammar-battle";
 import { GAME_ID, LEVELS, UNITS, UPCOMING_GAMES, badgeLabel } from "@/lib/game-zone/lost-treasure";
 import type { GzOverview } from "@/lib/game-zone/types";
 import { getOverview } from "./actions";
@@ -99,6 +100,7 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
                 .sort((x, y) => x - y);
               const thumb = courseImageUrl(g.thumbnail_path);
               const isLT = g.id === GAME_ID;
+              const isGB = g.id === GRAMMAR_BATTLE_ID;
               return (
                 <div key={g.id}>
                   <h2 className="mt-12 text-xs font-black tracking-[0.25em] text-[#8fb2ff]" dir="ltr">
@@ -110,7 +112,7 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
                     className="group mt-3 grid overflow-hidden rounded-3xl border border-gold-400/40 bg-[radial-gradient(700px_300px_at_90%_0%,rgba(47,107,255,0.45),transparent),linear-gradient(135deg,#112c73,#0a1a47)] shadow-[0_30px_60px_-30px_rgba(241,201,86,0.5)] transition hover:-translate-y-1 sm:grid-cols-[1.4fr_1fr]"
                   >
                     <div className="p-7 sm:p-9">
-                      <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff] uppercase">Adventure · {g.category}</p>
+                      <p className="text-xs font-black tracking-[0.2em] text-[#8fb2ff] uppercase">{isGB ? "Battle" : "Adventure"} · {g.category}</p>
                       <h3 className="mt-1 font-display text-4xl font-extrabold text-gold-300 uppercase sm:text-5xl">{g.title}</h3>
                       {g.description && <p className="mt-3 max-w-md text-white/80">{g.description}</p>}
                       <p className="mt-4 text-sm text-white/60">
@@ -118,11 +120,16 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
                           ? "Questions coming soon"
                           : playable.length === 1
                             ? `Unit ${playable[0]} · ${unitName(playable[0])}`
-                            : `Units ${playable.join(", ")}`}{" "}
+                            : `Units ${playable.join(", ")}`}
+                        {isGB && playable.length > 1 ? " or all units" : ""}{" "}
                         · Easy / Medium / Hard
                       </p>
                       <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-black text-navy-950 shadow-[0_5px_0_#b8901f]">
-                        {ov?.active ? `▶ Continue (stage ${Math.min(ov.active.stage, 5)} · ${LEVELS[ov.active.difficulty].label})` : "▶ Play now"}
+                        {ov?.active
+                          ? isGB
+                            ? `▶ Continue (${unitLabel(ov.active.unit)} · ${LEVELS[ov.active.difficulty].label})`
+                            : `▶ Continue (stage ${Math.min(ov.active.stage, 5)} · ${LEVELS[ov.active.difficulty].label})`
+                          : "▶ Play now"}
                       </span>
                     </div>
                     <div className="relative hidden items-center justify-center overflow-hidden sm:flex" aria-hidden>
@@ -131,8 +138,8 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
                         <img src={thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:scale-105" />
                       ) : (
                         <>
-                          <div className="text-[9rem] leading-none drop-shadow-[0_10px_30px_rgba(241,201,86,0.45)] transition group-hover:scale-110">{isLT ? "🏝️" : "🎮"}</div>
-                          <div className="absolute end-10 bottom-8 text-6xl">🗝️</div>
+                          <div className="text-[9rem] leading-none drop-shadow-[0_10px_30px_rgba(241,201,86,0.45)] transition group-hover:scale-110">{isLT ? "🏝️" : isGB ? "⚔️" : "🎮"}</div>
+                          {!isGB && <div className="absolute end-10 bottom-8 text-6xl">🗝️</div>}
                         </>
                       )}
                     </div>
@@ -150,7 +157,7 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
                     return (
                       <li key={h.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm">
                         <span>
-                          Unit {h.unit} · {LEVELS[h.difficulty].label}
+                          {unitLabel(h.unit)} · {LEVELS[h.difficulty].label}
                           <span className="ms-2 text-white/50">{new Date(h.finished_at).toLocaleDateString(locale === "ar" ? "ar-MA" : locale)}</span>
                         </span>
                         <span className="font-bold">
@@ -165,7 +172,7 @@ export default async function GameZonePage({ params }: PageProps<"/[locale]/game
 
             <h2 className="mt-12 text-sm font-black tracking-wider text-white/70 uppercase" dir="ltr">Coming soon</h2>
             <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4" dir="ltr">
-              {UPCOMING_GAMES.map((g) => (
+              {UPCOMING_GAMES.filter((u) => !games.some((g) => g.title.toLowerCase() === u.name.toLowerCase())).map((g) => (
                 <li key={g.name} className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] p-4 text-white/60">
                   <div className="text-3xl grayscale">{g.icon}</div>
                   <div className="mt-2 font-bold">{g.name}</div>

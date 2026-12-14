@@ -111,7 +111,7 @@ export default async function ProgressPage({ params, searchParams }: PageProps<"
                     <td className="px-3 py-2.5 text-right tabular-nums">{total ? `${Math.round((s.correct / total) * 100)}%` : "—"}</td>
                     <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{s.xp.toLocaleString("en")}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{s.badges}</td>
-                    <td className="px-3 py-2.5 text-xs text-muted">{s.units.join(", ")}</td>
+                    <td className="px-3 py-2.5 text-xs text-muted">{s.units.map((u) => (u === 0 ? "All" : u)).join(", ")}</td>
                     <td className="px-4 py-2.5 text-xs text-muted">{fmt.format(new Date(s.last_played))}</td>
                   </tr>
                 );

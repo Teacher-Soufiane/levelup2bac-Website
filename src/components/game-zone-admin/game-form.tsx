@@ -159,6 +159,13 @@ export function GameForm({
                 </option>
               ))}
             </select>
+            <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm text-navy-900">
+              <input type="checkbox" className="mt-0.5 accent-[#2f5bea]" checked={g.category_only === true} onChange={(e) => up("category_only", e.target.checked)} />
+              <span>
+                Only {areas.find((a) => a.id === g.category)?.title ?? g.category} questions
+                <span className="block text-xs text-muted">Questions of other skills cannot be placed in this game, and are never played in it.</span>
+              </span>
+            </label>
           </div>
           <div>
             <label className={label} htmlFor="g-diff">

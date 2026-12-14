@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bulkCreate, checkBulk, type BulkResult, type ImportCheck } from "@/app/[locale]/admin/game-zone/actions";
-import { LEVELS, LEVEL_LABEL, QTYPES, QTYPE_INFO, normalizeForm, questionTitle, type QType, type QuestionForm } from "@/lib/game-zone/admin";
+import { LEVELS, LEVEL_LABEL, QTYPES, QTYPE_INFO, normalizeForm, questionTitle, stageRefusal, stageTakes, type QType, type QuestionForm } from "@/lib/game-zone/admin";
 import { PASTE_EXAMPLE, PASTE_HELP, batchDuplicates, blankItem, localProblems, parsePastedText, type BulkItem, type BulkSettings, type ParseNote } from "@/lib/game-zone/bulk";
 import { CSV_COLUMNS, TEMPLATE_ROWS, checkHeader, parseCsv, rowToPayload, toCsv } from "@/lib/game-zone/csv";
 import { BulkCard, type CardProblem } from "./bulk-card";
@@ -13,8 +13,7 @@ import { Card, ErrorBox, Spinner, btn, input, label, useConfirm, useToast } from
 const STEPS = ["Settings", "Add content", "Review", "Games & stages", "Import"] as const;
 const DRAFT_KEY = "gz-bulk-draft";
 const MAX = 500;
-const isMatchType = (t: QType) => t === "matching" || t === "synonym_antonym";
-const fits = (s: EditorStage, t: QType) => (s.mode === "board") === isMatchType(t);
+const fits = (s: EditorStage, t: QType, area: string) => stageTakes(s, t, area);
 const newBatch = () => crypto.randomUUID();
 
 type Saved = { settings: BulkSettings & { game: string }; items: BulkItem[]; step: number; at: number };
@@ -176,7 +175,7 @@ export function BulkCreator({ data, base }: { data: EditorData & { games: { id: 
           difficulty: settings.difficulty,
           placements: settings.placements.filter((p) => {
             const st = data.stages.find((s) => s.game_id === p.game && s.stage === p.stage);
-            return st && fits(st, x.form.qtype);
+            return st && fits(st, x.form.qtype, settings.area);
           }),
         },
       })),
@@ -320,7 +319,22 @@ export function BulkCreator({ data, base }: { data: EditorData & { games: { id: 
               <label className={label} htmlFor="bk-area">
                 Skill
               </label>
-              <select id="bk-area" className={input} value={settings.area} onChange={(e) => setSettings((s) => ({ ...s, area: e.target.value }))}>
+              <select
+                  id="bk-area"
+                  className={input}
+                  value={settings.area}
+                  onChange={(e) => {
+                    const area = e.target.value;
+                    setSettings((s) => ({
+                      ...s,
+                      area,
+                      placements: s.placements.filter((p) => {
+                        const st = data.stages.find((x) => x.game_id === p.game && x.stage === p.stage);
+                        return st && fits(st, s.qtype, area);
+                      }),
+                    }));
+                  }}
+                >
                 {data.areas
                   .filter((a) => a.is_active !== false)
                   .map((a) => (
@@ -345,7 +359,7 @@ export function BulkCreator({ data, base }: { data: EditorData & { games: { id: 
                       qtype: t,
                       placements: s.placements.filter((p) => {
                         const st = data.stages.find((x) => x.game_id === p.game && x.stage === p.stage);
-                        return st && fits(st, t);
+                        return st && fits(st, t, s.area);
                       }),
                     }))
                   }
@@ -415,6 +429,8 @@ export function BulkCreator({ data, base }: { data: EditorData & { games: { id: 
             <StagePicker
               stages={stagesOfGame}
               qtype={settings.qtype}
+              area={settings.area}
+              areaTitle={(id) => data.areas.find((a) => a.id === id)?.title}
               value={settings.placements}
               onChange={(placements) => setSettings((s) => ({ ...s, placements }))}
             />
@@ -765,13 +781,27 @@ function AddContent({
 
 // --- Step 4: games and stages -----------------------------------------------------------
 
-function StagePicker({ stages, qtype, value, onChange }: { stages: EditorStage[]; qtype: QType; value: { game: string; stage: number }[]; onChange: (v: { game: string; stage: number }[]) => void }) {
+function StagePicker({
+  stages,
+  qtype,
+  area,
+  areaTitle,
+  value,
+  onChange,
+}: {
+  stages: EditorStage[];
+  qtype: QType;
+  area: string;
+  areaTitle: (id: string) => string | undefined;
+  value: { game: string; stage: number }[];
+  onChange: (v: { game: string; stage: number }[]) => void;
+}) {
   if (!stages.length) return <p className="text-sm text-muted">This game has no stages yet.</p>;
   return (
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {stages.map((s) => {
         const on = value.some((p) => p.game === s.game_id && p.stage === s.stage);
-        const ok = fits(s, qtype);
+        const ok = fits(s, qtype, area);
         return (
           <label
             key={`${s.game_id}-${s.stage}`}
@@ -792,7 +822,7 @@ function StagePicker({ stages, qtype, value, onChange }: { stages: EditorStage[]
                 {s.game_title}
                 {!s.is_active && " · stage off"}
               </span>
-              {!ok && <span className="mt-0.5 block text-xs text-muted">{s.mode === "board" ? "Matching board: Matching and Synonyms / Antonyms only." : "One question at a time: not for matching-board types."}</span>}
+              {!ok && <span className="mt-0.5 block text-xs text-muted">{stageRefusal(s, qtype, area, s.only_area ? areaTitle(s.only_area) : undefined)}</span>}
             </span>
           </label>
         );
@@ -822,7 +852,7 @@ function AssignStages({
   const toggle = (it: BulkItem, s: EditorStage) =>
     onChange(it.uid, has(it, s) ? it.form.placements.filter((p) => !(p.game === s.game_id && p.stage === s.stage)) : [...it.form.placements, { game: s.game_id, stage: s.stage }]);
   const column = (s: EditorStage, on: boolean) => {
-    for (const it of items) if (fits(s, it.form.qtype) && has(it, s) !== on) toggle(it, s);
+    for (const it of items) if (fits(s, it.form.qtype, it.form.area) && has(it, s) !== on) toggle(it, s);
   };
   const none = items.filter((it) => !it.form.placements.length).length;
 
@@ -849,7 +879,7 @@ function AssignStages({
               <tr className="border-b border-navy-100 text-left align-bottom">
                 <th className="py-2 pr-3 font-semibold text-navy-900">Question</th>
                 {cols.map((s) => {
-                  const able = items.filter((it) => fits(s, it.form.qtype));
+                  const able = items.filter((it) => fits(s, it.form.qtype, it.form.area));
                   const all = able.length > 0 && able.every((it) => has(it, s));
                   return (
                     <th key={s.stage} className="w-24 px-1 py-2 text-center font-semibold text-navy-900">
@@ -873,7 +903,7 @@ function AssignStages({
                     <span className="text-xs text-muted">{QTYPE_INFO[it.form.qtype].label}</span>
                   </td>
                   {cols.map((s) => {
-                    const ok = fits(s, it.form.qtype);
+                    const ok = fits(s, it.form.qtype, it.form.area);
                     return (
                       <td key={s.stage} className="text-center">
                         <input
@@ -882,7 +912,7 @@ function AssignStages({
                           aria-label={`Question ${i + 1} in stage ${s.stage}`}
                           checked={has(it, s)}
                           disabled={!ok && !has(it, s)}
-                          title={ok ? undefined : "This stage cannot take this type of question."}
+                          title={ok ? undefined : (stageRefusal(s, it.form.qtype, it.form.area) ?? undefined)}
                           onChange={() => toggle(it, s)}
                         />
                       </td>

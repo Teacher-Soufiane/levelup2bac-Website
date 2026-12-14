@@ -4,12 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { checkQuestion, deleteQuestion, duplicateQuestion, saveQuestion, type BuildResult } from "@/app/[locale]/admin/game-zone/actions";
-import { LEVELS, LEVEL_LABEL, QTYPES, QTYPE_INFO, normalizeForm, type QStatus, type QType, type QuestionForm } from "@/lib/game-zone/admin";
+import { LEVELS, LEVEL_LABEL, QTYPES, QTYPE_INFO, normalizeForm, stageRefusal, stageTakes, type QStatus, type QType, type QuestionForm } from "@/lib/game-zone/admin";
 import { MediaFields } from "./media-fields";
 import { QuestionPreview } from "./preview";
 import { Card, ErrorBox, Pill, Spinner, StatusPill, btn, input, label, useConfirm, useToast } from "./ui";
 
-export type EditorStage = { game_id: string; game_title: string; stage: number; title: string; mode: "board" | "single"; is_active: boolean };
+export type EditorStage = {
+  game_id: string;
+  game_title: string;
+  stage: number;
+  title: string;
+  mode: "board" | "single";
+  is_active: boolean;
+  /** The only skill this game takes (null: any). */
+  only_area?: string | null;
+};
 export type EditorData = {
   units: { unit: number; title: string }[];
   areas: { id: string; title: string; is_active?: boolean }[];
@@ -243,7 +252,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
       relation: t === "synonym_antonym" ? (x.relation === "antonym" ? "antonym" : "synonym") : t === "matching" ? "definition" : x.relation,
       placements: x.placements.filter((p) => {
         const st = data.stages.find((s) => s.game_id === p.game && s.stage === p.stage);
-        return st && (st.mode === "board") === isMatchType(t);
+        return st && stageTakes(st, t, x.area);
       }),
       skill: null,
     }));
@@ -293,7 +302,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
     up("prompt", v);
   };
 
-  const fits = (s: EditorStage) => (s.mode === "board") === isMatchType(f.qtype);
+  const fits = (s: EditorStage) => stageTakes(s, f.qtype, f.area);
   const togglePlacement = (game: string, stage: number) =>
     up(
       "placements",
@@ -622,7 +631,7 @@ export function QuestionEditor({ initial, data, base }: { initial: QuestionForm;
                       </span>
                       {!ok && (
                         <span className="mt-0.5 block text-xs text-muted">
-                          {s.mode === "board" ? "Matching board: takes Matching and Synonyms / Antonyms questions only." : "One question at a time: does not take matching-board questions."}
+                          {stageRefusal(s, f.qtype, f.area, data.areas.find((a) => a.id === s.only_area)?.title)}
                         </span>
                       )}
                     </span>
