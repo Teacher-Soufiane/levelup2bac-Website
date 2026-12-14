@@ -8,6 +8,8 @@ import { TALK_LEVELS, TOPIC_AR } from "@/lib/game-zone/talk-town";
 import type { Difficulty, GzAnswerResult, GzBadgeInfo, GzDialogueInfo, GzError, GzGameMeta, GzOverview, GzPlace, GzQuestion, GzResults, GzRound, GzSession, GzTopic } from "@/lib/game-zone/types";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { PlaceArt } from "./place-art";
+import { personPhoto } from "@/lib/game-zone/talk-town-people";
+import Image from "next/image";
 import { play, readPref, savePref } from "./sound";
 import { readVoicePref, saveVoicePref, say, speechSupported, stopSpeaking, warmUpVoices, type Gender } from "./speech";
 import { Confetti, TimerBar, useCountdown, XpPop } from "./ui";
@@ -442,8 +444,9 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                           {p.done && <span className="rounded-full bg-[#2fbf71]/25 px-2 text-xs text-[#6fd3a8]">✓ visited</span>}
                         </span>
                         <span className="mt-1 block font-semibold text-[#ffd84d]">{p.title}</span>
-                        <span className="mt-1 block text-sm text-white/70">
-                          {p.character_icon} {p.character}
+                        <span className="mt-2 flex items-center gap-2 text-sm text-white/75">
+                          <Person id={p.id} icon={p.character_icon} name={p.character} size={40} />
+                          {p.character}
                         </span>
                         <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-white/60">
                           <span className="rounded-full bg-white/10 px-2 py-0.5 font-bold text-white/85">
@@ -485,9 +488,12 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
               <p className="mt-5 text-xs font-black tracking-[0.25em] text-[#8fb2ff] uppercase">{scene.place}</p>
               <h1 className="gz-title mt-1 text-3xl sm:text-4xl">{scene.title}</h1>
               {scene.intro && <p className="mt-3 text-lg text-white/85">{scene.intro}</p>}
-              <p className="mt-3 text-white/70">
-                You meet <b className="text-white">{scene.character_icon} {scene.character}</b>.
-              </p>
+              <div className="mt-4 flex items-center gap-4">
+                <Person id={scene.id} icon={scene.character_icon} name={scene.character} size={88} />
+                <p className="text-white/70">
+                  You meet <b className="text-white">{scene.character}</b>.
+                </p>
+              </div>
               <div className="gz-card mt-5 p-4 text-sm text-white/80">
                 <p>👂 Listen and read what {scene.character.split(",")[0]} says, then choose your reply.</p>
                 <Ar className="mt-1">استمع واقرأ ما يقوله الشخص، ثم اختر ردك المناسب.</Ar>
@@ -510,9 +516,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
             <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
               {scene && (
                 <div className="gz-card flex items-center gap-3 p-3">
-                  <span className="text-4xl leading-none" aria-hidden>
-                    {scene.character_icon}
-                  </span>
+                  <Person id={scene.id} icon={scene.character_icon} name={scene.character} size={52} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-black">{scene.character}</p>
                     <p className="text-xs text-white/60">
@@ -537,9 +541,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                   </div>
                 ))}
                 <div className="flex items-end gap-2">
-                  <span className="text-2xl" aria-hidden>
-                    {scene?.character_icon ?? "🙂"}
-                  </span>
+                  <Person id={scene?.id} icon={scene?.character_icon} size={36} />
                   <p className={`tt-bubble tt-bubble-npc text-lg font-semibold ${typing.done ? "" : "tt-caret"}`} onClick={typing.skip}>
                     {typing.shown}
                   </p>
@@ -618,7 +620,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
               <Confetti />
               <div className="flex items-end justify-center gap-4" aria-hidden>
                 <Stickman className="h-28 w-16" />
-                <span className="text-7xl leading-none">{scene?.character_icon ?? "🙂"}</span>
+                <Person id={scene?.id} icon={scene?.character_icon} size={112} />
               </div>
               {scene?.outro && <p className="tt-bubble tt-bubble-npc mx-auto mt-5 text-lg font-semibold">{scene.outro}</p>}
               <h1 className="gz-title mt-6 text-4xl">Conversation complete!</h1>
@@ -731,5 +733,28 @@ function TalkResults({ results, topic, locale, onAgain, onTown }: { results: GzR
         </Link>
       </div>
     </section>
+  );
+}
+
+/** The person of a conversation: their round picture, or their emoji when there is none. */
+function Person({ id, icon, name, size }: { id?: string | null; icon?: string; name?: string; size: number }) {
+  const photo = personPhoto(id);
+  if (!photo) {
+    return (
+      <span className="inline-flex shrink-0 items-center justify-center leading-none" style={{ width: size, height: size, fontSize: size * 0.8 }} aria-hidden>
+        {icon ?? "🙂"}
+      </span>
+    );
+  }
+  return (
+    <Image
+      src={photo}
+      alt={name ?? ""}
+      width={size}
+      height={size}
+      unoptimized
+      className="shrink-0 rounded-full bg-white/10 ring-2 ring-white/25"
+      style={{ width: size, height: size }}
+    />
   );
 }

@@ -88,6 +88,9 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
   ok((await err(db.exec(readFileSync(MORE, "utf8")))) === null && (await one("select count(*)::int from public.gz_dialogues")) === 45, "running it twice adds nothing");
   const reqPlaces = await one("select jsonb_agg(distinct place) from public.gz_dialogues where topic = 'requests'");
   ok(["Shop", "Restaurant", "Classroom", "Library"].every((p) => reqPlaces.includes(p)), `making requests: ${reqPlaces.join(", ")}`);
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20270102000000_talk_town_teacher.sql`, "utf8"));
+  ok((await one("select character from public.gz_dialogues where id = 'tt-clarification-1'")) === "Teacher.Soufiane, your English teacher",
+    "the English teacher of the first clarification conversation is Teacher.Soufiane");
   const placesOf = await one(`select jsonb_object_agg(topic, n) from (select topic, count(distinct place)::int n from public.gz_dialogues group by topic) x`);
   ok(Object.values(placesOf).every((n) => n >= 2), `every function can be practised in two or more places (${j(placesOf)})`);
   const rerun = await err(db.exec(readFileSync(SEED, "utf8")));

@@ -31,8 +31,8 @@ const add = (d) => D.push(d);
 // ---------------------------------------------------------------------------
 add({
   id: "tt-clarification-1", topic: "clarification", level: "easy", src: "2012 Arts",
-  title: "A new word in class", place: "Classroom", place_icon: "🏫", character: "Mr Alami, the English teacher", character_icon: "🧑", voice: "male",
-  intro: "It is the English lesson. Mr Alami is explaining a text about the environment.",
+  title: "A new word in class", place: "Classroom", place_icon: "🏫", character: "Teacher.Soufiane, your English teacher", character_icon: "🧑", voice: "male",
+  intro: "It is the English lesson. Teacher.Soufiane is explaining a text about the environment.",
   outro: "Very good questions today. Never be shy to ask!",
   turns: [
     ["Today's text is about sustainable development. Is everything clear?",
