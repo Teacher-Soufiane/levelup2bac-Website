@@ -40,23 +40,35 @@ export async function grammarTests({ db, as, one, err, ok: check, repo }) {
   ok((await one("select count(*)::int from public.gz_games where category_only")) === 1, "every other game keeps taking any skill");
 
   // --- The exam-based starter questions --------------------------------------------------
-  await db.exec(readFileSync(`${repo}/supabase/migrations/20261228000100_grammar_battle_questions.sql`, "utf8"));
+  const SEEDS = ["20261228000100_grammar_battle_questions.sql", "20261229000000_grammar_battle_questions_2.sql"];
+  await db.exec(readFileSync(`${repo}/supabase/migrations/${SEEDS[0]}`, "utf8"));
+  const pos1 = await one(`select jsonb_object_agg(question_id, position) from public.gz_game_questions where game_id = '${G}'`);
+  await db.exec(readFileSync(`${repo}/supabase/migrations/${SEEDS[1]}`, "utf8"));
+  const pos2 = await one(`select jsonb_object_agg(question_id, position) from public.gz_game_questions where game_id = '${G}'`);
+  ok(Object.entries(pos1).every(([id, n]) => pos2[id] === n), "the second batch keeps the first batch's questions where they were");
+  const dupPos = await one(`select count(*)::int from (select stage, position from public.gz_game_questions where game_id = '${G}'
+    group by stage, position having count(*) > 1) d`);
+  ok(dupPos === 0, "the second batch goes after the questions already in each round");
   const forms = grammarBattleForms();
   const seeded = (await db.query(`select q.id, q.unit, q.area, q.status, q.is_sample, q.qtype, q.kind, q.skill, q.difficulty, q.prompt,
       q.payload, q.explanation, k.answer, gq.stage
     from public.gz_questions q join public.gz_question_keys k on k.question_id = q.id
     left join public.gz_game_questions gq on gq.question_id = q.id and gq.game_id = '${G}'
     where q.id like 'gb-u%' order by q.id`)).rows;
-  ok(seeded.length === 60 && forms.length === 60, `60 starter questions are added (${seeded.length})`);
+  ok(seeded.length === 240 && forms.length === 240, `240 Grammar questions are added (${seeded.length})`);
   ok(seeded.every((q) => q.area === "grammar" && q.status === "draft" && q.is_sample), "all Grammar, all drafts, all marked as samples");
   const perUnit = seeded.reduce((m, q) => ((m[q.unit] = (m[q.unit] ?? 0) + 1), m), {});
-  ok(Object.keys(perUnit).length === 10 && Object.values(perUnit).every((n) => n === 6), "6 per unit, for all 10 units");
+  ok(Object.keys(perUnit).length === 10 && Object.values(perUnit).every((n) => n === 24), "24 per unit, for all 10 units");
   ok(seeded.every((q) => q.stage >= 1 && q.stage <= 5), "each is placed in one Grammar Battle round");
-  ok(seeded.every((q) => /Based on the 20(22|26) national exam/.test(q.explanation)), "each explanation names its national exam");
+  ok(seeded.every((q) => /Based on the 20(0[89]|1[0-5]|22|26) national exam/.test(q.explanation)), "each explanation names its national exam");
   for (let u = 1; u <= 10; u++) {
     const st = new Set(seeded.filter((q) => q.unit === u).map((q) => q.stage));
     if (st.size !== 5) ok(false, `unit ${u} has a question in every round (${[...st]})`);
   }
+  const short = await one(`select count(*)::int from public.gz_stages s cross join generate_series(1, 10) u
+    where s.game_id = '${G}' and s.need > (select count(*) from public.gz_game_questions gq join public.gz_questions q on q.id = gq.question_id
+      where gq.game_id = s.game_id and gq.stage = s.stage and q.unit = u)`);
+  ok(short === 0, "every unit has enough questions in each round to reach its hits to win");
   // Exactly what the editor would save from the same form.
   let same = 0;
   for (const f of forms) {
@@ -68,9 +80,11 @@ export async function grammarTests({ db, as, one, err, ok: check, repo }) {
         && r.skill === q.skill && r.qtype === q.qtype && r.explanation === q.explanation && r.difficulty === q.difficulty && stage === q.stage) same++;
     else ok(false, `${f.id} matches the editor's own build`);
   }
-  ok(same === 60, "every starter question is exactly what the question editor would save");
-  const rerun = await err(db.exec(readFileSync(`${repo}/supabase/migrations/20261228000100_grammar_battle_questions.sql`, "utf8")));
-  ok(rerun === null && (await one("select count(*)::int from public.gz_questions where id like 'gb-u%'")) === 60, "running the seed again adds nothing");
+  ok(same === 240, "every Grammar Battle question is exactly what the question editor would save");
+  const rerun = [];
+  for (const f of SEEDS) rerun.push(await err(db.exec(readFileSync(`${repo}/supabase/migrations/${f}`, "utf8"))));
+  ok(rerun.every((e) => e === null) && (await one("select count(*)::int from public.gz_questions where id like 'gb-u%'")) === 240
+    && (await one(`select count(*)::int from public.gz_game_questions where game_id = '${G}'`)) === 240, "running the seeds again adds nothing");
 
   // --- Drafts and hidden games are not playable ------------------------------------------
   const start = (unit, diff, restart = true) => one("select public.gz_start($1, $2, $3, $4) as j", [G, unit, diff, restart]);
@@ -103,10 +117,10 @@ export async function grammarTests({ db, as, one, err, ok: check, repo }) {
   // --- Publish Unit 3 and play it ----------------------------------------------------------
   const unitIds = (u) => seeded.filter((q) => q.unit === u).map((q) => q.id);
   const pub = await asAdmin(() => one("select public.gz_admin_set_status($1, 'published') as j", [unitIds(3)]));
-  ok(pub.changed === 6, "the admin publishes the Unit 3 questions");
+  ok(pub.changed === 24, "the admin publishes the Unit 3 questions");
   ok(/no_questions/.test(await as(S, () => err(start(5, "easy")))), "Unit 5 (still drafts) stays unplayable");
   const ov1 = await as(S, () => one("select public.gz_overview($1) as j", [G]));
-  ok(j(ov1.units) === j({ 3: 6 }), `only Unit 3 is offered (${j(ov1.units)})`);
+  ok(j(ov1.units) === j({ 3: 24 }), `only Unit 3 is offered (${j(ov1.units)})`);
 
   // Answer keys, read by the test itself (not as the student) before each battle.
   let KEYS = new Map();
