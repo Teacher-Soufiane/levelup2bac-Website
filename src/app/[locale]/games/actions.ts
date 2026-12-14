@@ -41,7 +41,8 @@ export async function getOverview(gameId: string): Promise<GzActionResult<GzOver
 export async function startAdventure(gameId: string, unit: number, difficulty: Difficulty, restart: boolean): Promise<GzActionResult<GzSession>> {
   const u = Math.round(Number(unit));
   if (!GAME_RE.test(gameId)) return { ok: false, error: "no_game" };
-  if (!(u >= 1 && u <= 10) || !["easy", "medium", "hard"].includes(difficulty)) return { ok: false, error: "server" };
+  // Unit 0 = all the units of the game.
+  if (!(u >= 0 && u <= 10) || !["easy", "medium", "hard"].includes(difficulty)) return { ok: false, error: "server" };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("gz_start", {
     p_game: gameId,

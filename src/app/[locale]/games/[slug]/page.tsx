@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "@/i18n/config";
 import { requireProfile } from "@/lib/auth";
+import { GrammarBattleGame } from "@/components/game-zone/grammar-battle-game";
 import { LostTreasureGame } from "@/components/game-zone/lost-treasure-game";
+import { GRAMMAR_BATTLE_ID } from "@/lib/game-zone/grammar-battle";
 import { getOverview } from "../actions";
 
 const SLUG_RE = /^[a-z0-9-]{2,40}$/;
@@ -17,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/games/[s
 
 /**
  * One game of the Game Zone, by its address (/games/lost-treasure). Every game
- * made in the Game Admin plays here. Unpublished games are only open to admins
+ * made in the Game Admin plays here (Grammar Battle has its own battle screen). Unpublished games are only open to admins
  * (as a preview): the database hides them from students.
  */
 export default async function GamePage({ params }: PageProps<"/[locale]/games/[slug]">) {
@@ -40,5 +42,6 @@ export default async function GamePage({ params }: PageProps<"/[locale]/games/[s
     );
   }
   if (!res.data.game) notFound();
+  if (slug === GRAMMAR_BATTLE_ID) return <GrammarBattleGame key={slug} locale={locale} initial={res.data} game={res.data.game} />;
   return <LostTreasureGame key={slug} locale={locale} initial={res.data} game={res.data.game} />;
 }

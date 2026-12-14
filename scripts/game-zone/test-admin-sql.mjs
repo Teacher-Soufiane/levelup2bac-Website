@@ -10,6 +10,8 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   const E = "55555555-5555-5555-5555-555555555555"; // student who plays the new types
   await db.exec(`insert into auth.users values ('${D}', 'd@x'), ('${E}', 'e@x');
     insert into public.profiles (id, email, role) values ('${D}', 'd@x', 'admin'), ('${E}', 'e@x', 'student');`);
+  // Changes written by later migrations themselves (no admin) come before these tests.
+  const logStart = (await db.query("select coalesce(max(id), 0)::int as n from public.gz_admin_log")).rows[0].n;
   const save = (q) => one("select public.gz_admin_save_question($1::jsonb) as j", [JSON.stringify(q)]);
   const asAdmin = (fn) => as(D, fn);
   const errorOf = async (q) => (await asAdmin(() => err(save(q)))) ?? "";
@@ -299,7 +301,7 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
   ok(empty.totals.adventures === 0 && empty.per_day.length === 7 && empty.hardest.length === 0, "a game nobody played gives zeros, not errors");
 
   // --- Audit log ---------------------------------------------------------------------------
-  const log = await asAdmin(() => db.query("select action, entity, admin_id from public.gz_admin_log"));
+  const log = await asAdmin(() => db.query("select action, entity, admin_id from public.gz_admin_log where id > $1", [logStart]));
   ok(log.rows.length > 20 && log.rows.every((r) => r.admin_id === D), `every admin change is in the audit log (${log.rows.length} entries, all by the admin)`);
   ok(log.rows.some((r) => r.entity === "reward_rules" && r.action === "update") && log.rows.some((r) => r.action === "import"), "reward changes and imports are logged");
 

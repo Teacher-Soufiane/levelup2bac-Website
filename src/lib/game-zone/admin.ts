@@ -307,6 +307,20 @@ export function adminMessage(message: string | undefined) {
 }
 
 /** The Question Bank filters, read from the address bar and checked against fixed lists. */
+/** Can a question of this type and skill go in this stage? Board stages take matching types only;
+ *  a game set to one skill (Grammar Battle) takes questions of that skill only. */
+export function stageTakes(s: { mode: "board" | "single"; only_area?: string | null }, qtype: string, area: string) {
+  return (s.mode === "board") === (qtype === "matching" || qtype === "synonym_antonym") && (!s.only_area || s.only_area === area);
+}
+
+/** Why a stage cannot take a question (for the greyed-out stage boxes). */
+export function stageRefusal(s: { mode: "board" | "single"; only_area?: string | null }, qtype: string, area: string, areaTitle?: string) {
+  if ((s.mode === "board") !== (qtype === "matching" || qtype === "synonym_antonym"))
+    return s.mode === "board" ? "Matching board: takes Matching and Synonyms / Antonyms questions only." : "One question at a time: does not take matching-board questions.";
+  if (s.only_area && s.only_area !== area) return `This game takes ${areaTitle ?? s.only_area} questions only.`;
+  return null;
+}
+
 export type BankFilter = {
   q: string;
   unit: number;

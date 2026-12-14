@@ -12,7 +12,7 @@ export default async function EditGamePage({ params }: PageProps<"/[locale]/admi
   const [{ data: g }, data] = await Promise.all([
     supabase
       .from("gz_games")
-      .select("id, title, description, instructions, thumbnail_path, category, difficulty, units, position, is_published, is_active")
+      .select("id, title, description, instructions, thumbnail_path, category, category_only, difficulty, units, position, is_published, is_active")
       .eq("id", id)
       .maybeSingle(),
     loadEditorData(),

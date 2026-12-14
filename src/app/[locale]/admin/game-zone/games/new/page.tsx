@@ -21,6 +21,7 @@ export default async function NewGamePage({ params }: PageProps<"/[locale]/admin
         instructions: "",
         thumbnail_path: null,
         category: "vocabulary",
+        category_only: false,
         difficulty: "mixed",
         units: data.units.map((u) => u.unit),
         position: data.games.length + 1,

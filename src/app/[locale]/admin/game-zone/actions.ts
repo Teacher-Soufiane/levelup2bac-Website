@@ -93,6 +93,8 @@ export type GameInput = {
   instructions: string;
   thumbnail_path: string | null;
   category: string;
+  /** Only questions of the category (skill) can be placed in and played by this game. */
+  category_only?: boolean;
   difficulty: "easy" | "medium" | "hard" | "mixed";
   units: number[];
   position: number;
@@ -128,6 +130,7 @@ function gameRow(g: GameInput) {
     instructions: (g.instructions ?? "").trim(),
     thumbnail_path: g.thumbnail_path || null,
     category: g.category,
+    category_only: g.category_only === true,
     difficulty: g.difficulty,
     units: [...new Set(g.units.map(Number))].sort((a, b) => a - b),
     position: Math.max(0, Math.min(1000, Math.round(Number(g.position) || 0))),

@@ -90,7 +90,7 @@ export default async function StudentPage({ params }: PageProps<"/[locale]/admin
                   <tr key={s.id} className="border-t border-navy-100">
                     <td className="px-5 py-2 text-xs text-muted">{fmt.format(new Date(s.started_at))}</td>
                     <td className="px-3 py-2">
-                      {s.game_title} · Unit {s.unit}
+                      {s.game_title} · {s.unit === 0 ? "All units" : `Unit ${s.unit}`}
                       <span className="block text-xs text-muted">{LEVEL_LABEL[s.difficulty]}</span>
                     </td>
                     <td className="px-3 py-2">
@@ -123,7 +123,7 @@ export default async function StudentPage({ params }: PageProps<"/[locale]/admin
                 <tbody>
                   {r.by_unit.map((u) => (
                     <tr key={u.unit} className="border-t border-navy-100">
-                      <td className="py-1.5">{u.unit}</td>
+                      <td className="py-1.5">{u.unit === 0 ? "All" : u.unit}</td>
                       <td className="py-1.5 text-right tabular-nums">{u.adventures}</td>
                       <td className="py-1.5 text-right tabular-nums">{u.finished}</td>
                       <td className="py-1.5 text-right tabular-nums">{pct(u.correct, u.wrong)}</td>
