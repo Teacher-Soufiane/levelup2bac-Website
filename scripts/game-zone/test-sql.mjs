@@ -51,6 +51,7 @@ if (WITH_ADMIN) {
   await db.exec(readFileSync(`${repo}/supabase/migrations/20261227000000_game_admin_3.sql`, "utf8"));
   await db.exec(readFileSync(`${repo}/supabase/migrations/20261228000000_grammar_battle.sql`, "utf8"));
   await db.exec(readFileSync(`${repo}/supabase/migrations/20261230000000_talk_town.sql`, "utf8"));
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20261231000000_talk_town_places.sql`, "utf8"));
 }
 ok(true, `migrations load${WITH_ADMIN ? " (with Game Admin)" : ""}`);
 

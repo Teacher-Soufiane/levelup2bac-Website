@@ -68,6 +68,14 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
   ok(j(before.turns) === j(after.turns) && before.unit === after.unit, "the seed holds exactly what the dialogue editor saves");
   ok(before.turns.length === probe.turns.length && before.turns[0].npc === probe.turns[0].npc && before.turns[0].correct === 0,
     "the editor reads a dialogue back line by line");
+  // On the live site the places update ran after the seed: run it again here the same way.
+  const PLACES = `${repo}/supabase/migrations/20261231000000_talk_town_places.sql`;
+  ok((await err(db.exec(readFileSync(PLACES, "utf8")))) === null, "the places update runs after the seed (and can run twice)");
+  const moved = await one("select jsonb_object_agg(id, place) from public.gz_dialogues where id in ('tt-opinion-1', 'tt-requests-2', 'tt-complaining-2')");
+  ok(moved["tt-opinion-1"] === "Park" && moved["tt-requests-2"] === "Classroom" && moved["tt-complaining-2"] === "Restaurant",
+    `starter conversations get more places (${j(moved)})`);
+  const placesOf = await one(`select jsonb_object_agg(topic, n) from (select topic, count(distinct place)::int n from public.gz_dialogues group by topic) x`);
+  ok(Object.values(placesOf).filter((n) => n >= 2).length >= 8, `most functions can be practised in two or more places (${j(placesOf)})`);
   const rerun = await err(db.exec(readFileSync(SEED, "utf8")));
   ok(rerun === null && (await one("select count(*)::int from public.gz_questions where dialogue_id is not null")) === nLines, "running the seed again adds nothing");
 
@@ -154,6 +162,38 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
     return { s, r, again };
   });
   ok(mid.s.topic === "news" && mid.again.id === mid.s.id && mid.r.round.questions[0].dialogue.steps === 5, "a visit keeps its function and can be resumed");
+
+  // --- Choose a place: one conversation of the function, at its own level ---------------
+  const ovP = await as(S, () => one("select public.gz_overview($1) as j", [G]));
+  const newsPlaces = ovP.topics.find((t) => t.id === "news").places;
+  ok(newsPlaces.length === 3 && new Set(newsPlaces.map((p) => p.place)).size === 3 && newsPlaces[0].difficulty === "easy",
+    `a function lists its places, easiest first (${newsPlaces.map((p) => p.place).join(", ")})`);
+  ok(newsPlaces.find((p) => p.id === "tt-news-1").done && !ovP.topics.find((t) => t.id === "opinion").places.length,
+    "a place played before is marked; a function with only drafts has no place");
+  const choose = (topic, dlg, diff = "easy") => one("select public.gz_start($1, 0, $2, true, $3, $4) as j", [G, diff, topic, dlg]);
+  const chosen = await as(T, async () => {
+    const s = await choose("news", "tt-news-3");
+    const r = await one("select public.gz_next_round($1) as j", [s.id]);
+    return { s, first: r.round.questions[0].id };
+  });
+  ok(chosen.s.dialogue_id === "tt-news-3" && chosen.s.difficulty === "hard" && chosen.first === "tt-news-3-1" && chosen.s.place === "Teacher's office",
+    "choosing a place plays that conversation, at its own level");
+  ok(/bad_input/.test(await as(T, () => err(choose("news", "tt-opinion-1"))) ?? ""), "a place of another function is refused");
+  ok(/no_questions/.test(await as(T, () => err(choose("opinion", "tt-opinion-1"))) ?? ""), "a place whose lines are drafts cannot be chosen");
+  const other = await as(T, async () => {
+    const s = await choose("news", "tt-news-2");
+    const seen = [];
+    for (let g = 0; g < 10; g++) {
+      const r = await one("select public.gz_next_round($1) as j", [s.id]);
+      if (!r.round) break;
+      const q = r.round.questions.find((x) => !x.answered);
+      seen.push(q.id);
+      const res = await one("select public.gz_answer($1, $2, $3::jsonb) as j", [s.id, q.id, j(KEYS.get(q.id))]);
+      if (res.game_complete) break;
+    }
+    return seen;
+  });
+  ok(other.length === 5 && other.every((id) => id.startsWith("tt-news-2-")), "the visit plays only the chosen conversation, to its end");
 
   // --- Editor: create, change, delete ------------------------------------------------------
   const form = { topic: "offering", title: "Test", place: "Kitchen", character: "Mum", voice: "female", unit: 7, difficulty: "easy", status: "draft",

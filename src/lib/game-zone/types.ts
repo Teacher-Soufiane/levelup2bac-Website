@@ -17,6 +17,9 @@ export type GzSession = {
   /** Talk Town: the function (topic) of this visit. */
   topic?: string | null;
   topic_title?: string | null;
+  /** Talk Town: the conversation (place) chosen for this visit. */
+  dialogue_id?: string | null;
+  place?: string | null;
   difficulty: Difficulty;
   status: "active" | "finished" | "abandoned";
   /** Current stage 1-5; 6 once all five are done. */
@@ -113,6 +116,21 @@ export type GzTopic = {
   /** Conversations ready to play. */
   dialogues: number;
   /** The student has finished a conversation of this function. */
+  done: boolean;
+  /** Where this function can be practised: one place per ready conversation. */
+  places?: GzPlace[];
+};
+
+/** One place of a function: a conversation the student can choose. */
+export type GzPlace = {
+  id: string;
+  title: string;
+  place: string;
+  place_icon: string;
+  character: string;
+  character_icon: string;
+  difficulty: Difficulty;
+  lines: number;
   done: boolean;
 };
 

@@ -101,8 +101,8 @@ add({
 // ---------------------------------------------------------------------------
 add({
   id: "tt-opinion-1", topic: "opinion", level: "easy", src: "2010 Sciences",
-  title: "Social media talk", place: "Café", place_icon: "☕", character: "Yasmine, your friend", character_icon: "👩", voice: "female",
-  intro: "You meet Yasmine at the café after school.",
+  title: "Social media talk", place: "Park", place_icon: "🌳", character: "Yasmine, your friend", character_icon: "👩", voice: "female",
+  intro: "You meet Yasmine in the park after school.",
   outro: "I like talking with you: you always have an opinion!",
   turns: [
     ["What do you think of social media?",
@@ -121,8 +121,8 @@ add({
 });
 add({
   id: "tt-opinion-2", topic: "opinion", level: "medium", src: "2011 Arts (resit)",
-  title: "Should women work?", place: "Café", place_icon: "☕", character: "Karim, your classmate", character_icon: "👦", voice: "male",
-  intro: "Karim is reading a newspaper article about women and work.",
+  title: "Should women work?", place: "Classroom", place_icon: "🏫", character: "Karim, your classmate", character_icon: "👦", voice: "male",
+  intro: "Before the lesson starts, Karim is reading a newspaper article about women and work.",
   outro: "We don't agree on everything, but that's a good discussion.",
   turns: [
     ["This article says women should stay at home. What's your view?",
@@ -214,8 +214,8 @@ add({
 });
 add({
   id: "tt-advice-3", topic: "advice", level: "hard", src: "2015 Arts (resit)",
-  title: "Helping a friend", place: "Hospital", place_icon: "🏥", character: "Nadia, a nurse and your cousin", character_icon: "👩", voice: "female",
-  intro: "Your cousin Nadia works at the hospital. Today she needs YOUR advice.",
+  title: "Helping a friend", place: "Home", place_icon: "🏠", character: "Nadia, a nurse and your cousin", character_icon: "👩", voice: "female",
+  intro: "Your cousin Nadia, a nurse, is visiting your family. Today she needs YOUR advice.",
   outro: "Thank you! You give advice like a real doctor.",
   turns: [
     ["My friend wants to study in the USA but she finds Americans hard to understand. What do you think she should do?",
@@ -331,8 +331,8 @@ add({
 });
 add({
   id: "tt-requests-2", topic: "requests", level: "medium", src: "2015 Arts",
-  title: "Can you lend me some money?", place: "Library", place_icon: "📚", character: "James, your classmate", character_icon: "👦", voice: "male",
-  intro: "You are studying with James at the library. You want to buy a camera for the school club.",
+  title: "Can you lend me some money?", place: "Classroom", place_icon: "🏫", character: "James, your classmate", character_icon: "👦", voice: "male",
+  intro: "You are working with James in class. You want to buy a camera for the school club.",
   outro: "Don't forget to give it back next week!",
   turns: [
     ["You look worried. What's wrong?",
@@ -424,7 +424,7 @@ add({
 });
 add({
   id: "tt-apologising-3", topic: "apologising", level: "hard", src: "2015 Sciences (resit)",
-  title: "The neighbour's car", place: "Home", place_icon: "🏠", character: "Mr Chraibi, your neighbour", character_icon: "👴", voice: "male",
+  title: "The neighbour's car", place: "Neighbourhood", place_icon: "🏘️", character: "Mr Chraibi, your neighbour", character_icon: "👴", voice: "male",
   intro: "Mr Chraibi parked in front of your garage. Your mother can't take her car out.",
   outro: "Thank you for being so kind. Good neighbours are precious.",
   turns: [
@@ -471,7 +471,7 @@ add({
 });
 add({
   id: "tt-news-2", topic: "news", level: "medium", src: "2015 Arts",
-  title: "Good and bad results", place: "Results day", place_icon: "🎓", character: "Imane, your classmate", character_icon: "👩", voice: "female",
+  title: "Good and bad results", place: "School yard", place_icon: "🏫", character: "Imane, your classmate", character_icon: "👩", voice: "female",
   intro: "Imane runs to you in the school yard with her results.",
   outro: "Thank you for being there for me. You're a true friend.",
   turns: [
@@ -494,7 +494,7 @@ add({
 });
 add({
   id: "tt-news-3", topic: "news", level: "hard", src: "2016 Arts (resit)",
-  title: "A day of news", place: "Results day", place_icon: "🎓", character: "Mrs Saidi, your English teacher", character_icon: "👩", voice: "female",
+  title: "A day of news", place: "Teacher's office", place_icon: "🏫", character: "Mrs Saidi, your English teacher", character_icon: "👩", voice: "female",
   intro: "Mrs Saidi calls you to her office. She has news for you.",
   outro: "Whatever happens, I'm proud of you. See you next year at university!",
   turns: [
@@ -634,8 +634,8 @@ add({
 });
 add({
   id: "tt-regrets-3", topic: "regrets", level: "hard", src: "2015 Arts (resit)",
-  title: "A lesson from the past", place: "Park", place_icon: "🌳", character: "Ahmed, an old friend of the family", character_icon: "🧔", voice: "male",
-  intro: "Ahmed emigrated at twenty and came back after forty years.",
+  title: "A lesson from the past", place: "Café", place_icon: "☕", character: "Ahmed, an old friend of the family", character_icon: "🧔", voice: "male",
+  intro: "Ahmed emigrated at twenty and came back after forty years. You meet him at a café.",
   outro: "Talking to you makes me feel young again. Thank you!",
   turns: [
     ["I left Morocco when I was your age. I never finished school.",
@@ -704,8 +704,8 @@ add({
 });
 add({
   id: "tt-certainty-3", topic: "certainty", level: "hard", src: "2017 Human Sciences (resit)",
-  title: "The mystery of the museum", place: "Police station", place_icon: "🚓", character: "Inspector Benjelloun", character_icon: "🕵️", voice: "male",
-  intro: "A painting disappeared from the city museum. The inspector needs your help.",
+  title: "The mystery of the museum", place: "Museum", place_icon: "🏛️", character: "Inspector Benjelloun", character_icon: "🕵️", voice: "male",
+  intro: "A painting disappeared from the city museum. The inspector meets you there: he needs your help.",
   outro: "Brilliant reasoning! You should become a detective.",
   turns: [
     ["The alarm didn't ring. What does that tell us?",
@@ -891,7 +891,7 @@ add({
 });
 add({
   id: "tt-offering-2", topic: "offering", level: "medium", src: "2010 Sciences (resit)",
-  title: "A visitor from abroad", place: "Dinner", place_icon: "🍽️", character: "Emma, an exchange student", character_icon: "👱", voice: "female",
+  title: "A visitor from abroad", place: "At home", place_icon: "🏡", character: "Emma, an exchange student", character_icon: "👱", voice: "female",
   intro: "Emma, from England, is staying with your family for a week.",
   outro: "Your family is so generous. I'll never forget this week!",
   turns: [

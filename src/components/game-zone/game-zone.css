@@ -428,12 +428,20 @@ body:has(.gz-root) > footer {
 }
 .tt-door {
   position: absolute;
-  bottom: 18%;
-  right: 6%;
-  font-size: 6.5rem;
-  line-height: 1;
-  filter: drop-shadow(0 10px 25px rgb(241 201 86 / 0.35));
+  bottom: 9%;
+  right: 3%;
+  width: 11rem;
+  filter: drop-shadow(0 10px 25px rgb(241 201 86 / 0.25));
 }
+/* Town map and place cards: this rule comes after .gz-card so it wins over it. */
+.tt-place {
+  transition: transform 0.15s, border-color 0.15s;
+}
+.tt-place:hover {
+  transform: translateY(-3px);
+  border-color: rgb(255 216 77 / 0.7);
+}
+
 .tt-bubble {
   position: relative;
   max-width: 85%;
@@ -468,7 +476,7 @@ body:has(.gz-root) > footer {
 }
 @keyframes tt-walk-in {
   to {
-    left: calc(94% - 12rem);
+    left: calc(97% - 15.5rem);
   }
 }
 @keyframes tt-swing {
@@ -485,6 +493,6 @@ body:has(.gz-root) > footer {
     animation: none !important;
   }
   .tt-walker {
-    left: calc(94% - 12rem);
+    left: calc(97% - 15.5rem);
   }
 }

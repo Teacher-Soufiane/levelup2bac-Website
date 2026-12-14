@@ -39,7 +39,7 @@ insert into auth.users values ('${ADMIN}', 'admin@x');
 insert into public.profiles (id, email, role) values ('${ADMIN}', 'admin@x', 'admin');
 `);
 for (const f of ["20261224000000_game_zone.sql", "20261224000100_game_zone_unit_01_questions.sql", "20261225000010_game_admin.sql",
-  "20261225000100_game_admin_2.sql", "20261227000000_game_admin_3.sql", "20261228000000_grammar_battle.sql", "20261230000000_talk_town.sql"]) {
+  "20261225000100_game_admin_2.sql", "20261227000000_game_admin_3.sql", "20261228000000_grammar_battle.sql", "20261230000000_talk_town.sql", "20261231000000_talk_town_places.sql"]) {
   await db.exec(mig(f));
 }
 await db.exec(`select set_config('request.jwt.claim.sub', '${ADMIN}', false);`);
