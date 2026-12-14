@@ -238,7 +238,10 @@ export function DialogueEditor({ initial, topics, units, base }: { initial: Dial
               </select>
             </div>
           </div>
-          <p className="text-xs text-muted">Students only meet a dialogue when every line is published.</p>
+          <p className="text-xs text-muted">
+            Students only meet a dialogue when every line is published. The unit is only a label for the Question Bank filters: Talk Town is played by
+            function, with the dialogues of every unit.
+          </p>
         </Card>
 
         <div className="grid content-start gap-4">

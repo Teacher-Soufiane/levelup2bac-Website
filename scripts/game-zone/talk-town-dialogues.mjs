@@ -14,8 +14,10 @@
 // build-talk-town-seed.mjs saves every dialogue through gz_admin_save_dialogue (the
 // same checks as the dialogue editor) and writes the SQL seed.
 
-// The unit each function is studied in. A first guess: the teacher can change it in
-// the dialogue editor (Talk Town plays a function from every unit).
+// A unit label for each function, only used by the Question Bank filters (a
+// question must have a unit). It does not change the game: Talk Town is played by
+// function, with the dialogues of every unit, and some functions are not tied to
+// one unit of the textbook. The teacher can change it in the dialogue editor.
 export const TOPIC_UNIT = {
   clarification: 3, opinion: 5, advice: 1, complaining: 7, requests: 8, apologising: 6, news: 2,
   suggestions: 4, regrets: 10, certainty: 9, permission: 6, defining: 4, offering: 7,
