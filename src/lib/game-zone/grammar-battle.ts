@@ -15,9 +15,12 @@ export function unitLabel(unit: number, titles?: Record<string, string>) {
   return t ? `Unit ${unit} · ${t}` : `Unit ${unit}`;
 }
 
+/** The player. Single emoji only: joined emoji (ZWJ) show as two pictures on Windows 10. */
+export const PLAYER_ICON = "🦸";
+
 /** One opponent per round, in order. Names come from the database (stage titles). */
 export const OPPONENTS = [
-  { icon: "🧑‍🎓", color: "#6fd3a8" },
+  { icon: "🐣", color: "#6fd3a8" },
   { icon: "🛡️", color: "#8fb2ff" },
   { icon: "🏅", color: "#ffd84d" },
   { icon: "🪓", color: "#ff9f6b" },

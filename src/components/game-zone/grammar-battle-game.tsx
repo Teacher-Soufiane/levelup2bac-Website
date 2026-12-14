@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getResults, nextRound, startAdventure, submitAnswer } from "@/app/[locale]/games/actions";
-import { ALL_UNITS, BATTLE_LEVELS, OPPONENTS, unitLabel } from "@/lib/game-zone/grammar-battle";
+import { ALL_UNITS, BATTLE_LEVELS, OPPONENTS, PLAYER_ICON, unitLabel } from "@/lib/game-zone/grammar-battle";
 import { UNITS, badgeLabel } from "@/lib/game-zone/lost-treasure";
 import type { Difficulty, GzAnswerResult, GzBadgeInfo, GzError, GzGameMeta, GzOverview, GzResults, GzRound, GzSession, GzStageMeta } from "@/lib/game-zone/types";
 import { DIFFICULTIES } from "@/lib/game-zone/types";
@@ -417,7 +417,7 @@ export function GrammarBattleGame({ locale, initial, game }: { locale: string; i
                 <div className="mt-5 flex items-center justify-center gap-6 sm:gap-10">
                   <div>
                     <div className="text-6xl" aria-hidden>
-                      🧑‍💻
+                      {PLAYER_ICON}
                     </div>
                     <p className="mt-1 text-sm font-bold">You</p>
                   </div>
@@ -462,7 +462,7 @@ export function GrammarBattleGame({ locale, initial, game }: { locale: string; i
               <div className="gz-card mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-3 p-3 sm:gap-5 sm:p-4">
                 <div className="text-center">
                   <div className="text-3xl sm:text-4xl" aria-hidden>
-                    🧑‍💻
+                    {PLAYER_ICON}
                   </div>
                   {session.combo >= 2 ? (
                     <span className="gz-pop mt-1 inline-block rounded-full bg-[#ef4d5a]/20 px-2 py-0.5 text-xs font-black text-[#ffb3ba]">🔥 x{session.combo}</span>
@@ -471,8 +471,8 @@ export function GrammarBattleGame({ locale, initial, game }: { locale: string; i
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-xs font-black tracking-[0.15em] uppercase" style={{ color: roundFoe.color }}>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <p className="min-w-0 text-xs font-black tracking-[0.15em] uppercase" style={{ color: roundFoe.color }}>
                       Round {position(round.stage)} · {roundFoe.name}
                     </p>
                     <TimerBar left={left} total={round.time_limit} />
