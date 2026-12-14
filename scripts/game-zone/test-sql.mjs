@@ -50,6 +50,7 @@ if (WITH_ADMIN) {
     alter table storage.objects enable row level security;`);
   await db.exec(readFileSync(`${repo}/supabase/migrations/20261227000000_game_admin_3.sql`, "utf8"));
   await db.exec(readFileSync(`${repo}/supabase/migrations/20261228000000_grammar_battle.sql`, "utf8"));
+  await db.exec(readFileSync(`${repo}/supabase/migrations/20261230000000_talk_town.sql`, "utf8"));
 }
 ok(true, `migrations load${WITH_ADMIN ? " (with Game Admin)" : ""}`);
 
@@ -180,6 +181,8 @@ if (WITH_ADMIN) {
   failures += await bulkTests({ db, as, one, err, ok: (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); return c; } });
   const { grammarTests } = await import("./test-grammar-sql.mjs");
   failures += await grammarTests({ db, as, one, err, ok: (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); return c; }, repo });
+  const { talkTests } = await import("./test-talk-sql.mjs");
+  failures += await talkTests({ db, as, one, err, ok: (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); return c; }, repo });
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
