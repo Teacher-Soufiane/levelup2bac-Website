@@ -30,7 +30,7 @@ export async function adminTests({ db, as, one, err, ok: check, A, B }) {
     ok((await one("select count(*)::int from public.gz_game_questions")) === 0, "a student cannot see which questions are in which stage");
     ok((await err(db.query("insert into public.gz_admin_log (action, entity, entity_id) values ('create','x','y')"))) !== null, "a student cannot write the audit log");
   });
-  ok((await one("select max(need)::int from public.gz_stages")) === 8 && (await one("select max(value)::int from public.gz_reward_rules where rule = 'correct'")) === 10,
+  ok((await one("select max(need)::int from public.gz_stages where game_id <> 'talk-town'")) === 8 && (await one("select max(value)::int from public.gz_reward_rules where rule = 'correct'")) === 10,
     "a student's updates to stages and rewards change nothing");
 
   // --- Every Unit 1 question opens in the editor and saves back unchanged ---------

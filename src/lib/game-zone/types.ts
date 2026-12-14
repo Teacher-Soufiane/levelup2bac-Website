@@ -14,6 +14,9 @@ export type GzSession = {
   id: string;
   game_id: string;
   unit: number;
+  /** Talk Town: the function (topic) of this visit. */
+  topic?: string | null;
+  topic_title?: string | null;
   difficulty: Difficulty;
   status: "active" | "finished" | "abandoned";
   /** Current stage 1-5; 6 once all five are done. */
@@ -43,7 +46,7 @@ export type GzStageMeta = {
   description: string;
   how_to: string[];
   hint_ar: string;
-  mode: "board" | "single";
+  mode: "board" | "single" | "dialogue";
   need: number;
   is_active?: boolean;
   in_plan?: boolean;
@@ -78,6 +81,39 @@ export type GzQuestion = {
   correct: boolean;
   /** Matching pairs already played: the target they belong to. */
   solved: string | null;
+  /** Talk Town: the line's conversation (null for other games). */
+  dialogue?: GzDialogueInfo | null;
+};
+
+/** A Talk Town conversation as the student sees it while playing one line. */
+export type GzDialogueInfo = {
+  id: string;
+  title: string;
+  place: string;
+  place_icon: string;
+  character: string;
+  character_icon: string;
+  voice: "female" | "male";
+  intro: string;
+  outro: string;
+  /** This line's number (1, 2, 3…) and how many lines the conversation has. */
+  step: number;
+  steps: number;
+  /** The lines already played in this visit, each with the right reply. */
+  history: { npc: string; reply: string; correct: boolean }[];
+};
+
+/** A Talk Town function the student can choose. */
+export type GzTopic = {
+  id: string;
+  title: string;
+  place: string;
+  icon: string;
+  description: string;
+  /** Conversations ready to play. */
+  dialogues: number;
+  /** The student has finished a conversation of this function. */
+  done: boolean;
 };
 
 export type GzRound = {
@@ -132,6 +168,7 @@ export type GzResults = {
 export type GzHistoryItem = {
   id: string;
   unit: number;
+  topic?: string | null;
   difficulty: Difficulty;
   score: number;
   xp: number;
@@ -149,6 +186,8 @@ export type GzOverview = {
   history: GzHistoryItem[];
   /** Published questions per unit ("1" → 120). */
   units: Record<string, number>;
+  /** Talk Town only: the functions to choose from. */
+  topics?: GzTopic[] | null;
   /** Null when the game does not exist or is not published. */
   game: GzGameMeta | null;
 };

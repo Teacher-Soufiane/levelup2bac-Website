@@ -22,6 +22,7 @@ export default async function GameAdminLayout({ children, params }: LayoutProps<
     { href: `${base}/questions`, label: "Question Bank", icon: "❓" },
     { href: `${base}/games`, label: "Games", icon: "🎮" },
     { href: `${base}/stages`, label: "Stages", icon: "🗺️" },
+    { href: `${base}/dialogues`, label: "Dialogues", icon: "💬" },
     { href: `${base}/curriculum`, label: "Curriculum", icon: "📚" },
     { href: `${base}/import`, label: "Import / Export", icon: "⇅" },
     { href: `${base}/rewards`, label: "Rewards", icon: "🏆" },

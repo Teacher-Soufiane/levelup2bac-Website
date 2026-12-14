@@ -392,3 +392,99 @@ body:has(.gz-root) > footer {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Talk Town: the walking stickman and the speech bubbles.
+   --------------------------------------------------------------------------- */
+.tt-street {
+  position: relative;
+  height: 13rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(180deg, transparent 78%, rgb(255 255 255 / 0.12) 78%, rgb(255 255 255 / 0.12) 80%, rgb(0 0 0 / 0.25) 80%),
+    radial-gradient(500px 200px at 80% 0%, rgb(47 107 255 / 0.35), transparent);
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+.tt-walker {
+  position: absolute;
+  bottom: 18%;
+  left: 4%;
+  animation: tt-walk-in 2.6s ease-in-out forwards;
+}
+.tt-walker .tt-leg-a,
+.tt-walker .tt-arm-b {
+  transform-origin: 30px 52px;
+  animation: tt-swing 0.45s ease-in-out 6 alternate;
+}
+.tt-walker .tt-leg-b,
+.tt-walker .tt-arm-a {
+  transform-origin: 30px 52px;
+  animation: tt-swing 0.45s ease-in-out 6 alternate-reverse;
+}
+.tt-walker .tt-arm-a,
+.tt-walker .tt-arm-b {
+  transform-origin: 30px 30px;
+}
+.tt-door {
+  position: absolute;
+  bottom: 18%;
+  right: 6%;
+  font-size: 6.5rem;
+  line-height: 1;
+  filter: drop-shadow(0 10px 25px rgb(241 201 86 / 0.35));
+}
+.tt-bubble {
+  position: relative;
+  max-width: 85%;
+  border-radius: 1.25rem;
+  padding: 0.75rem 1rem;
+  line-height: 1.5;
+}
+.tt-bubble-npc {
+  background: #fff;
+  color: #0a1a47;
+  border-bottom-left-radius: 0.35rem;
+}
+.tt-bubble-me {
+  margin-left: auto;
+  background: var(--gz-cobalt-2);
+  color: #fff;
+  border-bottom-right-radius: 0.35rem;
+}
+.tt-bubble-me[data-state="right"] {
+  background: var(--gz-green);
+}
+.tt-bubble-me[data-state="wrong"] {
+  background: rgb(239 77 90 / 0.25);
+  border: 1px solid rgb(239 77 90 / 0.6);
+  color: #ffc9ce;
+  text-decoration: line-through;
+}
+.tt-caret::after {
+  content: "▍";
+  margin-left: 1px;
+  animation: gz-pulse 0.8s steps(2) infinite;
+}
+@keyframes tt-walk-in {
+  to {
+    left: calc(94% - 10rem);
+  }
+}
+@keyframes tt-swing {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-walker,
+  .tt-walker * {
+    animation: none !important;
+  }
+  .tt-walker {
+    left: calc(94% - 10rem);
+  }
+}

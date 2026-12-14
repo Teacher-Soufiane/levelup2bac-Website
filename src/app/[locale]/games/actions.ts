@@ -38,17 +38,23 @@ export async function getOverview(gameId: string): Promise<GzActionResult<GzOver
   return { ok: true, data: data as GzOverview };
 }
 
-export async function startAdventure(gameId: string, unit: number, difficulty: Difficulty, restart: boolean): Promise<GzActionResult<GzSession>> {
+const TOPIC_RE = /^[a-z_]{2,40}$/;
+
+/** topic: the function chosen in Talk Town (other games have none). */
+export async function startAdventure(gameId: string, unit: number, difficulty: Difficulty, restart: boolean, topic?: string): Promise<GzActionResult<GzSession>> {
   const u = Math.round(Number(unit));
   if (!GAME_RE.test(gameId)) return { ok: false, error: "no_game" };
   // Unit 0 = all the units of the game.
   if (!(u >= 0 && u <= 10) || !["easy", "medium", "hard"].includes(difficulty)) return { ok: false, error: "server" };
+  if (topic !== undefined && !TOPIC_RE.test(topic)) return { ok: false, error: "server" };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("gz_start", {
     p_game: gameId,
     p_unit: u,
     p_difficulty: difficulty,
     p_restart: restart === true,
+    // Only sent for Talk Town, so the other games call gz_start exactly as before.
+    ...(topic !== undefined ? { p_topic: topic } : {}),
   });
   if (error || !data) return failure(error);
   return { ok: true, data: data as GzSession };

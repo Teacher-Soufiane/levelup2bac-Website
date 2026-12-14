@@ -7,7 +7,7 @@ import { saveStage, setStageQuestions, type StageInput } from "@/app/[locale]/ad
 import { LEVEL_LABEL, QTYPE_INFO, questionTitle, type BankRow } from "@/lib/game-zone/admin";
 import { Card, ErrorBox, Pill, Spinner, StatusPill, btn, input, label, useConfirm, useToast } from "./ui";
 
-export type StageRow = StageInput & { mode: "board" | "single"; updated_at: string };
+export type StageRow = StageInput & { mode: "board" | "single" | "dialogue"; updated_at: string };
 type Q = BankRow & { kind: string };
 
 const SHIFT_LABEL: Record<string, string> = { "-1": "One level easier", "0": "Same as the student's choice", "1": "One level harder" };
@@ -62,7 +62,9 @@ function StageSettings({ stage }: { stage: StageRow }) {
     <Card className="grid gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold text-navy-900">Stage settings</h3>
-        <Pill tone={stage.mode === "board" ? "cobalt" : "navy"}>{stage.mode === "board" ? "Matching boards" : "One question at a time"}</Pill>
+        <Pill tone={stage.mode === "board" ? "cobalt" : stage.mode === "dialogue" ? "gold" : "navy"}>
+          {stage.mode === "board" ? "Matching boards" : stage.mode === "dialogue" ? "Conversations" : "One question at a time"}
+        </Pill>
         {dirty && <Pill tone="gold">Unsaved</Pill>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -426,7 +428,20 @@ export function StageEditor({
         })}
       </nav>
 
-      <StageQuestions game={game} stage={stage} unit={unit} placed={placed} pool={pool} base={base} />
+      {stage.mode === "dialogue" ? (
+        // A conversation stage plays whole dialogues: their lines are managed in the dialogue editor.
+        <Card>
+          <h3 className="font-semibold text-navy-900">Conversations</h3>
+          <p className="mt-1 text-sm text-muted">
+            This stage plays one whole dialogue per visit. Its lines are added, ordered and published in the Dialogues section, not here.
+          </p>
+          <Link href={`${base}/dialogues`} className={`${btn.secondary} mt-3`}>
+            💬 Open Dialogues
+          </Link>
+        </Card>
+      ) : (
+        <StageQuestions game={game} stage={stage} unit={unit} placed={placed} pool={pool} base={base} />
+      )}
       <StageSettings stage={stage} />
     </div>
   );

@@ -551,3 +551,85 @@ export async function deleteBadge(id: string): Promise<AdminResult> {
   refresh();
   return { ok: true, data: undefined };
 }
+
+// --- Talk Town dialogues --------------------------------------------------------
+
+const DIALOGUE_RE = /^[a-z0-9-]{3,50}$/;
+
+export type DialogueTurn = { id?: string; npc: string; options: string[]; correct: number; explanation: string; status?: QStatus };
+export type DialogueForm = {
+  id?: string;
+  topic: string;
+  title: string;
+  place: string;
+  place_icon: string;
+  character: string;
+  character_icon: string;
+  voice: "female" | "male";
+  intro: string;
+  outro: string;
+  unit: number;
+  difficulty: "easy" | "medium" | "hard";
+  status: QStatus;
+  turns: DialogueTurn[];
+  /** Read only: answers given by students (a played dialogue cannot be deleted). */
+  answered?: number;
+  statuses?: QStatus[];
+};
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+
+/** Saves a whole dialogue: its scene and every line (gz_admin_save_dialogue checks everything again). */
+export async function saveDialogue(form: DialogueForm): Promise<AdminResult<{ id: string; created: boolean; lines: number }>> {
+  if (form?.id && !DIALOGUE_RE.test(form.id)) return { ok: false, error: "The dialogue ID may only use small letters, numbers and dashes." };
+  if (!STATUSES.includes(form?.status)) return { ok: false, error: "Unknown status." };
+  const turns = (Array.isArray(form?.turns) ? form.turns : []).slice(0, 20).map((t) => ({
+    npc: str(t?.npc, 500),
+    options: (Array.isArray(t?.options) ? t.options : []).slice(0, 6).map((o) => str(o, 300)),
+    correct: Number.isInteger(t?.correct) ? t.correct : 0,
+    explanation: str(t?.explanation, 1000),
+  }));
+  const p = {
+    id: form.id || undefined,
+    topic: str(form.topic, 40),
+    title: str(form.title, 120),
+    place: str(form.place, 60),
+    place_icon: str(form.place_icon, 8),
+    character: str(form.character, 60),
+    character_icon: str(form.character_icon, 8),
+    voice: form.voice === "male" ? "male" : "female",
+    intro: str(form.intro, 500),
+    outro: str(form.outro, 300),
+    unit: Math.round(Number(form.unit)),
+    difficulty: ["easy", "medium", "hard"].includes(form.difficulty) ? form.difficulty : "medium",
+    status: form.status,
+    turns,
+  };
+  const r = await call<{ id: string; created: boolean; lines: number }>("gz_admin_save_dialogue", { p });
+  if (r.ok) refresh();
+  return r;
+}
+
+export async function loadDialogue(id: string): Promise<AdminResult<DialogueForm>> {
+  if (!DIALOGUE_RE.test(id)) return { ok: false, error: adminMessage("not_found") };
+  const r = await call<DialogueForm & { statuses: QStatus[] }>("gz_admin_dialogue", { p_id: id });
+  if (!r.ok) return r;
+  const d = r.data;
+  const status: QStatus = d.statuses?.length === 1 ? d.statuses[0] : "draft";
+  return {
+    ok: true,
+    data: {
+      ...d,
+      status,
+      turns: (d.turns ?? []).map((t) => ({ ...t, options: t.options ?? [], correct: t.correct ?? 0, explanation: t.explanation ?? "" })),
+    },
+  };
+}
+
+export async function deleteDialogue(id: string): Promise<AdminResult> {
+  if (!DIALOGUE_RE.test(id)) return { ok: false, error: adminMessage("not_found") };
+  const r = await call<null>("gz_admin_delete_dialogue", { p_id: id });
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true, data: undefined };
+}

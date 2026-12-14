@@ -37,7 +37,7 @@ export async function grammarTests({ db, as, one, err, ok: check, repo }) {
     "five one-question-at-a-time rounds, named opponents");
   ok((await one(`select count(*)::int from public.gz_reward_rules where game_id = '${G}'`)) === 9, "its XP values use the usual rules");
   ok((await one(`select count(*)::int from public.gz_badge_defs where game_id = '${G}'`)) === 2, "two Grammar Battle badges");
-  ok((await one("select count(*)::int from public.gz_games where category_only")) === 1, "every other game keeps taking any skill");
+  ok((await one("select count(*)::int from public.gz_games where category_only and id <> 'talk-town'")) === 1, "every other game keeps taking any skill");
 
   // --- The exam-based starter questions --------------------------------------------------
   const SEEDS = ["20261228000100_grammar_battle_questions.sql", "20261229000000_grammar_battle_questions_2.sql"];
