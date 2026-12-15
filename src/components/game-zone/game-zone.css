@@ -394,7 +394,7 @@ body:has(.gz-root) > footer {
 }
 
 /* ---------------------------------------------------------------------------
-   Talk Town: the walking stickman and the speech bubbles.
+   Talk Town: the walking student and the speech bubbles.
    --------------------------------------------------------------------------- */
 .tt-street {
   position: relative;
@@ -440,6 +440,10 @@ body:has(.gz-root) > footer {
 .tt-place:hover {
   transform: translateY(-3px);
   border-color: rgb(255 216 77 / 0.7);
+}
+.tt-avatar[aria-pressed="true"] {
+  border: 2px solid #ffd84d;
+  box-shadow: 0 0 0 4px rgb(255 216 77 / 0.25);
 }
 
 .tt-bubble {
