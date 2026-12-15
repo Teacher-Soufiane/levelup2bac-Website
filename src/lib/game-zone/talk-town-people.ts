@@ -40,6 +40,18 @@ const PEOPLE: Record<string, string> = {
   "tt-permission-2": "your-father",
   "tt-permission-3": "your-grandmother",
   "tt-defining-1": "hajar",
+  "tt-defining-2": "mr-lamrani",
+  "tt-defining-3": "dr-hakimi",
+  "tt-offering-1": "mrs-alaoui",
+  "tt-offering-2": "emma",
+  "tt-offering-3": "mr-haddad",
+  // More places
+  "tt-requests-4": "mr-naciri",
+  "tt-requests-5": "youssef",
+  "tt-clarification-4": "dr-tahiri",
+  "tt-suggestions-4": "ghita",
+  "tt-permission-4": "mrs-benkirane",
+  "tt-defining-4": "mr-zniber",
 };
 
 /** The picture of the person in this conversation, or null (then the emoji is shown). */
