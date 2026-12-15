@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Video thumbnails are sent through a server action (shrunk in the browser first).
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
   poweredByHeader: false,
+  // Paid national exams are read from content/bac-exams by the /exam-data route.
+  outputFileTracingIncludes: { "/exam-data/[id]": ["./content/bac-exams/**/*"] },
   // Teacher pictures (Supabase storage) and Bunny video frames are resized and turned
   // into WebP by Vercel, then cached for a month (their names never change).
   images: {
