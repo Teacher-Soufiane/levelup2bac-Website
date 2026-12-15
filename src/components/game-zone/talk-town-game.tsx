@@ -8,6 +8,7 @@ import { TALK_LEVELS, TOPIC_AR } from "@/lib/game-zone/talk-town";
 import type { Difficulty, GzAnswerResult, GzBadgeInfo, GzDialogueInfo, GzError, GzGameMeta, GzOverview, GzPlace, GzQuestion, GzResults, GzRound, GzSession, GzTopic } from "@/lib/game-zone/types";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { PlaceArt } from "./place-art";
+import { readAvatar, saveAvatar, StudentAvatar, subscribeAvatar, type Avatar } from "./student-avatar";
 import { personPhoto } from "@/lib/game-zone/talk-town-people";
 import Image from "next/image";
 import { play, readPref, savePref } from "./sound";
@@ -24,7 +25,7 @@ import "./game-zone.css";
  * student answers, and the right reply is only spoken after answering.
  */
 
-type Screen = "town" | "places" | "walk" | "talk" | "outro" | "results";
+type Screen = "avatar" | "town" | "places" | "walk" | "talk" | "outro" | "results";
 type Pop = { id: number; text: string; tone: "gold" | "blue" | "red" };
 type BadgeMap = Record<string, Pick<GzBadgeInfo, "title" | "icon" | "description">>;
 
@@ -49,20 +50,6 @@ function Ar({ children, className = "" }: { children: React.ReactNode; className
     <p dir="rtl" lang="ar" className={`font-sans text-sm text-white/65 ${className}`}>
       {children}
     </p>
-  );
-}
-
-/** The student: a stickman (walking on the street screen). */
-function Stickman({ className = "h-28 w-16", walking = false }: { className?: string; walking?: boolean }) {
-  return (
-    <svg viewBox="0 0 60 100" className={className} aria-hidden fill="none" stroke="#ffd84d" strokeWidth="5" strokeLinecap="round">
-      <circle cx="30" cy="14" r="10" fill="#0a1a47" />
-      <path d="M30 24v28" />
-      <path className={walking ? "tt-arm-a" : ""} d="M30 32l-14 14" />
-      <path className={walking ? "tt-arm-b" : ""} d="M30 32l14 14" />
-      <path className={walking ? "tt-leg-a" : ""} d="M30 52l-12 24" />
-      <path className={walking ? "tt-leg-b" : ""} d="M30 52l12 24" />
-    </svg>
   );
 }
 
@@ -115,6 +102,15 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
   const sfx = sfxChoice ?? savedSfx;
   const voiceOn = voiceChoice ?? savedVoice;
   const canSpeak = useSyncExternalStore(noSubscribe, speechSupported, () => false);
+  // The student's character, saved on this device. "unknown" while the page is drawn on
+  // the server; null in the browser when the student has not chosen yet.
+  const avatarSaved = useSyncExternalStore(subscribeAvatar, readAvatar, () => "unknown" as const);
+  const avatar: Avatar = avatarSaved === "boy" || avatarSaved === "girl" ? avatarSaved : "boy";
+  const chooseAvatar = (kind: Avatar) => {
+    sound("click");
+    saveAvatar(kind);
+    setScreen("town");
+  };
   const popId = useRef(0);
   const topRef = useRef<HTMLDivElement>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
@@ -211,7 +207,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
       pop(`+${R.correct + (r.fast ? R.speed : 0)}`);
       if (r.combo_hit && R.combo) setTimeout(() => pop(`🔥 +${R.combo}`, "gold"), 300);
       // The reply is spoken only now, after answering.
-      if (voiceOn && r.answer) say(r.answer, { gender: other(npcGender), rate: level.rate });
+      if (voiceOn && r.answer) say(r.answer, { gender: avatarSaved === "girl" ? "female" : avatarSaved === "boy" ? "male" : other(npcGender), rate: level.rate });
     } else {
       sound("wrong");
     }
@@ -353,13 +349,69 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
         )}
 
         <main className="flex flex-1 flex-col" dir="ltr">
+          {/* ---- Choose your character (first visit, or "Change character") ---- */}
+          {(screen === "avatar" || (screen === "town" && avatarSaved === null)) && (
+            <section className="gz-rise mx-auto w-full max-w-2xl text-center">
+              <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">TALK TOWN</p>
+              <h1 className="gz-title mt-2 text-4xl sm:text-5xl">Choose your character</h1>
+              <p className="mt-3 text-white/80">This is you in Talk Town. You can change it later.</p>
+              <Ar className="mt-1">اختر شخصيتك في المدينة. يمكنك تغييرها لاحقاً.</Ar>
+              <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6">
+                {(
+                  [
+                    ["boy", "Boy", "ولد"],
+                    ["girl", "Girl", "بنت"],
+                  ] as const
+                ).map(([kind, label, ar]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => chooseAvatar(kind)}
+                    aria-pressed={avatarSaved === kind}
+                    className="gz-card tt-place tt-avatar flex flex-col items-center gap-2 p-5 sm:p-7"
+                  >
+                    <StudentAvatar kind={kind} className="h-40 w-24 sm:h-48 sm:w-28" />
+                    <span className="text-2xl font-black">{label}</span>
+                    <span dir="rtl" lang="ar" className="text-sm text-white/60">
+                      {ar}
+                    </span>
+                    {avatarSaved === kind && <span className="rounded-full bg-[#ffd84d] px-3 py-0.5 text-xs font-black text-[#0a1a47]">✓ You</span>}
+                  </button>
+                ))}
+              </div>
+              {screen === "avatar" && avatarSaved !== null && (
+                <button
+                  type="button"
+                  className="gz-btn gz-btn-ghost mt-7"
+                  onClick={() => {
+                    sound("click");
+                    setScreen("town");
+                  }}
+                >
+                  ← Back to the town map
+                </button>
+              )}
+            </section>
+          )}
+
           {/* ---- The town map: choose a function ---- */}
-          {screen === "town" && (
+          {screen === "town" && avatarSaved !== null && (
             <section className="gz-rise">
               <p className="text-xs font-black tracking-[0.25em] text-[#8fb2ff]">LEVEL-UP GAME ZONE · FUNCTIONS</p>
               <h1 className="gz-title mt-2 text-5xl leading-none sm:text-6xl">{game.title.toUpperCase()}</h1>
               {game.description && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/85">{game.description}</p>}
               <Ar className="mt-2">اختر وظيفة تواصلية، ادخل المكان وتحدث مع الشخص الذي تلتقيه باستعمال التعبير المناسب.</Ar>
+              <button
+                type="button"
+                className="gz-btn gz-btn-ghost mt-4 h-auto gap-2 py-1.5 ps-2 pe-4 text-sm"
+                onClick={() => {
+                  sound("click");
+                  setScreen("avatar");
+                }}
+              >
+                <StudentAvatar kind={avatar} className="h-10 w-6" />
+                Change character
+              </button>
               <div className="mt-5 flex flex-wrap gap-3 text-sm text-white/80">
                 <span className="rounded-full bg-white/10 px-3 py-1">💬 Right reply: <b>+{R.correct} XP</b></span>
                 {R.combo > 0 && <span className="rounded-full bg-white/10 px-3 py-1">🔥 {R.every} in a row: <b>+{R.combo}</b></span>}
@@ -479,7 +531,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
             <section className="gz-rise mx-auto w-full max-w-2xl">
               <div className="tt-street mt-2" aria-hidden>
                 <div className="tt-walker">
-                  <Stickman walking />
+                  <StudentAvatar kind={avatar} walking />
                 </div>
                 <div className="tt-door">
                   <PlaceArt place={scene.place} className="w-full" />
@@ -597,7 +649,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                             onClick={() => void answer(o.id)}
                           >
                             <span aria-hidden className="me-2">
-                              <Stickman className="inline h-5 w-3 align-[-3px]" />
+                              <StudentAvatar kind={avatar} className="inline h-6 w-4 align-[-5px]" />
                             </span>
                             {o.text}
                           </button>
@@ -619,7 +671,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
             <section className="gz-rise relative mx-auto w-full max-w-2xl text-center">
               <Confetti />
               <div className="flex items-end justify-center gap-4" aria-hidden>
-                <Stickman className="h-28 w-16" />
+                <StudentAvatar kind={avatar} className="h-28 w-16" />
                 <Person id={scene?.id} icon={scene?.character_icon} size={112} />
               </div>
               {scene?.outro && <p className="tt-bubble tt-bubble-npc mx-auto mt-5 text-lg font-semibold">{scene.outro}</p>}
