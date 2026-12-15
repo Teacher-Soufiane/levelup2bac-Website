@@ -122,3 +122,22 @@ export function liveWhen(iso: string, locale: string, opts: Intl.DateTimeFormatO
 export function liveTime(iso: string) {
   return utcToMorocco(iso).time;
 }
+
+/**
+ * A ready WhatsApp message (always Arabic) announcing a live, for the teacher to
+ * send to their own group or channel: WhatsApp opens and they pick where.
+ */
+export function whatsappShareUrl(live: { title: string; starts_at: string; duration_minutes: number; audience: string }, site: string) {
+  const lines = [
+    "🔴 لايف مباشر مع الأستاذ",
+    "",
+    `📌 ${live.title}`,
+    `📅 ${liveWhen(live.starts_at, "ar")} مع ${liveTime(live.starts_at)} (بتوقيت المغرب)`,
+    `⏱ ${live.duration_minutes} دقيقة`,
+    ...(live.audience === "everyone" ? ["🎁 مفتوح لجميع التلاميذ"] : []),
+    "",
+    "دخل من هنا فالوقت 👇",
+    `${site}/ar/live`,
+  ];
+  return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+}
