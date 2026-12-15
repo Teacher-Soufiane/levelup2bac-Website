@@ -412,19 +412,8 @@ body:has(.gz-root) > footer {
   left: 4%;
   animation: tt-walk-in 2.6s ease-in-out forwards;
 }
-.tt-walker .tt-leg-a,
-.tt-walker .tt-arm-b {
-  transform-origin: 30px 52px;
-  animation: tt-swing 0.45s ease-in-out 6 alternate;
-}
-.tt-walker .tt-leg-b,
-.tt-walker .tt-arm-a {
-  transform-origin: 30px 52px;
-  animation: tt-swing 0.45s ease-in-out 6 alternate-reverse;
-}
-.tt-walker .tt-arm-a,
-.tt-walker .tt-arm-b {
-  transform-origin: 30px 30px;
+.tt-walker .tt-step {
+  animation: tt-step 0.32s ease-in-out 8 alternate;
 }
 .tt-door {
   position: absolute;
@@ -483,12 +472,12 @@ body:has(.gz-root) > footer {
     left: calc(97% - 15.5rem);
   }
 }
-@keyframes tt-swing {
+@keyframes tt-step {
   from {
-    transform: rotate(-22deg);
+    transform: translateY(0) rotate(-1.5deg);
   }
   to {
-    transform: rotate(22deg);
+    transform: translateY(-5px) rotate(1.5deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
