@@ -16,8 +16,8 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const [, first, second] = pathname.split("/");
 
-  // Route handlers under /auth and /materials are not localized.
-  if (first === "auth" || first === "materials") return (await updateSession(request)).response;
+  // Route handlers under /auth, /materials and /exam-data are not localized.
+  if (first === "auth" || first === "materials" || first === "exam-data") return (await updateSession(request)).response;
 
   // Add the locale prefix to every page URL: /login -> /fr/login
   if (!isLocale(first)) {

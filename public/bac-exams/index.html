@@ -182,6 +182,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
  .tabs3 button{font-size:13px}
 }
 html.embed .head .in{display:none}
+.ses.locked{background:#fff;border-color:var(--line);color:var(--navy)}
+.ses.locked small{color:var(--muted)}
 html.embed .coach{display:none!important}
 </style>
 <script>window.DA_STEPS = {};</script>
@@ -209,10 +211,13 @@ var TRACKS = {
 var YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017];
 /* Exams that are ready. Add one line per exam: 'track-year-n|r': 'data/file.js' */
 var READY = {};
+/* On levelup2bac.com: 2017-2020 are free; later years are sent by the site (/exam-data) only to students enrolled in the paid course. */
+var FREE_UNTIL = 2020;
+function isPaidYear(id) { return +id.split('-')[1] > FREE_UNTIL; }
 ['sci-2026-n', 'sci-2026-r', 'hum-2026-n', 'hum-2026-r', 'lettres-2026-n', 'lettres-2026-r',
  'sci-2025-n', 'sci-2025-r', 'sci-2024-n', 'sci-2024-r', 'sci-2023-n', 'sci-2023-r', 'sci-2022-n', 'sci-2022-r', 'sci-2021-n', 'sci-2021-r', 'sci-2020-n', 'sci-2020-r', 'sci-2019-n', 'sci-2019-r', 'sci-2018-n', 'sci-2018-r', 'sci-2017-n', 'sci-2017-r',
  'hum-2025-n', 'hum-2025-r', 'hum-2024-n', 'hum-2024-r', 'hum-2023-n', 'hum-2023-r', 'hum-2022-n', 'hum-2022-r', 'hum-2021-n', 'hum-2021-r', 'hum-2020-n', 'hum-2020-r', 'hum-2019-n', 'hum-2019-r', 'hum-2018-n', 'hum-2018-r', 'hum-2017-n', 'hum-2017-r',
- 'lettres-2025-n', 'lettres-2025-r', 'lettres-2024-n', 'lettres-2024-r', 'lettres-2023-n', 'lettres-2023-r', 'lettres-2022-n', 'lettres-2022-r', 'lettres-2021-n', 'lettres-2021-r', 'lettres-2020-n', 'lettres-2020-r', 'lettres-2019-n', 'lettres-2019-r', 'lettres-2018-n', 'lettres-2018-r', 'lettres-2017-n', 'lettres-2017-r'].forEach(function (id) { READY[id] = 'data/' + id + '.js'; });
+ 'lettres-2025-n', 'lettres-2025-r', 'lettres-2024-n', 'lettres-2024-r', 'lettres-2023-n', 'lettres-2023-r', 'lettres-2022-n', 'lettres-2022-r', 'lettres-2021-n', 'lettres-2021-r', 'lettres-2020-n', 'lettres-2020-r', 'lettres-2019-n', 'lettres-2019-r', 'lettres-2018-n', 'lettres-2018-r', 'lettres-2017-n', 'lettres-2017-r'].forEach(function (id) { READY[id] = isPaidYear(id) ? '/exam-data/' + id : 'data/' + id + '.js'; });
 
 /* Rule & method for each kind of question (shared by every exam). */
 var RULES = {
@@ -300,6 +305,10 @@ function DS(s) { if (!s || S.lang !== 'da') return s; var d = window.DA_STEPS &&
 var params = new URLSearchParams(location.search);
 var LOCK = params.get('track');
 /* Inside levelup2bac.com (?embed=1): the site shows its own header; ?lang=da|en = the site's language, until the student picks one. */
+var PAID = params.get('paid') === '1';
+function locked(id) { return !PAID && isPaidYear(id); }
+/* Ask the site page to show its "enroll in the course" card. */
+function askEnroll() { if (window.parent !== window) window.parent.postMessage({ type: 'lu-exams-enroll' }, location.origin); }
 if (params.get('embed') === '1') document.documentElement.classList.add('embed');
 var PL = params.get('lang');
 if ((PL === 'en' || PL === 'da') && !S.langPicked) S.lang = PL;
@@ -385,7 +394,8 @@ function listView() {
     [['n', 'Normale'], ['r', 'Rattrapage']].forEach(function (p) {
       var id = S.track + '-' + y + '-' + p[0], ok = !!READY[id], sub = 'Soon';
       var cls = 'ses';
-      if (ok) {
+      if (ok && locked(id)) { cls += ' locked'; sub = '🔒 Course'; }
+      else if (ok) {
         cls += ' on'; sub = 'Open';
         var res = S.res[id];
         if (res && window.EXAMS && window.EXAMS[id]) { var sc = scoreOf(window.EXAMS[id], id); if (sc.tried) { sub = fmt(sc.got) + '/' + sc.max; if (sc.tried === sc.n) cls += ' done'; } }
@@ -398,16 +408,17 @@ function listView() {
   h += '</div>';
   if (!LOCK) h += '<p style="text-align:center;margin-top:16px"><button class="link" id="chg">Change stream</button></p>';
   app.innerHTML = h;
-  app.querySelectorAll('.ses[data-id]').forEach(function (b) { if (!b.disabled) b.onclick = function () { go('#exam/' + b.getAttribute('data-id')); }; });
+  app.querySelectorAll('.ses[data-id]').forEach(function (b) { if (!b.disabled) b.onclick = function () { var id = b.getAttribute('data-id'); if (locked(id)) return askEnroll(); go('#exam/' + id); }; });
   var c = document.getElementById('chg'); if (c) c.onclick = function () { S.track = null; save(); go('#'); };
   // read scores of ready exams so the buttons can show them
-  Object.keys(READY).forEach(function (id) { if (id.indexOf(S.track + '-') === 0 && !(window.EXAMS && window.EXAMS[id]) && S.res[id]) getExam(id, function () { if (location.hash === '#list' || location.hash === '') listView(); }); });
+  Object.keys(READY).forEach(function (id) { if (id.indexOf(S.track + '-') === 0 && !locked(id) && !(window.EXAMS && window.EXAMS[id]) && S.res[id]) getExam(id, function () { if (location.hash === '#list' || location.hash === '') listView(); }); });
 }
 
 /* ---------- 3. one exam (the paper) ---------- */
 var CUR = null, CURID = null, VIEW = 'q';
 function examView(id, itemId) {
   if (id.indexOf(S.track + '-') !== 0) { closePanel(); return go('#list'); }   // never show another stream
+  if (locked(id)) { closePanel(); askEnroll(); return go('#list'); }
   getExam(id, function (ex) {
     if (!ex) { closePanel(); return go('#list'); }
     if (CURID !== id) { CUR = ex; CURID = id; mixAll(ex); }

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { bacToolsStrings } from "@/lib/bac-tools/strings";
+import { examAccess } from "@/lib/bac-tools/exam-access";
+import { ExamsFrame } from "@/components/bac-tools/exams-frame";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/bac-tools/exams">): Promise<Metadata> {
   const { locale } = await params;
@@ -15,12 +17,16 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/bac-tool
  * The teacher's interactive corrected exams (60 exams, plain HTML + JS) live in
  * public/bac-exams and are shown here in a full-height frame under the site header.
  * Arabic pages open the help in Darija, French and English pages in English.
+ * 2017-2020 are free; 2021-2026 open only for students enrolled in the paid course
+ * (their files come from the /exam-data route, which checks this again).
  */
 export default async function ExamsPage({ params }: PageProps<"/[locale]/bac-tools/exams">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = bacToolsStrings(locale);
   const lang = locale === "ar" ? "da" : "en";
+  const { paid, signedIn, courseId } = await examAccess();
+  const enrollHref = courseId ? `/${locale}/courses/${courseId}` : signedIn ? `/${locale}/dashboard` : `/${locale}/signup`;
 
   return (
     <div className="mx-auto max-w-6xl px-0 pt-6 pb-4 sm:px-6 md:pt-10">
@@ -33,12 +39,12 @@ export default async function ExamsPage({ params }: PageProps<"/[locale]/bac-too
         <h1 className="font-display text-2xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{t.examsTitle}</h1>
         <p className="mt-2 max-w-3xl leading-relaxed text-muted sm:text-lg">{t.examsLead}</p>
         <p className="mt-2 text-sm font-semibold text-crimson-700" dir="auto">{t.examsCount}</p>
+        {!paid && <p className="mt-1 text-sm text-muted">🔒 {t.examsFreeNote}</p>}
       </div>
-      <iframe
-        src={`/bac-exams/index.html?embed=1&lang=${lang}`}
+      <ExamsFrame
+        src={`/bac-exams/index.html?embed=1&lang=${lang}${paid ? "&paid=1" : ""}`}
         title={t.examsTitle}
-        className="mt-5 block h-[calc(100dvh-4.5rem)] w-full overflow-hidden border-y border-line bg-[#edf4fa] sm:rounded-[var(--radius-card)] sm:border"
-        allow="clipboard-write"
+        gate={{ title: t.examsGateTitle, body: t.examsGateBody, cta: t.examsGateCta, href: enrollHref, close: t.close }}
       />
     </div>
   );
