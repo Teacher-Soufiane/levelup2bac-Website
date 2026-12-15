@@ -370,7 +370,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                     aria-pressed={avatarSaved === kind}
                     className="gz-card tt-place tt-avatar flex flex-col items-center gap-2 p-5 sm:p-7"
                   >
-                    <StudentAvatar kind={kind} className="h-40 w-24 sm:h-48 sm:w-28" />
+                    <StudentAvatar kind={kind} title={label} className="h-56 w-auto sm:h-72" />
                     <span className="text-2xl font-black">{label}</span>
                     <span dir="rtl" lang="ar" className="text-sm text-white/60">
                       {ar}
@@ -409,7 +409,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                   setScreen("avatar");
                 }}
               >
-                <StudentAvatar kind={avatar} className="h-10 w-6" />
+                <StudentAvatar kind={avatar} face className="h-9 w-9" />
                 Change character
               </button>
               <div className="mt-5 flex flex-wrap gap-3 text-sm text-white/80">
@@ -531,7 +531,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
             <section className="gz-rise mx-auto w-full max-w-2xl">
               <div className="tt-street mt-2" aria-hidden>
                 <div className="tt-walker">
-                  <StudentAvatar kind={avatar} walking />
+                  <StudentAvatar kind={avatar} walking className="h-36 w-auto drop-shadow-[0_6px_6px_rgba(0,0,0,0.35)]" />
                 </div>
                 <div className="tt-door">
                   <PlaceArt place={scene.place} className="w-full" />
@@ -649,7 +649,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
                             onClick={() => void answer(o.id)}
                           >
                             <span aria-hidden className="me-2">
-                              <StudentAvatar kind={avatar} className="inline h-6 w-4 align-[-5px]" />
+                              <StudentAvatar kind={avatar} face className="inline h-6 w-6 align-[-6px]" />
                             </span>
                             {o.text}
                           </button>
@@ -671,7 +671,7 @@ export function TalkTownGame({ locale, initial, game }: { locale: string; initia
             <section className="gz-rise relative mx-auto w-full max-w-2xl text-center">
               <Confetti />
               <div className="flex items-end justify-center gap-4" aria-hidden>
-                <StudentAvatar kind={avatar} className="h-28 w-16" />
+                <StudentAvatar kind={avatar} className="h-36 w-auto" />
                 <Person id={scene?.id} icon={scene?.character_icon} size={112} />
               </div>
               {scene?.outro && <p className="tt-bubble tt-bubble-npc mx-auto mt-5 text-lg font-semibold">{scene.outro}</p>}
