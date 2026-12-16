@@ -11,6 +11,8 @@ export type AdminPopup = {
   button_label: string;
   button_url: string;
   coupon_code: string;
+  video_url: string;
+  video_vertical: boolean;
   pages: string[];
   locales: string[];
   trigger: PopupTrigger;
@@ -30,7 +32,7 @@ export async function getAdminPopups(): Promise<AdminPopup[] | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("site_popups")
-    .select("id, name, title, body, image_path, button_label, button_url, coupon_code, pages, locales, trigger, delay_seconds, audience, frequency, starts_on, ends_on, is_active, views, clicks, version")
+    .select("id, name, title, body, image_path, button_label, button_url, coupon_code, video_url, video_vertical, pages, locales, trigger, delay_seconds, audience, frequency, starts_on, ends_on, is_active, views, clicks, version")
     .order("sort_order")
     .order("created_at", { ascending: false })
     .limit(100);

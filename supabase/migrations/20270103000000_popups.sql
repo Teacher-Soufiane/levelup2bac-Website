@@ -11,6 +11,8 @@
 --   * in which site languages (Arabic / French / English),
 --   * how often: once per device, once a day, once per visit, or every page,
 --   * on/off, and an optional first and last day.
+-- A popup can also hold a short video (Bunny library, YouTube, Vimeo or an .mp4
+-- link) that plays inside the window and stops when it is closed.
 -- The site counts how many times each popup was shown and clicked.
 -- Safe to run more than once.
 
@@ -23,6 +25,8 @@ create table if not exists public.site_popups (
   button_label text not null default '' check (char_length(button_label) <= 80),
   button_url text not null default '' check (button_url = '' or button_url ~ '^(https://[^\s]+|/([^/\s][^\s]*)?)$'),
   coupon_code text not null default '' check (char_length(coupon_code) <= 40),
+  video_url text not null default '' check (video_url = '' or video_url ~ '^https://[^\s]+$'),
+  video_vertical boolean not null default false,
   -- Page keys: all, home, courses, dashboard, lessons, live, bac_tools, games.
   pages text[] not null default array['home']::text[],
   locales text[] not null default array['ar', 'fr', 'en']::text[],
@@ -42,6 +46,10 @@ create table if not exists public.site_popups (
   updated_at timestamptz not null default now()
 );
 
+-- (For a database where an early version of this file already ran.)
+alter table public.site_popups add column if not exists video_url text not null default '';
+alter table public.site_popups add column if not exists video_vertical boolean not null default false;
+
 alter table public.site_popups enable row level security;
 revoke all on public.site_popups from anon, authenticated;
 -- Admins manage the table directly; visitors and students only go through site_popups_active().
@@ -52,6 +60,7 @@ grant select, insert, update, delete on public.site_popups to authenticated;
 
 -- Popups that are on today for this visitor, in this site language.
 -- Page, timing and "how often" are decided in the browser.
+drop function if exists public.site_popups_active(text);
 create or replace function public.site_popups_active(target_locale text)
 returns table (
   id uuid,
@@ -62,6 +71,8 @@ returns table (
   button_label text,
   button_url text,
   coupon_code text,
+  video_url text,
+  video_vertical boolean,
   pages text[],
   trigger text,
   delay_seconds integer,
@@ -86,7 +97,7 @@ begin
   end if;
   return query
     select p.id, p.version, p.title, p.body, p.image_path, p.button_label, p.button_url, p.coupon_code,
-           p.pages, p.trigger, p.delay_seconds, p.frequency
+           p.video_url, p.video_vertical, p.pages, p.trigger, p.delay_seconds, p.frequency
     from public.site_popups p
     where p.is_active
       and target_locale = any (p.locales)

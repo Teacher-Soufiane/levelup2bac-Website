@@ -13,6 +13,8 @@ function useFormReset(ref: React.RefObject<HTMLInputElement | null>, fn: () => v
 }
 import { courseImageUrl, IMAGE_ACCEPT, MAX_IMAGE_BYTES } from "@/lib/course-page";
 import { uploadImage } from "@/components/admin/course-page-editor";
+import { LibraryPicker } from "@/components/admin/library-picker";
+import type { Dictionary } from "@/i18n/dictionaries/fr";
 import { PopupCard, type PopupContent } from "./popup-card";
 
 type ImageLabels = { add: string; change: string; remove: string; uploading: string; failed: string; tooBig: string };
@@ -154,6 +156,47 @@ export function PopupTriggerField({
         <span className="text-sm text-muted">{delayLabel}</span>
       </label>
       {trigger === "exit" && <p className="ps-6 text-xs text-muted">{exitHint}</p>}
+    </div>
+  );
+}
+
+/** Video of a popup: a pasted link, or a video picked from the Bunny library. */
+export function PopupVideoField({
+  initial,
+  initialVertical,
+  labels,
+  library,
+  className,
+}: {
+  initial: string;
+  initialVertical: boolean;
+  labels: { video: string; hint: string; vertical: string };
+  library?: { locale: string; labels: Dictionary["videoLibrary"] };
+  className: string;
+}) {
+  const [value, setValue] = useState(initial);
+  const ref = useRef<HTMLInputElement>(null);
+  const [reset] = useState(() => () => setValue(initial));
+  useFormReset(ref, reset);
+  return (
+    <div>
+      <span className="mb-1 block text-sm font-medium text-navy-900">{labels.video}</span>
+      <input
+        ref={ref}
+        name="video"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        maxLength={1000}
+        placeholder="https://youtu.be/…  ·  https://player.mediadelivery.net/embed/…"
+        dir="ltr"
+        className={`${className} font-mono text-sm`}
+      />
+      <span className="mt-1 block text-xs text-muted">{labels.hint}</span>
+      {library && <LibraryPicker locale={library.locale} current={value} labels={library.labels} onPick={(id) => setValue(id)} />}
+      <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm">
+        <input type="checkbox" name="video_vertical" defaultChecked={initialVertical} className="h-4 w-4 accent-navy-800" />
+        {labels.vertical}
+      </label>
     </div>
   );
 }

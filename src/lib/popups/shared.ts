@@ -22,6 +22,8 @@ export type ActivePopup = {
   button_label: string;
   button_url: string;
   coupon_code: string;
+  video_url: string;
+  video_vertical: boolean;
   pages: string[];
   trigger: PopupTrigger;
   delay_seconds: number;
@@ -75,4 +77,52 @@ export function cleanPopupLink(v: string): string | null {
   if (/^\/[^\s]*$/.test(s) && !s.startsWith("//")) return s;
   const withScheme = /^[a-z]+:\/\//i.test(s) ? s : `https://${s}`;
   return /^https:\/\/[^\s]+$/.test(withScheme) ? withScheme : null;
+}
+
+const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The video link to save, from what the teacher pasted: a Bunny video id or link
+ * (turned into Bunny's player link), a YouTube / Vimeo link, or an .mp4 file link.
+ * "" when empty, null when it isn't a video the popup can play.
+ */
+export function cleanPopupVideo(input: string, bunnyLibraryId: string): string | null {
+  const s = input.trim();
+  if (!s) return "";
+  const guid = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+  if (guid && (GUID_RE.test(s) || /mediadelivery\.net|bunny/i.test(s))) {
+    const lib = s.match(/mediadelivery\.net\/(?:embed|play)\/(\d+)\//)?.[1] ?? bunnyLibraryId;
+    return /^\d+$/.test(lib) ? `https://player.mediadelivery.net/embed/${lib}/${guid.toLowerCase()}` : null;
+  }
+  const link = cleanPopupLink(s);
+  if (!link || !link.startsWith("https://")) return null;
+  return popupVideo(link) ? link : null;
+}
+
+/** How the popup plays a saved video link: in a player frame, or as a plain video file. */
+export function popupVideo(url: string): { kind: "frame" | "file"; src: string } | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  const host = u.hostname.replace(/^(www|m)\./, "");
+  if (host === "youtube.com" || host === "youtu.be" || host === "youtube-nocookie.com") {
+    let id: string | null = host === "youtu.be" ? u.pathname.split("/")[1] ?? null : u.searchParams.get("v");
+    if (!id) id = u.pathname.match(/^\/(?:live|embed|shorts)\/([^/?#]+)/)?.[1] ?? null;
+    if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) return null;
+    return { kind: "frame", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1` };
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const id = u.pathname.match(/(\d{5,12})/)?.[1];
+    return id ? { kind: "frame", src: `https://player.vimeo.com/video/${id}?playsinline=1` } : null;
+  }
+  if (host === "player.mediadelivery.net" || host === "iframe.mediadelivery.net") {
+    const m = u.pathname.match(/^\/(?:embed|play)\/(\d+)\/([0-9a-f-]{36})/i);
+    return m ? { kind: "frame", src: `https://player.mediadelivery.net/embed/${m[1]}/${m[2]}?autoplay=false&preload=true&responsive=true` } : null;
+  }
+  if (/\.(mp4|webm|m4v)$/i.test(u.pathname)) return { kind: "file", src: url };
+  return null;
 }

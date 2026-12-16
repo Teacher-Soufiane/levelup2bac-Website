@@ -6,7 +6,8 @@ import { defaultLocale, isLocale, locales, type Locale } from "@/i18n/config";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { popupStrings } from "@/lib/popups/strings";
-import { cleanPopupLink, POPUP_AUDIENCES, POPUP_FREQUENCIES, POPUP_PAGES, POPUP_TRIGGERS } from "@/lib/popups/shared";
+import { bunnyLibraryId } from "@/lib/video/bunny";
+import { cleanPopupLink, cleanPopupVideo, POPUP_AUDIENCES, POPUP_FREQUENCIES, POPUP_PAGES, POPUP_TRIGGERS } from "@/lib/popups/shared";
 import type { AdminFormState } from "../actions";
 
 /** Admin > Popups: add, edit, turn on/off, delete. Row-level security re-checks the admin role. */
@@ -41,7 +42,9 @@ export async function savePopup(_prev: AdminFormState, formData: FormData): Prom
   const title = str(formData, "title", 200);
   const body = str(formData, "body", 2000);
   const imagePath = str(formData, "image_path", 300).replace(/[^a-zA-Z0-9/_.-]/g, "") || null;
-  if (!title && !body && !imagePath) return { error: t.errorEmpty };
+  const videoUrl = cleanPopupVideo(str(formData, "video", 1000), bunnyLibraryId);
+  if (videoUrl === null) return { error: t.errorVideo };
+  if (!title && !body && !imagePath && !videoUrl) return { error: t.errorEmpty };
   const buttonUrl = cleanPopupLink(str(formData, "button_url", 1000));
   if (buttonUrl === null) return { error: t.errorLink };
   const pages = formData.getAll("pages").filter((p): p is string => typeof p === "string" && (POPUP_PAGES as readonly string[]).includes(p));
@@ -61,6 +64,8 @@ export async function savePopup(_prev: AdminFormState, formData: FormData): Prom
     button_label: str(formData, "button_label", 80),
     button_url: buttonUrl,
     coupon_code: str(formData, "coupon_code", 40).toUpperCase().replace(/\s+/g, ""),
+    video_url: videoUrl,
+    video_vertical: formData.get("video_vertical") === "on",
     pages: pages.includes("all") ? ["all"] : pages,
     locales: langs,
     trigger: pick(str(formData, "trigger", 10), POPUP_TRIGGERS, "delay"),

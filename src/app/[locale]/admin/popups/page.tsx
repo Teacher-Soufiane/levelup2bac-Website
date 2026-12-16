@@ -5,11 +5,13 @@ import { getAdminPopups, popupStatus, type AdminPopup } from "@/lib/popups/data"
 import { popupStrings } from "@/lib/popups/strings";
 import { POPUP_AUDIENCES, POPUP_FREQUENCIES, POPUP_PAGES, POPUP_TRIGGERS } from "@/lib/popups/shared";
 import { courseImageUrl } from "@/lib/course-page";
+import { getDictionary } from "@/i18n/get-dictionary";
+import { isBunnyUploadConfigured } from "@/lib/video/bunny";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { DayMonthYear } from "@/components/admin/date-fields";
 import { dangerBtn, ghostBtn, inputClass, primaryBtn } from "@/components/admin/controls";
-import { PopupImageField, PopupPreviewButton, PopupTriggerField } from "@/components/popups/admin-fields";
+import { PopupImageField, PopupPreviewButton, PopupTriggerField, PopupVideoField } from "@/components/popups/admin-fields";
 import { deletePopup, savePopup, togglePopup } from "./actions";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/popups">): Promise<Metadata> {
@@ -53,6 +55,15 @@ function PopupFields({ locale, popup }: { locale: Locale; popup?: AdminPopup }) 
             id={fid}
             initial={popup?.image_path ?? null}
             labels={{ add: t.imageAdd, change: t.imageChange, remove: t.imageRemove, uploading: t.uploading, failed: t.uploadFailed, tooBig: t.tooBig }}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <PopupVideoField
+            initial={popup?.video_url ?? ""}
+            initialVertical={popup?.video_vertical ?? false}
+            labels={{ video: t.video, hint: t.videoHint, vertical: t.videoVertical }}
+            library={isBunnyUploadConfigured ? { locale, labels: getDictionary(locale).videoLibrary } : undefined}
+            className={inputClass}
           />
         </div>
         <label className="block">
@@ -203,7 +214,9 @@ export default async function AdminPopupsPage({ params }: PageProps<"/[locale]/a
                     <li key={p.id} className={`${card} admin-popup overflow-hidden`}>
                       <details>
                         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 p-4">
-                          {thumb ? (
+                          {p.video_url && !thumb ? (
+                            <span className="flex h-10 w-14 items-center justify-center rounded-lg bg-navy-900 text-lg text-white">▶</span>
+                          ) : thumb ? (
                             // eslint-disable-next-line @next/next/no-img-element -- small preview of the uploaded picture
                             <img src={thumb} alt="" className="h-10 w-14 rounded-lg object-cover" />
                           ) : (

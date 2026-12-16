@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { courseImageUrl } from "@/lib/course-page";
+import { popupVideo } from "@/lib/popups/shared";
 
 export type PopupContent = {
   title: string;
@@ -10,29 +11,31 @@ export type PopupContent = {
   button_label: string;
   button_url: string;
   coupon_code: string;
+  video_url?: string;
+  video_vertical?: boolean;
 };
 
-type Labels = { close: string; copy: string; copied: string; couponLabel: string };
+type Labels = {
+  close: string;
+  copy: string;
+  copied: string;
+  couponLabel: string;
+};
 
 /**
  * The popup window: dark backdrop, a card with the picture, title, text, coupon
  * (with a copy button) and the button. Closes with ✕, Esc or a tap outside.
  * Uses bg-white / text-navy-900 so dark mode re-colours it like the rest of the site.
  */
-export function PopupCard({
-  popup,
-  labels,
-  onClose,
-  onClick,
-}: {
-  popup: PopupContent;
-  labels: Labels;
-  onClose: () => void;
-  onClick?: () => void;
-}) {
+export function PopupCard({ popup, labels, onClose, onClick }: { popup: PopupContent; labels: Labels; onClose: () => void; onClick?: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
-  const image = courseImageUrl(popup.image_path);
+  const video = popup.video_url ? popupVideo(popup.video_url) : null;
+  // The video takes the picture's place (the picture is its poster for .mp4 files).
+  const image = video ? null : courseImageUrl(popup.image_path);
+  const poster = courseImageUrl(popup.image_path) ?? undefined;
+  const vertical = Boolean(popup.video_vertical);
+  const media = Boolean(image || video);
   const external = /^https:\/\//.test(popup.button_url);
 
   useEffect(() => {
@@ -74,7 +77,7 @@ export function PopupCard({
           onClick={onClose}
           aria-label={labels.close}
           className={`absolute end-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400 ${
-            image ? "bg-navy-950/55 text-white backdrop-blur hover:bg-navy-950/80" : "bg-navy-50 text-navy-900 hover:bg-navy-100"
+            media ? "bg-navy-950/55 text-white backdrop-blur hover:bg-navy-950/80" : "bg-navy-50 text-navy-900 hover:bg-navy-100"
           }`}
         >
           <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -86,7 +89,26 @@ export function PopupCard({
             // eslint-disable-next-line @next/next/no-img-element -- teacher picture (already shrunk at upload)
             <img src={image} alt="" className="block max-h-[42vh] w-full bg-paper object-cover" />
           )}
-          <div className={`px-6 pb-6 ${image ? "pt-5" : "pt-12"}`}>
+          {video && (
+            // Closing the popup removes the player, which stops the video.
+            <div className="site-popup-video bg-black">
+              <div className={`relative mx-auto ${vertical ? "aspect-[9/16] h-[min(60vh,34rem)] max-w-full" : "aspect-video w-full"}`}>
+                {video.kind === "frame" ? (
+                  <iframe
+                    src={video.src}
+                    title={popup.title || "Video"}
+                    className="absolute inset-0 h-full w-full"
+                    allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                ) : (
+                  <video src={video.src} poster={poster} controls playsInline preload="metadata" className="absolute inset-0 h-full w-full" />
+                )}
+              </div>
+            </div>
+          )}
+          <div className={`px-6 pb-6 ${media ? "pt-5" : "pt-12"}`}>
             {popup.title && (
               <h2 id="site-popup-title" dir="auto" className="font-display text-2xl font-semibold leading-snug text-navy-900">
                 {popup.title}
