@@ -21,7 +21,7 @@ const card = "rounded-[var(--radius-card)] border border-line bg-white shadow-ca
 export default async function LivePage({ params }: PageProps<"/[locale]/live">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  await requireProfile(locale);
+  const profile = await requireProfile(locale);
   const t = liveStrings(locale);
   const [sessions, head] = await Promise.all([getLiveSessions(), headers()]);
   const host = (head.get("host") ?? "www.levelup2bac.com").split(":")[0];
@@ -46,7 +46,7 @@ export default async function LivePage({ params }: PageProps<"/[locale]/live">) 
           {sessions === null ? (
             <p role="alert" className="mt-6 rounded-2xl bg-white/10 px-5 py-4 text-white/85">⚠ {t.setupNeeded}</p>
           ) : main ? (
-            <MainLive s={main} locale={locale} host={host} now={now} />
+            <MainLive s={main} locale={locale} host={host} now={now} teacher={profile.role === "admin"} />
           ) : (
             <p className="mt-6 rounded-2xl border border-white/15 bg-white/5 px-5 py-6 text-center text-white/80">{t.empty}</p>
           )}
@@ -147,12 +147,13 @@ function Locked({ s, locale, light = false }: { s: LiveSession; locale: "ar" | "
   );
 }
 
-function MainLive({ s, locale, host, now }: { s: LiveSession; locale: "ar" | "fr" | "en"; host: string; now: number }) {
+function MainLive({ s, locale, host, now, teacher }: { s: LiveSession; locale: "ar" | "fr" | "en"; host: string; now: number; teacher: boolean }) {
   const t = liveStrings(locale);
   const state = liveState(s, now);
   const open = state === "live" || state === "soon";
-  const provider = s.join_url ? providerOf(s.join_url) : null;
-  const embed = s.can_join && open && s.join_url ? embedUrl(s.join_url) : null;
+  const classroom = Boolean(s.classroom);
+  const provider = !classroom && s.join_url ? providerOf(s.join_url) : null;
+  const embed = !classroom && s.can_join && open && s.join_url ? embedUrl(s.join_url) : null;
   const chat = embed && provider === "youtube" && state === "live" ? youtubeChatUrl(s.join_url, host) : null;
   const opensAt = new Date(new Date(s.starts_at).getTime() - OPEN_BEFORE_MS).toISOString();
   const endsAt = new Date(new Date(s.starts_at).getTime() + s.duration_minutes * 60_000).toISOString();
@@ -167,6 +168,7 @@ function MainLive({ s, locale, host, now }: { s: LiveSession; locale: "ar" | "fr
         )}
         {s.audience === "everyone" && <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-bold">{t.openToAll}</span>}
         {provider && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">{t.joinVia} {PROVIDER_NAMES[provider]}</span>}
+        {classroom && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">🏫 {t.classroomName}</span>}
       </div>
       <h2 className="mt-3 font-display text-2xl font-semibold sm:text-3xl" dir="auto">{s.title}</h2>
       <p className="mt-1 text-white/80">
@@ -189,6 +191,22 @@ function MainLive({ s, locale, host, now }: { s: LiveSession; locale: "ar" | "fr
       <div className="mt-5">
         {!s.can_join ? (
           <Locked s={s} locale={locale} />
+        ) : classroom ? (
+          <div className="live-classroom text-center">
+            {open || teacher ? (
+              <Link
+                href={`/${locale}/live/${s.id}`}
+                className="live-join inline-flex items-center gap-2 rounded-full bg-crimson-600 px-8 py-4 text-lg font-bold text-white shadow-lg hover:bg-crimson-700"
+              >
+                🏫 {teacher ? t.enterClassroomTeacher : t.enterClassroom}
+              </Link>
+            ) : (
+              <p className="text-sm text-white/70">
+                {t.classroomOpensSoon} {t.reminderNote}
+              </p>
+            )}
+            <p className="mt-3 text-xs text-white/60">{t.classroomHint}</p>
+          </div>
         ) : !open ? (
           <p className="text-center text-sm text-white/70">{embedUrl(s.join_url || "") ? t.embedSoon : t.linkOpensSoon} {t.reminderNote}</p>
         ) : embed ? (

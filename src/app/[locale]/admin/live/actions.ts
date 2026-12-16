@@ -58,6 +58,8 @@ export async function saveLive(_prev: AdminFormState, formData: FormData): Promi
   const joinUrl = link(str(formData, "join_url", 1000));
   const recordingUrl = link(str(formData, "recording_url", 1000));
   if (joinUrl === null || recordingUrl === null) return { error: t.errorLink };
+  // "where" is only on the form once setup 38 is run (the column exists).
+  const where = str(formData, "where", 20);
   const duration = Math.min(360, Math.max(10, parseInt(str(formData, "duration", 4), 10) || 60));
   const row = {
     subject_id: subject,
@@ -71,6 +73,7 @@ export async function saveLive(_prev: AdminFormState, formData: FormData): Promi
     send_reminder: formData.get("send_reminder") === "on",
     is_published: formData.get("is_published") === "on",
     ...labels(start),
+    ...(where ? { classroom: where === "classroom" } : {}),
     updated_at: new Date().toISOString(),
   };
   const { error } = UUID_RE.test(id)
@@ -107,6 +110,7 @@ export async function copyLiveNextWeek(formData: FormData) {
     audience: data.audience,
     send_reminder: data.send_reminder,
     is_published: data.is_published,
+    ...(typeof data.classroom === "boolean" ? { classroom: data.classroom } : {}),
   });
   done();
 }
