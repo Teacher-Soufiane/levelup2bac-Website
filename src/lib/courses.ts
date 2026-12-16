@@ -239,6 +239,7 @@ export async function missingSetupFiles() {
     ["34-lesson-comments.sql", supabase.from("lesson_comments").select("id").limit(1)],
     ["35-live-sessions.sql", supabase.from("live_sessions").select("id").limit(1)],
     ["36-popups.sql", supabase.from("site_popups").select("id").limit(1)],
+    ["37-welcome-tour.sql", supabase.from("welcome_tour").select("id").limit(1)],
   ];
   const results = await Promise.all(
     checks.map(async ([file, query]) => {

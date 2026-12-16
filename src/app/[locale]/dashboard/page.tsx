@@ -13,6 +13,10 @@ import { getMyEnrollments, getStartingPrices } from "@/lib/enrollment";
 import { getNextLive, liveState } from "@/lib/live/data";
 import { liveStrings } from "@/lib/live/strings";
 import { liveTime, liveWhen } from "@/lib/live/links";
+import { bacToolsStrings } from "@/lib/bac-tools/strings";
+import { getTourSettings, tourTextsFor } from "@/lib/tour/data";
+import { tourStrings } from "@/lib/tour/strings";
+import { WelcomeTour, type TourStepView } from "@/components/tour/welcome-tour";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/dashboard">): Promise<Metadata> {
   const { locale } = await params;
@@ -30,16 +34,43 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
   // Admins see drafts in the admin area; the dashboard shows what students see.
   // Private courses are reached by their link only.
   const visible = subjects.filter((s) => s.is_published && isListed(accessOf(s)));
-  const [[report, prices, enrolledIn], nextLive] = await Promise.all([
+  const [[report, prices, enrolledIn], nextLive, tour] = await Promise.all([
     visible.length
       ? Promise.all([getProgressReport(profile.id), getStartingPrices(), getMyEnrollments(profile.id)])
       : Promise.resolve([null, new Map(), new Set<string>()] as const),
     getNextLive(),
+    getTourSettings(),
   ]);
   const lt = liveStrings(locale);
   const liveNow = nextLive ? liveState(nextLive) === "live" : false;
   const totals = report?.totals;
   const overall = totals?.lessons ? Math.round((totals.completed / totals.lessons) * 100) : 0;
+  const bt = bacToolsStrings(locale);
+
+  // Welcome tour: opens by itself for a student who hasn't paid for a course yet.
+  const paid = [...enrolledIn].some((id) => prices.has(id));
+  const offerCourse = visible.find((s) => prices.has(s.id) && accessOf(s) !== "coming_soon") ?? null;
+  const tourCourse = offerCourse ?? visible[0] ?? null;
+  const tt = tourStrings(locale);
+  const tourTexts = tourTextsFor(tour, locale);
+  const tourLinks: Record<TourStepView["key"], string | undefined> = {
+    lessons: tourCourse ? `/${locale}/courses/${tourCourse.id}` : undefined,
+    games: `/${locale}/games`,
+    exams: `/${locale}/bac-tools/exams`,
+    live: `/${locale}/live`,
+    tools: `/${locale}/bac-tools`,
+    offer: offerCourse ? `/${locale}/courses/${offerCourse.id}` : undefined,
+  };
+  const tourSteps: TourStepView[] = (["lessons", "games", "exams", "live", "tools", "offer"] as const)
+    .filter((k) => (k === "offer" ? !paid && offerCourse : true))
+    .map((k) => ({
+      key: k,
+      ...tourTexts.steps[k],
+      href: tourLinks[k],
+      enrollHref:
+        k === "offer" && offerCourse ? `/${locale}/courses/${offerCourse.id}/enroll${tour.coupon ? `?coupon=${encodeURIComponent(tour.coupon)}` : ""}` : undefined,
+    }));
+  const tourAuto = tour.isActive && !paid && profile.role !== "admin";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -52,7 +83,29 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
           </h1>
           <p className="mt-1 text-muted">{t.lead}</p>
         </div>
-        <span className="rounded-full bg-gold-100 px-3 py-1 text-sm font-medium text-navy-900">{t.role[profile.role]}</span>
+        <div className="flex items-center gap-2">
+          {(tour.isActive || profile.role === "admin") && (
+            <WelcomeTour
+              steps={tourSteps}
+              heading={tourTexts.heading}
+              autoStart={tourAuto}
+              version={tour.version}
+              labels={{
+                replay: tt.replay,
+                replayLabel: tt.replayLabel,
+                next: tt.next,
+                back: tt.back,
+                skip: tt.skip,
+                done: tt.done,
+                open: tt.open,
+                tryFree: tt.tryFree,
+                enroll: tt.enroll,
+                stepOf: tt.step,
+              }}
+            />
+          )}
+          <span className="rounded-full bg-gold-100 px-3 py-1 text-sm font-medium text-navy-900">{t.role[profile.role]}</span>
+        </div>
       </div>
 
       {!profile.is_active && profile.role !== "admin" && (
@@ -71,7 +124,7 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {visible.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} data-tour={s.id === tourCourse?.id ? (s.id === offerCourse?.id ? "lessons offer" : "lessons") : undefined}>
                   <Link href={`/${locale}/courses/${s.id}`} className="group block h-full transition hover:-translate-y-0.5" data-access={accessOf(s)}>
                     <CourseCard
                       title={s.title}
@@ -106,6 +159,7 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
         <div className="space-y-6">
           <Link
             href={`/${locale}/live`}
+            data-tour="live"
             className="dashboard-live group block rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5"
           >
             <span className="flex items-center gap-2 text-lg font-semibold text-navy-900">
@@ -133,6 +187,7 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
           </Link>
           <Link
             href={`/${locale}/games`}
+            data-tour="games"
             className="group block rounded-[var(--radius-card)] bg-[linear-gradient(135deg,#112c73,#0a1a47)] p-6 text-white shadow-card transition hover:-translate-y-0.5"
           >
             <span className="text-xs font-black tracking-[0.2em] text-gold-300" dir="ltr">
@@ -143,6 +198,17 @@ export default async function DashboardPage({ params }: PageProps<"/[locale]/das
               <span aria-hidden className="ms-auto inline-block transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
             </span>
             <span className="mt-1 block text-sm text-white/75">{dict.nav.gameZoneLead}</span>
+          </Link>
+          <Link
+            href={`/${locale}/bac-tools/exams`}
+            data-tour="exams"
+            className="dashboard-exams group block rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5"
+          >
+            <span className="flex items-center gap-2 text-lg font-semibold text-navy-900">
+              📝 {bt.examsTitle}
+              <span aria-hidden className="ms-auto inline-block text-muted transition group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+            </span>
+            <span className="mt-1 block text-sm text-muted">{bt.examsCount}</span>
           </Link>
           <section className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-card">
             <h2 className="text-lg font-semibold text-navy-900">{t.progressTitle}</h2>

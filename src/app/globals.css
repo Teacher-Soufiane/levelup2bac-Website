@@ -322,3 +322,23 @@ html.dark .brand-logo { background: #fbf8f1; border-radius: 9999px; padding: 2px
 }
 @keyframes popup-fade { from { opacity: 0; } }
 @keyframes popup-rise { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+
+/* Welcome tour: each step's card slides in. */
+@keyframes tour-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tour-card {
+  animation: tour-card-in 0.28s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-card {
+    animation: none;
+  }
+}
