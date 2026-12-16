@@ -65,7 +65,9 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
   const before = await asAdmin(() => one("select public.gz_admin_dialogue('tt-complaining-2') as j"));
   await asAdmin(() => db.query("select public.gz_admin_save_dialogue($1::jsonb)", [j(probe)]));
   const after = await asAdmin(() => one("select public.gz_admin_dialogue('tt-complaining-2') as j"));
-  ok(j(before.turns) === j(after.turns) && before.unit === after.unit, "the seed holds exactly what the dialogue editor saves");
+  // (Options b and c changed later in 20270103000000_talk_town_harder_replies.sql: compare the rest.)
+  const core = (turns) => j(turns.map((t) => [t.npc, t.options[0], t.correct, t.explanation]));
+  ok(core(before.turns) === core(after.turns) && before.unit === after.unit, "the seed holds exactly what the dialogue editor saves");
   ok(before.turns.length === probe.turns.length && before.turns[0].npc === probe.turns[0].npc && before.turns[0].correct === 0,
     "the editor reads a dialogue back line by line");
   // On the live site the places update ran after the seed: run it again here the same way.
@@ -91,6 +93,19 @@ export async function talkTests({ db, as, one, err, ok: check, repo }) {
   await db.exec(readFileSync(`${repo}/supabase/migrations/20270102000000_talk_town_teacher.sql`, "utf8"));
   ok((await one("select character from public.gz_dialogues where id = 'tt-clarification-1'")) === "Teacher.Soufiane, your English teacher",
     "the English teacher of the first clarification conversation is Teacher.Soufiane");
+  // Harder wrong replies: options b and c take the text of the content file; a line
+  // the teacher has edited keeps its text.
+  await asAdmin(() => db.query(`update public.gz_questions set payload = jsonb_set(payload, '{options,1,text}', '"Teacher text"') where id = 'tt-news-1-1'`));
+  const HARDER = readFileSync(`${repo}/supabase/migrations/20270103000000_talk_town_harder_replies.sql`, "utf8");
+  ok((await err(db.exec(HARDER))) === null && (await err(db.exec(HARDER))) === null, "the harder replies update runs (and can run twice)");
+  const nowOpts = Object.fromEntries((await db.query(`select id, payload->'options' o from public.gz_questions where dialogue_id is not null`)).rows.map((r) => [r.id, r.o]));
+  const wanted = [...talkTownDialogues(1), ...talkTownDialogues(2)].flatMap((f) => f.turns.map((t, i) => [`${f.id}-${i + 1}`, t.options]));
+  const mismatch = wanted.filter(([id, o]) => id !== "tt-news-1-1" && (nowOpts[id][1].text !== o[1] || nowOpts[id][2].text !== o[2] || nowOpts[id][0].text !== o[0]));
+  ok(wanted.length === 212 && mismatch.length === 0, `every line has the new wrong replies and the same right one (${mismatch.map((m) => m[0]).join(", ") || "all match"})`);
+  ok(nowOpts["tt-news-1-1"][1].text === "Teacher text" && nowOpts["tt-news-1-1"][2].text === "Could you repeat that, please?",
+    "a line the teacher edited is left as it is");
+  const questionsOk = wanted.every(([, o]) => !o[0].trim().endsWith("?") || (o[1].trim().endsWith("?") && o[2].trim().endsWith("?")));
+  ok(questionsOk, "when the right reply is a question, the wrong ones are questions too");
   const placesOf = await one(`select jsonb_object_agg(topic, n) from (select topic, count(distinct place)::int n from public.gz_dialogues group by topic) x`);
   ok(Object.values(placesOf).every((n) => n >= 2), `every function can be practised in two or more places (${j(placesOf)})`);
   const rerun = await err(db.exec(readFileSync(SEED, "utf8")));
