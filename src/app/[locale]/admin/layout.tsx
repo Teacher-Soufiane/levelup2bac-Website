@@ -9,6 +9,7 @@ import { emailStrings } from "@/lib/emails/strings";
 import { commentStrings } from "@/lib/comments/strings";
 import { getUnansweredCount } from "@/lib/comments/data";
 import { liveStrings } from "@/lib/live/strings";
+import { popupStrings } from "@/lib/popups/strings";
 
 const ICONS = {
   home: "M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10",
@@ -20,6 +21,7 @@ const ICONS = {
   games:
     "M6 12h4M8 10v4M15 11h.01M18 13h.01M17.3 5H6.7a4 4 0 0 0-3.95 3.37l-.95 6.1A3 3 0 0 0 4.76 18c.8 0 1.56-.32 2.12-.88L8.5 15.5h7l1.62 1.62c.56.56 1.32.88 2.12.88a3 3 0 0 0 2.96-3.53l-.95-6.1A4 4 0 0 0 17.3 5Z",
   live: "M3 7h13v10H3zM16 10.5l5-3v9l-5-3",
+  popups: "M4 5h16v12H4zM8 21h8M12 17v4M9 9h6M9 12h4",
   comments: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12ZM8.5 10.5h7M8.5 13.5h4",
 };
 
@@ -80,6 +82,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
       ],
     },
     { key: "live", label: liveStrings(locale).navAdmin, icon: ICONS.live, items: [{ href: `${a}/live`, label: liveStrings(locale).navAdmin }] },
+    { key: "popups", label: popupStrings(locale).nav, icon: ICONS.popups, items: [{ href: `${a}/popups`, label: popupStrings(locale).nav }] },
     { key: "comments", label: commentsLabel, icon: ICONS.comments, items: [{ href: `${a}/comments`, label: commentsLabel }] },
     { key: "emails", label: emailStrings(locale).navEmails, icon: ICONS.mail, items: [{ href: `${a}/emails`, label: emailStrings(locale).navEmails }] },
     {

@@ -314,3 +314,11 @@ html.dark .brand-logo { background: #fbf8f1; border-radius: 9999px; padding: 2px
   70% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* Popups (Admin > Popups): the window rises in gently. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-popup { animation: popup-fade 0.2s ease-out; }
+  .site-popup-card { animation: popup-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+@keyframes popup-fade { from { opacity: 0; } }
+@keyframes popup-rise { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
