@@ -31,6 +31,13 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
         ],
       },
+      // The live classroom (/ar/live/<id>) needs the camera, the microphone and screen
+      // sharing, for the video call frame (Daily) and the teacher's recording. Same key
+      // as above: this one wins on these pages only.
+      {
+        source: "/:locale/live/:id",
+        headers: [{ key: "Permissions-Policy", value: "camera=*, microphone=*, display-capture=*, geolocation=(), payment=()" }],
+      },
     ];
   },
   // Almost every page depends on who is signed in, so pages render per request.

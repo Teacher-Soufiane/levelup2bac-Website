@@ -7,6 +7,7 @@ import { getAdminLives, splitLives, type AdminLive } from "@/lib/live/data";
 import { liveStrings } from "@/lib/live/strings";
 import { liveTime, liveWhen, PROVIDER_NAMES, providerOf, utcToMorocco, whatsappShareUrl } from "@/lib/live/links";
 import { publicSiteUrl } from "@/lib/site-url";
+import { dailyConfigured, FREE_MINUTES, FREE_STOP, minutesThisMonth } from "@/lib/live/daily";
 import { ActionForm } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { DayMonthYear } from "@/components/admin/date-fields";
@@ -30,7 +31,7 @@ function suggestedDate() {
   return d.toISOString().slice(0, 10);
 }
 
-function LiveFields({ locale, subjects, live }: { locale: Locale; subjects: { id: string; title: string }[]; live?: AdminLive }) {
+function LiveFields({ locale, subjects, live, classroomReady }: { locale: Locale; subjects: { id: string; title: string }[]; live?: AdminLive; classroomReady: boolean }) {
   const t = liveStrings(locale);
   const local = live ? utcToMorocco(live.starts_at) : { date: suggestedDate(), time: "20:00" };
   const [h, m] = local.time.split(":");
@@ -84,6 +85,23 @@ function LiveFields({ locale, subjects, live }: { locale: Locale; subjects: { id
             </select>
           </div>
         </div>
+        {classroomReady ? (
+          <fieldset className="sm:col-span-2">
+            <legend className={label}>{t.where}</legend>
+            <div className="grid gap-2">
+              <label className="flex cursor-pointer items-start gap-2">
+                <input type="radio" name="where" value="classroom" defaultChecked={live ? live.classroom : true} className="mt-1 h-4 w-4 accent-navy-800" />
+                <span>{t.whereClassroom}</span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-2">
+                <input type="radio" name="where" value="link" defaultChecked={live ? !live.classroom : false} className="mt-1 h-4 w-4 accent-navy-800" />
+                <span>{t.whereLink}</span>
+              </label>
+            </div>
+          </fieldset>
+        ) : (
+          <p className="text-sm text-crimson-700 sm:col-span-2">🏫 {t.classroomNeedsSetup}</p>
+        )}
         <label className="block sm:col-span-2">
           <span className={label}>{t.link}</span>
           <input name="join_url" maxLength={1000} defaultValue={live?.join_url ?? ""} placeholder="https://youtube.com/live/…  ·  https://meet.google.com/…" dir="ltr" className={inputClass} />
@@ -134,7 +152,8 @@ export default async function AdminLivePage({ params }: PageProps<"/[locale]/adm
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = liveStrings(locale);
-  const [data, subjects] = await Promise.all([getAdminLives(), listSubjects()]);
+  const [data, subjects, used] = await Promise.all([getAdminLives(), listSubjects(), minutesThisMonth()]);
+  const classroomReady = data?.classroomReady ?? false;
   const { coming: upcoming, past } = splitLives(data?.lives ?? [], true);
 
   const row = (l: AdminLive, isPast: boolean) => {
@@ -149,7 +168,7 @@ export default async function AdminLivePage({ params }: PageProps<"/[locale]/adm
               {liveWhen(l.starts_at, locale)} · <span dir="ltr">{liveTime(l.starts_at)}</span> · {l.duration_minutes} {t.minutes}
             </span>
             <span className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-              <span className="rounded-full bg-navy-50 px-2 py-0.5 text-navy-900">{provider ? PROVIDER_NAMES[provider] : t.noLink}</span>
+              <span className="rounded-full bg-navy-50 px-2 py-0.5 text-navy-900">{l.classroom ? `🏫 ${t.classroomName}` : provider ? PROVIDER_NAMES[provider] : t.noLink}</span>
               {l.audience === "everyone" && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-teal-800">{t.audienceEveryone}</span>}
               {!l.is_published && <span className="rounded-full bg-line px-2 py-0.5 text-muted">{t.draft}</span>}
               {isPast && (hasRec ? <span className="rounded-full bg-teal-600 px-2 py-0.5 text-white">✓ {t.hasRecording}</span> : <span className="rounded-full bg-gold-100 px-2 py-0.5 text-navy-900">{t.needsRecording}</span>)}
@@ -158,7 +177,7 @@ export default async function AdminLivePage({ params }: PageProps<"/[locale]/adm
           </summary>
           <div className="border-t border-line p-4 sm:p-5">
             <ActionForm action={saveLive} savedLabel={t.saved} className="grid gap-4">
-              <LiveFields locale={locale} subjects={subjects} live={l} />
+              <LiveFields locale={locale} subjects={subjects} live={l} classroomReady={classroomReady} />
             </ActionForm>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
               <form action={copyLiveNextWeek}>
@@ -176,6 +195,16 @@ export default async function AdminLivePage({ params }: PageProps<"/[locale]/adm
             </div>
           </div>
         </details>
+        {!isPast && l.classroom && (
+          <div className="border-t border-line px-4 py-2.5">
+            <Link
+              href={`/${locale}/live/${l.id}`}
+              className="admin-live-classroom inline-flex items-center gap-2 rounded-full bg-crimson-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson-700"
+            >
+              🏫 {t.enterClassroomTeacher}
+            </Link>
+          </div>
+        )}
         {!isPast && l.is_published && (
           <div className="border-t border-line px-4 py-2.5">
             <a
@@ -213,7 +242,7 @@ export default async function AdminLivePage({ params }: PageProps<"/[locale]/adm
           <section className={`${card} p-5 sm:p-6`} id="new-live">
             <h2 className="mb-4 text-lg font-semibold text-navy-900">＋ {t.add}</h2>
             <ActionForm action={saveLive} savedLabel={t.saved} className="grid gap-4" resetOnSave>
-              <LiveFields locale={locale} subjects={subjects} />
+              <LiveFields locale={locale} subjects={subjects} classroomReady={classroomReady} />
             </ActionForm>
           </section>
 
@@ -225,6 +254,28 @@ export default async function AdminLivePage({ params }: PageProps<"/[locale]/adm
           <section>
             <h2 className="mb-3 text-lg font-semibold text-navy-900">{t.pastAdmin}</h2>
             {past.length === 0 ? <p className="text-sm text-muted">{t.none}</p> : <ul className="space-y-3">{past.map((l) => row(l, true))}</ul>}
+          </section>
+
+          <section className={`${card} admin-live-minutes p-5 sm:p-6`}>
+            <h2 className="text-lg font-semibold text-navy-900">🏫 {t.freeMinutes}</h2>
+            {!dailyConfigured() ? (
+              <p className="mt-2 text-sm text-crimson-700">{t.freeMinutesOff}</p>
+            ) : used === null ? (
+              <p className="mt-2 text-sm text-muted">—</p>
+            ) : (
+              <div className="mt-3">
+                <p className="text-sm font-semibold text-navy-900" dir="ltr">
+                  {used.toLocaleString("en-US")} / {FREE_MINUTES.toLocaleString("en-US")}
+                </p>
+                <div className="mt-2 h-3 overflow-hidden rounded-full bg-paper">
+                  <div
+                    className={`h-full rounded-full ${used >= FREE_STOP ? "bg-crimson-600" : used >= FREE_MINUTES * 0.7 ? "bg-gold-400" : "bg-teal-600"}`}
+                    style={{ width: `${Math.min(100, (used / FREE_MINUTES) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            <p className="mt-2 text-xs text-muted">{t.freeMinutesHint}</p>
           </section>
 
           <section className={`${card} p-5 sm:p-6`}>

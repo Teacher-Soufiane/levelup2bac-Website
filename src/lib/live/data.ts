@@ -15,6 +15,8 @@ export type LiveSession = {
   join_url: string;
   recording_url: string;
   has_recording: boolean;
+  /** In the site's own classroom (setup 38); missing before it is run. */
+  classroom?: boolean;
 };
 
 /** How long before the start the student gets the link / the video. */
@@ -59,22 +61,26 @@ export type AdminLive = {
   audience: "enrolled" | "everyone";
   send_reminder: boolean;
   is_published: boolean;
+  classroom: boolean;
 };
+
+const ADMIN_COLS = "id, subject_id, title, description, starts_at, duration_minutes, join_url, recording_url, audience, send_reminder, is_published";
 
 /** Admin > Live: every session, newest first, plus the reminder setting. Null when setup 35 hasn't been run. */
 export async function getAdminLives() {
   const supabase = await createClient();
-  const [lives, settings] = await Promise.all([
-    supabase
-      .from("live_sessions")
-      .select("id, subject_id, title, description, starts_at, duration_minutes, join_url, recording_url, audience, send_reminder, is_published")
-      .order("starts_at", { ascending: false })
-      .limit(200),
+  const read = (cols: string) => supabase.from("live_sessions").select(cols).order("starts_at", { ascending: false }).limit(200);
+  const [first, settings] = await Promise.all([
+    read(`${ADMIN_COLS}, classroom`),
     supabase.from("email_settings").select("live_reminder_hours, enabled").maybeSingle(),
   ]);
+  // Before setup 38 there is no "classroom" column: read without it.
+  const classroomReady = !first.error;
+  const lives = classroomReady ? first : await read(ADMIN_COLS);
   if (isMissingSchema(lives.error) || lives.error) return null;
   return {
-    lives: (lives.data ?? []) as AdminLive[],
+    classroomReady,
+    lives: ((lives.data ?? []) as unknown as AdminLive[]).map((l) => ({ ...l, classroom: Boolean(l.classroom) })),
     reminderHours: Number(settings.data?.live_reminder_hours) || 2,
     reminderOn: ((settings.data?.enabled as string[] | null) ?? []).includes("live_reminder"),
   };
@@ -86,4 +92,13 @@ export function splitLives<T extends Pick<LiveSession, "starts_at" | "duration_m
   const coming = all.filter((s) => liveState(s, now) !== "ended");
   const past = all.filter((s) => liveState(s, now) === "ended");
   return newestFirst ? { now, coming: coming.reverse(), past } : { now, coming, past: past.reverse() };
+}
+
+/** Classroom times: students may be in from 30 minutes before the start to 30 minutes after the end. */
+export function classroomWindow(s: Pick<LiveSession, "starts_at" | "duration_minutes">) {
+  const now = Date.now();
+  const start = new Date(s.starts_at).getTime();
+  const end = start + s.duration_minutes * 60_000;
+  const margin = OPEN_BEFORE_MS;
+  return { now, end, open: now >= start - margin && now <= end + margin, closesAt: end + margin };
 }
