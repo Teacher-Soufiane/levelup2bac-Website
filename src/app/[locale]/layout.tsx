@@ -7,6 +7,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { publicSiteUrl } from "@/lib/site-url";
 import { themeScript } from "@/components/theme-toggle";
+import { SitePopups } from "@/components/popups/site-popups";
+import { popupStrings } from "@/lib/popups/strings";
 import "../globals.css";
 
 const readex = Readex_Pro({
@@ -51,6 +53,11 @@ export const viewport: Viewport = {
   themeColor: "#112c73",
 };
 
+function popupLabels(locale: Parameters<typeof popupStrings>[0]) {
+  const t = popupStrings(locale);
+  return { close: t.close, copy: t.copy, copied: t.copied, couponLabel: t.couponLabel };
+}
+
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -72,6 +79,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           {children}
         </main>
         <SiteFooter locale={locale} />
+        <SitePopups locale={locale} labels={popupLabels(locale)} />
       </body>
     </html>
   );
